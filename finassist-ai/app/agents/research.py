@@ -11,6 +11,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from app.agents.llm_text import resolve_citations
 from app.agents.prompts_util import build_evidence_prompt
 from app.integrations.base import EconomicDataProvider, ProviderUnavailableError, RateLimitError
 from app.llm.provider import LLMProvider
@@ -115,12 +116,11 @@ def run_research(
         from app.prompts import load_prompt
 
         response = llm.complete(role="research", system=load_prompt("research"), user=prompt)
-        findings.append(response.text)
-        # Cite every retrieved chunk that contributed context (fixture answers
-        # draw on all of them; live answers reference [source_id] markers).
-        for chunk in chunks:
-            if f"[{chunk.document_id}]" in response.text or response.fixture:
-                citations.append(Citation.model_validate(chunk.to_citation()))
+        text, cited = resolve_citations(response.text, chunks)
+        findings.append(text)
+        # Fixture answers draw on every chunk; live answers name what they used.
+        used = chunks if response.fixture else cited
+        citations.extend(Citation.model_validate(c.to_citation()) for c in used)
     else:
         findings.append(
             "The knowledge base does not contain sufficiently relevant "

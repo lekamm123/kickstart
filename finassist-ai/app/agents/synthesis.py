@@ -8,6 +8,7 @@ re-verified by the compliance gate.
 
 from __future__ import annotations
 
+from app.agents.llm_text import strip_evidence_echo
 from app.llm.provider import LLMProvider
 from app.models.agent import AgentName, AgentResult, DraftResponse
 from app.observability.logging import log_event
@@ -90,7 +91,7 @@ def build_draft(
         fixture=response.fixture,
     )
     return DraftResponse(
-        answer=response.text,
+        answer=strip_evidence_echo(response.text),
         calculations=calculations,
         citations=citations,
         data_observations=observations,
