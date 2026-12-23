@@ -41,6 +41,7 @@ def test_fred_returns_a_current_dated_figure(live_env):
     observation = provider.economic_series("UNRATE")[0]
     _check_observation(observation)
     assert observation.stale is False
+    assert observation.unit == "Percent"
 
 
 def test_alpha_vantage_returns_a_dated_quote(live_env):

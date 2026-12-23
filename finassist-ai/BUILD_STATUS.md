@@ -10,7 +10,7 @@ Live mode has only had a small check with a real model.**
 
 | Check | Command | Result |
 |---|---|---|
-| Unit tests | `uv run pytest tests/unit` | 125 passed |
+| Unit tests | `uv run pytest tests/unit` | 129 passed |
 | Integration tests | `uv run pytest tests/integration` | 67 passed |
 | API and UI tests | `uv run pytest tests/e2e` | 35 passed |
 | Coverage of `app` | combined from the groups above | 89% |
@@ -20,8 +20,8 @@ Live mode has only had a small check with a real model.**
 | Smoke test on containers | `uv run python scripts/smoke_test.py` | 10 of 10 passed |
 
 No offline tests were skipped. The three live tests are deselected by default and
-have not been run against real providers. The OpenAI one passes against a local
-stand-in server; the FRED and Alpha Vantage ones skip because no key is set.
+were run separately: FRED passed against the real service, OpenAI passed only
+against a local stand-in server, and Alpha Vantage skipped because no key is set.
 
 An earlier version passed the CI steps in a clean Linux container. The
 workflow is in `.github/workflows/ci.yml` at the top of the repository; see the
@@ -74,7 +74,7 @@ the calculation total.
 | WP01 Foundation | Completed | |
 | WP02 Financial tools | Completed | |
 | WP03 Knowledge base | Completed | Synthetic corpus only; PDF loading untested |
-| WP04 FRED | Completed | Tested with simulated responses, not the real API. Live figures show the unit as "see series metadata" |
+| WP04 FRED | Completed | Live test passed on 2026-12-23; all five supported series returned current figures |
 | WP05 Orchestration | Completed | |
 | WP06 Guardrails | Completed | Pattern-based; see `docs/security.md` |
 | WP07 Frontend | Completed | Covered by automated page tests, not reviewed by eye |
@@ -118,8 +118,8 @@ These all existed while the test suite was passing. Each now has a test.
 
 ## Next steps
 
-1. Add a FRED key, run the live tests, then run the evaluator with `--live`. This is
-   the largest open question.
+1. Run the OpenAI live test, then the evaluator with `--live`. This is the largest
+   open question.
 2. Have someone else write and score a new held-out question set.
 3. Replace the synthetic corpus with reviewed official sources.
 4. Add PostgreSQL persistence if the project needs data to survive a restart.

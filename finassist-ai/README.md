@@ -121,8 +121,8 @@ at `GET /api/v1/health/ready`.
 
 Live mode has had a small check with `gpt-4.1-mini` on 2026-12-23: five questions,
 with correct figures and a refused trade request. It exposed two defects, now
-fixed. The FRED and Alpha Vantage adapters have only been tested with simulated
-responses. No live benchmark has been run. After switching embeddings,
+fixed. FRED has passed its live test. Alpha Vantage has only been tested with
+simulated responses. No live benchmark has been run. After switching embeddings,
 recalibrate `min_score` in `app/rag/retriever.py`.
 
 Each answered question makes about three billed model calls. Token counts are

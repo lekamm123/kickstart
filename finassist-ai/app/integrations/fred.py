@@ -1,6 +1,7 @@
 """FRED API adapter (live mode, spec 8.1).
 
-Endpoint: https://api.stlouisfed.org/fred/series/observations
+Endpoints: https://api.stlouisfed.org/fred/series/observations for figures and
+https://api.stlouisfed.org/fred/series for their unit and title.
 Free API key required (https://fred.stlouisfed.org/docs/api/api_key.html).
 
 Behavior per spec 8.1:
@@ -27,9 +28,11 @@ from app.integrations.base import (
 )
 from app.integrations.freshness import is_stale, series_max_age
 from app.models.evidence import MarketObservation
+from app.observability.logging import log_event
 
 FRED_HOST = "https://api.stlouisfed.org"
 MAX_RETRIES_TRANSIENT = 2
+UNKNOWN_UNIT = "(unit not available)"
 
 
 class FredAdapter:
@@ -49,6 +52,7 @@ class FredAdapter:
             )
         self._api_key = api_key
         self._timeout = timeout_seconds
+        self._metadata: dict[str, tuple[str, str]] = {}  # series -> (unit, title)
         self._cache = TTLCache(cache_ttl_seconds, name="fred")
         client_kwargs: dict[str, Any] = {"timeout": timeout_seconds}
         if transport is not None:
@@ -72,27 +76,41 @@ class FredAdapter:
         if cached is not None:
             return [o.model_copy() for o in cached]  # type: ignore[attr-defined]
 
-        data = self._request_observations(series_id, count)
+        data = self._request(
+            "series/observations", {"series_id": series_id, "sort_order": "desc", "limit": count}
+        )
         observations = self._parse_observations(series_id, data)
         if observations:
+            unit, title = self._series_metadata(series_id)
+            for observation in observations:
+                observation.unit = unit
+                observation.notes = [f"{series_id} is the FRED series: {title}."] if title else []
             self._cache.set(cache_key, observations)
         return observations
 
     # ------------------------------------------------------------------ http
 
-    def _request_observations(self, series_id: str, limit: int) -> dict[str, Any]:
-        params: dict[str, str | int] = {
-            "series_id": series_id,
-            "api_key": self._api_key,
-            "file_type": "json",
-            "sort_order": "desc",
-            "limit": limit,
-        }
+    def _series_metadata(self, series_id: str) -> tuple[str, str]:
+        """Unit and title. A failure here must not cost the user the figure."""
+        if series_id not in self._metadata:
+            try:
+                data = self._request("series", {"series_id": series_id}, retries=0)
+                series = data["seriess"][0]  # FRED's spelling
+                self._metadata[series_id] = (str(series["units"]), str(series["title"]))
+            except (ProviderUnavailableError, RateLimitError, LookupError, TypeError) as exc:
+                log_event("fred_metadata_unavailable", error_class=type(exc).__name__)
+                return UNKNOWN_UNIT, ""
+        return self._metadata[series_id]
+
+    def _request(
+        self, path: str, query: dict[str, str | int], *, retries: int = MAX_RETRIES_TRANSIENT
+    ) -> dict[str, Any]:
+        params = {**query, "api_key": self._api_key, "file_type": "json"}
         reason = ""
-        for attempt in range(MAX_RETRIES_TRANSIENT + 1):
+        for attempt in range(retries + 1):
             try:
                 resp = self._http.get(
-                    f"{FRED_HOST}/fred/series/observations",
+                    f"{FRED_HOST}/fred/{path}",
                     params=params,
                 )
             except httpx.HTTPError as exc:
@@ -143,7 +161,7 @@ class FredAdapter:
                     provider=self.name,
                     series_or_symbol=series_id,
                     value=value,
-                    unit="see series metadata",
+                    unit=UNKNOWN_UNIT,
                     observed_at=str(obs.get("date", "")),
                     fetched_at=_utc_now_iso(),
                     stale=is_stale(str(obs.get("date", "")), series_max_age(series_id)),

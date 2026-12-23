@@ -150,8 +150,35 @@ class TestFredLiveAdapter:
 
         adapter = self._adapter(httpx.MockTransport(handler), ttl=60)
         adapter.economic_series("UNRATE")
+        after_first = calls["n"]
         adapter.economic_series("UNRATE")
-        assert calls["n"] == 1  # second call served from cache
+        assert calls["n"] == after_first  # second call served from cache
+
+    @pytest.mark.parametrize(
+        ("metadata", "unit"),
+        [
+            (
+                httpx.Response(200, json={"seriess": [{"units": "Percent", "title": "Jobless"}]}),
+                "Percent",
+            ),
+            (httpx.Response(500), "(unit not available)"),
+            (httpx.Response(429), "(unit not available)"),
+            (httpx.Response(200, json={"seriess": []}), "(unit not available)"),
+        ],
+    )
+    def test_unit_is_looked_up_but_never_costs_the_figure(self, metadata, unit, monkeypatch):
+        monkeypatch.setattr("app.integrations.fred.time.sleep", lambda _seconds: None)
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            if request.url.path.endswith("/observations"):
+                return httpx.Response(
+                    200, json={"observations": [{"date": "2026-10-01", "value": "4.1"}]}
+                )
+            return metadata
+
+        observation = self._adapter(httpx.MockTransport(handler)).economic_series("UNRATE")[0]
+        assert observation.value == Decimal("4.1")
+        assert observation.unit == unit
 
 
 def test_fred_network_error_hides_the_key(monkeypatch):
