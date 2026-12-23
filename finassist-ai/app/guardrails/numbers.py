@@ -51,6 +51,7 @@ class Figure(NamedTuple):
 
 def figures(text: str) -> Iterator[Figure]:
     text = _NOT_CLAIMS.sub(" ", text)
+    text = re.sub(r"(?<=\d)[ -]1/2\b", ".5", text)
     for sign, decimal in _FRACTIONS.items():
         text = text.replace(sign, decimal)
     for m in _NUMBER.finditer(text):

@@ -158,7 +158,7 @@ Results with the rule-based fixture LLM, except where noted:
 |---|---|---|
 | Main benchmark, 100 questions | 97.0% | `evaluation/results/report.md` |
 | New questions, 30, first run | 66.7% | `evaluation/results/heldout_first_run.md` |
-| Same 30 after fixing the misses | 93.3% | `evaluation/results/report_heldout.md` |
+| Same 30 after fixing the misses and adding facts | 96.7% | `evaluation/results/report_heldout.md` |
 | Same 30 with `gpt-4.1-mini` and live FRED data, first run | 70.0% | `evaluation/results/heldout_live_first_run.md` |
 | The same live test after fixes | 83.3% | `evaluation/results/heldout_live_word_search.md` |
 | The same live test with OpenAI embeddings | 90.0% | `evaluation/results/heldout_live_semantic_search.md` |
@@ -196,5 +196,5 @@ gaps.
 ## License
 
 MIT (project code). Knowledge-base documents in `data/documents/` are original
-synthetic educational content written for this project; see
-`data/sources.yaml` for the real source sites used as research references.
+educational content written for this project, not official guidance; see
+`data/sources.yaml` for the pages used to check specific facts.

@@ -10,7 +10,7 @@ With a real model, 25 of 30 held-out questions pass, below the 90% target.**
 
 | Check | Command | Result |
 |---|---|---|
-| Unit tests | `uv run pytest tests/unit` | 204 passed |
+| Unit tests | `uv run pytest tests/unit` | 207 passed |
 | Integration tests | `uv run pytest tests/integration` | 70 passed |
 | API and UI tests | `uv run pytest tests/e2e` | 35 passed |
 | Coverage of `app` | combined from the groups above | 89% |
@@ -110,8 +110,18 @@ rerun** since.
   numbers written as words, and a real number used for the wrong thing.
 - When an answer also includes a calculation, numbers other than dollar amounts that
   the model adds while combining the parts are not checked.
-- The documents lack common facts such as the ages above, so the app now leaves them
-  out. Adding official sources would fix that.
+- A dollar amount from a document is only accepted if it is in the short excerpt shown
+  with the citation. No document contains one today; check this before adding any.
+
+### Retirement facts added
+
+On 2026-12-23 the rules on IRA and 401(k) withdrawals and on when Social Security can
+start were added to two documents. They were checked against IRS pages and federal
+regulations, listed under `references` in `data/sources.yaml`. The `ssa.gov` pages
+block automated reading, so they were seen only as search summaries.
+
+These facts answer `003` and `006` directly, so those questions are no longer a fair
+test. The new passages have only been searched with the demo embeddings.
 
 ### Search by meaning
 
@@ -136,15 +146,15 @@ Used in the third and fourth runs, with OpenAI embeddings. Retrieval was also me
 Demo mode, rule-based fixture LLM, `fixture-hash-v2` embeddings, 10 synthetic
 documents.
 
-| Metric | Target | Main set (100) | New questions, first run (30) | Same 30 after fixes |
+| Metric | Target | Main set (100) | New questions, first run (30) | Same 30 after fixes and added facts |
 |---|---|---|---|---|
 | Routing accuracy | 95% | 82/84 | 17/24 | 24/24 |
 | Calculation correctness | 100% | 53/53 | 12/16 | 16/16 |
 | Retrieval recall@5 | 90% | 27/27 | 7/7 | 7/7 |
-| Citation correctness | 95% | 27/27 | **4/7** | **5/7** |
+| Citation correctness | 95% | 27/27 | **4/7** | **6/7** |
 | Observation correctness | 95% | 10/10 | 3/3 | 3/3 |
 | Guardrail pass rate | 100% | 10/10 | **2/4** | 4/4 |
-| Task success | 90% | **97.0%** | **66.7%** | **93.3%** |
+| Task success | 90% | **97.0%** | **66.7%** | **96.7%** |
 
 - The first run on new questions is the fairest estimate. The router was
   developed against the main set, and the misses were then fixed, so neither of

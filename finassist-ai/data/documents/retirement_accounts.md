@@ -32,6 +32,30 @@ restrict direct Roth contributions at higher incomes. Because limits change
 with inflation adjustments, verify the current year's numbers before relying
 on them.
 
+## When you can withdraw without a penalty
+
+You can take money out of an IRA at any time. A withdrawal before age 59½ is
+an early distribution, and usually carries a 10% additional tax on top of any
+income tax. From age 59½ the additional tax no longer applies, although
+withdrawals from a traditional IRA are generally still taxed as income.
+
+The additional tax applies only to the part of a withdrawal that counts as
+taxable income. For a SIMPLE IRA it rises to 25% during the first 2 years of
+taking part in the plan.
+
+Some early withdrawals are exempt, each with its own conditions and limits.
+Examples are total and permanent disability, terminal illness, a first home
+purchase, higher education costs, the birth or adoption of a child, and
+certain large medical expenses.
+
+The same age of 59½ applies to 401(k) plans. A 401(k) also has an exception
+for people who leave their employer after reaching age 55. The IRS does not
+list that exception for IRAs, so moving money from a 401(k) to an IRA early
+can give it up.
+
+The rules in this section were checked against IRS Topics 557 and 558 in
+December 2026.
+
 ## Compound growth is the engine
 
 For illustrative purposes, consider a simple projection model: a starting

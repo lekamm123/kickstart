@@ -21,6 +21,26 @@ reduction or increase is actuarial, meaning the total lifetime value is
 roughly comparable on average, but individual health, longevity, and other
 income change which choice fits.
 
+## When you can start collecting
+
+The earliest age to start collecting Social Security retirement benefits is
+62. You must also have worked long enough to be insured, and you must apply.
+
+Starting early means a smaller monthly benefit for life. For someone born in
+1960 or later, starting at 62 instead of 67 reduces it by about 30%, to 70% of
+the full amount. The closer you are to full retirement age, the smaller the
+reduction.
+
+Waiting past full retirement age raises the monthly benefit by about 8% for
+each year of delay. The increases stop at age 70, so there is no gain from
+waiting longer than that.
+
+People born from 1943 to 1954 have a full retirement age of 66. For later birth
+years it rises by two months per year, reaching 67 for those born in 1960.
+
+The rules in this section were checked against federal regulations and Social
+Security Administration publications in December 2026.
+
 ## Spousal and survivor benefits
 
 A spouse may qualify for benefits based on their own record or, potentially, a

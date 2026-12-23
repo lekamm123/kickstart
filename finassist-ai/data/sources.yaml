@@ -40,8 +40,13 @@ corpus:
     source_type: synthetic
     topic: retirement
     jurisdiction: US
-    effective_date: "2026-01-01"
+    effective_date: "2026-12-23"
     notes: "Original educational content; modeled on retirement plan education from irs.gov (reference only). Limits change annually; verify with official sources."
+    # Pages read to check the facts added on 2026-12-23. The wording is original.
+    references:
+      - {url: "https://www.irs.gov/taxtopics/tc557", facts: "IRA early withdrawals, age 59½, 10% tax, exceptions", page_date: "2026-11-19"}
+      - {url: "https://www.irs.gov/taxtopics/tc558", facts: "401(k) early withdrawals, age 59½, age 55 exception", page_date: "2026-11-09"}
+      - {url: "https://www.irs.gov/retirement-plans/retirement-plans-faqs-regarding-iras-distributions-withdrawals", facts: "withdrawals at any time, SIMPLE IRA 25%", page_date: "2026-03-23"}
   - document_id: bond-fund-risk
     title: "Can a Bond Fund Lose Money?"
     path: documents/bond_fund_risk.md
@@ -94,8 +99,17 @@ corpus:
     source_type: synthetic
     topic: retirement
     jurisdiction: US
-    effective_date: "2026-01-01"
+    effective_date: "2026-12-23"
     notes: "Original educational content; modeled on public education from ssa.gov (reference only)."
+    # Checked on 2026-12-23. The wording is original. ssa.gov blocks automated
+    # reading, so its two pages were seen only as search result summaries.
+    references:
+      - {url: "https://www.law.cornell.edu/cfr/text/20/404.310", facts: "minimum age 62, insured status, application"}
+      - {url: "https://www.law.cornell.edu/cfr/text/20/404.409", facts: "full retirement age by birth year"}
+      - {url: "https://www.law.cornell.edu/cfr/text/20/404.410", facts: "reduction: 5/9 of 1% for 36 months, then 5/12 of 1%; 60 months early is 30%"}
+      - {url: "https://www.law.cornell.edu/cfr/text/20/404.313", facts: "increase of 2/3 of 1% a month, or 8% a year, to age 70"}
+      - {url: "https://www.ssa.gov/oact/quickcalc/early_late.html", facts: "reductions and increases by age (summary only)"}
+      - {url: "https://www.ssa.gov/benefits/retirement/planner/1960.html", facts: "ages 62 and 67 for births in 1960 or later (summary only)"}
   - document_id: investment-risk
     title: "Investment Risk, Return, and Risk Tolerance"
     path: documents/investment_risk.md
@@ -110,7 +124,7 @@ candidate_sources:
   - name: IRS
     url: https://www.irs.gov/
     topics: "401(k), IRA, tax and retirement account education"
-    access_note: "Public web pages; verify reuse terms before redistributing content."
+    access_note: "Content by federal employees may be freely copied; credit is requested. Third-party material and IRS logos are excluded (irs.gov/about-irs/use-of-content-from-irsgov)."
   - name: Investor.gov (SEC)
     url: https://www.investor.gov/
     topics: "investing, funds, risk, fraud awareness"
@@ -126,7 +140,7 @@ candidate_sources:
   - name: Social Security Administration
     url: https://www.ssa.gov/
     topics: "Social Security education"
-    access_note: "Verify reuse terms."
+    access_note: "Mostly public domain according to a search summary of ssa.gov/policy/accessibility.html; read the page before copying text."
   - name: FRED (St. Louis Fed)
     url: https://fred.stlouisfed.org/
     topics: "macroeconomic series metadata and observations"

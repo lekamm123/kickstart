@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from decimal import Decimal
+from pathlib import Path
 
 import pytest
 from app.agents.compliance import compute_allowed_numbers, run_compliance
@@ -167,3 +168,16 @@ def test_growth_question_reports_the_rate_then_the_level():
     assert [o.series_or_symbol for o in result.data_observations] == [GDP_GROWTH_SERIES, "GDPC1"]
     assert "annual rate" in " ".join(result.findings)
     assert result.findings[-1] == "It grew at 2.8% [econ]. That is $23.4 trillion [econ]."
+
+
+@pytest.mark.parametrize(
+    ("document", "answer"),
+    [
+        ("retirement_accounts", "After 59½ there is no extra 10% tax."),
+        ("retirement_accounts", "After age 59 1/2 or 59.5 there is no extra tax."),
+        ("social_security", "You can start at 62, with about 30% less, or wait until 70."),
+    ],
+)
+def test_documents_support_the_key_retirement_ages(document, answer):
+    text = Path(f"data/documents/{document}.md").read_text(encoding="utf-8")
+    assert drop_unsupported_sentences(answer, [text]) == (answer, False)
