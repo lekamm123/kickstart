@@ -31,6 +31,6 @@ summary line.
 - Do not change a benchmark label to make a case pass.
 - After editing `evaluation/generate_dataset.py`, run
   `uv run python -m evaluation.generate_dataset`.
-- Changing the fixture embeddings requires a new model name and a fresh check of
-  `min_score` in `app/rag/retriever.py`.
+- Changing an embedding model requires a measured cut-off in `MIN_SCORES`
+  (`app/rag/retriever.py`). Fixture changes also need a new model name.
 - Record the commands you ran and their real results in `BUILD_STATUS.md`.

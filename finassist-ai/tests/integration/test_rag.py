@@ -12,7 +12,12 @@ from app.rag.chunker import chunk_text
 from app.rag.embeddings import FixtureEmbeddings
 from app.rag.ingest import ingest_manifest, load_manifest
 from app.rag.loader import is_safe_public_url, load_manifest_document
-from app.rag.retriever import KnowledgeRetriever
+from app.rag.retriever import (
+    KnowledgeRetriever,
+    RetrievedChunk,
+    best_excerpt,
+    min_score_for,
+)
 from app.rag.vector_store import VectorStore
 
 MANIFEST = Path("data/sources.yaml")
@@ -124,7 +129,35 @@ class TestIngestion:
         assert store.count(embedding_model=e2.model_name, dim=128) == 0
 
 
+class TestRelevanceCutoff:
+    def test_each_model_uses_its_own_cutoff(self):
+        assert min_score_for("fixture-hash-v2") < min_score_for("text-embedding-3-small")
+
+    def test_unmeasured_model_is_refused(self):
+        class Unmeasured(FixtureEmbeddings):
+            model_name = "new-model"
+
+        with pytest.raises(ValueError, match="No relevance cut-off"):
+            KnowledgeRetriever(store=VectorStore(base_collection="t"), embeddings=Unmeasured())
+
+
 class TestCitations:
+    def test_excerpt_follows_the_answer_when_the_question_uses_other_words(self, env):
+        text = "Bonds pay interest.\n\nGuaranteed high returns are a sign of fraud."
+        chunk = RetrievedChunk(
+            chunk_id="c1",
+            document_id="d1",
+            score=0.4,
+            title="T",
+            source_url="https://example.com",
+            retrieved_at="2026-01-01",
+            text=text,
+            excerpt=best_excerpt(text, "Is this a scam?"),
+        )
+        assert chunk.to_citation()["excerpt"] == "Bonds pay interest."
+        cited = chunk.to_citation(answer="Promises of guaranteed returns suggest fraud [d1].")
+        assert cited["excerpt"] == "Guaranteed high returns are a sign of fraud."
+
     def test_retrieved_chunk_to_citation(self, env):
         ingest_manifest(MANIFEST, store=env.vector_store, embeddings=env.embeddings)
         retriever = KnowledgeRetriever(store=env.vector_store, embeddings=env.embeddings)

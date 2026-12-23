@@ -13,6 +13,29 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.rag.embeddings import EmbeddingProvider, content_terms
 from app.rag.vector_store import VectorStore
 
+# Similarity below which a passage counts as off-topic. Scores are not
+# comparable between models (spec 7.3), so each value was measured: relevant
+# passages score above it and off-topic questions below it.
+#   fixture-hash-v2:        relevant >= ~0.15, off-topic <= ~0.12
+#   text-embedding-3-small: relevant >= 0.30, off-topic <= 0.135
+#   text-embedding-3-large: relevant >= 0.28, off-topic <= 0.129
+MIN_SCORES = {
+    "fixture-hash-v2": 0.13,
+    "text-embedding-3-small": 0.25,
+    "text-embedding-3-large": 0.25,
+}
+
+
+def min_score_for(embedding_model: str) -> float:
+    """Measured cut-off for a model; refuses to guess for an unmeasured one."""
+    try:
+        return MIN_SCORES[embedding_model]
+    except KeyError:
+        raise ValueError(
+            f"No relevance cut-off has been measured for {embedding_model!r}. Measure one and "
+            f"add it to MIN_SCORES, or use one of: {', '.join(MIN_SCORES)}"
+        ) from None
+
 
 class RetrievedChunk(BaseModel):
     """A search hit with provenance (spec 7.3 item 5: untrusted evidence)."""
@@ -36,8 +59,12 @@ class RetrievedChunk(BaseModel):
     text: str
     excerpt: str
 
-    def to_citation(self) -> dict[str, object]:
-        """Citation-ready dict (source_id = document_id)."""
+    def to_citation(self, *, answer: str | None = None) -> dict[str, object]:
+        """Citation-ready dict (source_id = document_id).
+
+        Given the answer, the excerpt is the passage closest to what was said.
+        The question alone can miss it: "scam" shares no word with "fraud".
+        """
         return {
             "source_id": self.document_id,
             "title": self.title,
@@ -45,7 +72,7 @@ class RetrievedChunk(BaseModel):
             "retrieved_at": self.retrieved_at,
             "effective_date": self.effective_date,
             "chunk_id": self.chunk_id,
-            "excerpt": self.excerpt,
+            "excerpt": best_excerpt(self.text, answer) if answer else self.excerpt,
         }
 
 
@@ -64,10 +91,7 @@ def best_excerpt(text: str, query: str, limit: int = 300) -> str:
 class KnowledgeRetriever:
     """search_knowledge(query, filters, top_k) over the configured store.
 
-    ``min_score`` is calibrated for the fixture hash embedding (relevant
-    chunks score >= ~0.15, off-topic <= ~0.12 at dim 1024). Scores are not
-    universal across embedding models (spec 7.3)  -  recalibrate when swapping
-    providers.
+    ``min_score`` defaults to the value measured for the embedding model.
     """
 
     def __init__(
@@ -77,14 +101,14 @@ class KnowledgeRetriever:
         embeddings: EmbeddingProvider,
         default_top_k: int = 8,
         final_k: int = 4,
-        min_score: float = 0.13,
+        min_score: float | None = None,
         relative_cutoff: float = 0.5,
     ) -> None:
         self._store = store
         self._embeddings = embeddings
         self._default_top_k = default_top_k
         self._final_k = final_k
-        self._min_score = min_score
+        self._min_score = min_score_for(embeddings.model_name) if min_score is None else min_score
         self._relative_cutoff = relative_cutoff
 
     def search_knowledge(

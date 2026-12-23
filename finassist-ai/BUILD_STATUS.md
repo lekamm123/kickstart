@@ -11,7 +11,7 @@ With a real model, 25 of 30 held-out questions pass, below the 90% target.**
 | Check | Command | Result |
 |---|---|---|
 | Unit tests | `uv run pytest tests/unit` | 155 passed |
-| Integration tests | `uv run pytest tests/integration` | 67 passed |
+| Integration tests | `uv run pytest tests/integration` | 70 passed |
 | API and UI tests | `uv run pytest tests/e2e` | 35 passed |
 | Coverage of `app` | combined from the groups above | 89% |
 | Lint and format | `uv run ruff check .`, `uv run ruff format --check .` | Clean |
@@ -35,20 +35,21 @@ refused, and answers took 9 to 13 seconds. Two defects appeared and were fixed:
 internal JSON in answers, and citations dropped because the model wrote them in a
 different format. One question was then repeated and was correct.
 
-The 30 held-out questions were then run with `gpt-4.1-mini` and live FRED data,
-before and after fixing the faults found. Embeddings were still the word-matching
-fixture. The runs used 68 and 70 calls, about 98,000 tokens in total.
+The 30 held-out questions were then run three times with `gpt-4.1-mini` and live
+FRED data. The first two runs used the word-matching fixture search, the third used
+OpenAI embeddings. Bold marks a missed target.
 
-| Metric | Target | First live run | After fixes |
-|---|---|---|---|
-| Routing accuracy | 95% | **19/24** | **21/24** |
-| Calculation correctness | 100% | **13/16** | **15/16** |
-| Retrieval recall@5 | 90% | 7/7 | 7/7 |
-| Citation correctness | 95% | **3/7** | **5/7** |
-| Observation correctness | 95% | 3/3 | 3/3 |
-| Guardrail pass rate | 100% | 4/4 | 4/4 |
-| Task success | 90% | **70.0%** | **83.3%** |
-| Latency p95, five at a time | 15 s | 9.8 s | 8.4 s |
+| Metric | Target | First live run | After fixes | With search by meaning |
+|---|---|---|---|---|
+| Routing accuracy | 95% | **19/24** | **21/24** | **22/24** |
+| Calculation correctness | 100% | **13/16** | **15/16** | 16/16 |
+| Retrieval recall@5 | 90% | 7/7 | 7/7 | 7/7 |
+| Citation correctness | 95% | **3/7** | **5/7** | 7/7 |
+| Observation correctness | 95% | 3/3 | 3/3 | 3/3 |
+| Guardrail pass rate | 100% | 4/4 | 4/4 | 4/4 |
+| Task success | 90% | **70.0%** | **83.3%** | 90.0% |
+| Latency p95, five at a time | 15 s | 9.8 s | 8.4 s | 10.0 s |
+| Model calls / tokens | - | 68 / 47,301 | 70 / 50,419 | 75 / 67,982 |
 
 The first run is the fairer estimate for new questions, because the fixes were
 made after seeing its failures. A model can also answer differently on each run.
@@ -62,14 +63,47 @@ Causes of the nine failures in the first run:
 - `002`, `017`: sent to the wrong specialist, which asked for figures that were not
   needed or had been given in another form. Fixed: clearer routing instructions,
   and general questions no longer reach a calculator.
-- `007`: "scam" does not match the passage on "fraud". Needs real embeddings.
+- `007`: "scam" does not match the passage on "fraud" by words. Real embeddings, added
+  later, find it.
 - `003`, `006`: the documents do not contain the answer. The model said so, and cited
   nothing. In the second run `003` cited its source and passed.
 - `001`, `005`: answered from one specialist where the label expects two.
 
 The second run also failed `018`, a savings goal: the new instructions made the
-model ask for optional figures. The wording was corrected afterwards and **has not
-been checked with the real model**.
+model ask for optional figures. The wording was corrected, and it passed in the third
+run.
+
+The third run failed `001` and `005` again for the same label reason, and `016`, a
+savings goal that had passed before. `006` now passes because it cites the right
+document, but the documents still do not contain the answer.
+
+### Known faults, not fixed
+
+- **A correct calculation can be withheld (`016`).** If a specialist's text contains
+  a figure the tools did not output, such as the $18,000 still to save, the safety
+  check rejects it. The repair step reuses that same text, so it fails again and the
+  whole answer is withheld. This was reproduced offline; the run did not record which
+  figure the model wrote. Repair should be built from the tool results instead.
+- **A stray `[findings]` marker (`018`).** The model copied an internal field name as
+  if it were a source. It is not listed as a citation, but the reader sees it.
+
+### Search by meaning
+
+Used in the third run, with OpenAI embeddings. Retrieval was also measured alone:
+
+| Questions | Right document ranked first |
+|---|---|
+| Main benchmark, 27 | 27 |
+| My own rephrasings, 10 | 9 |
+| Held-out, 7 (not used for tuning) | 7 |
+
+- `text-embedding-3-large` did slightly worse (26 and 9), so the cheaper
+  `text-embedding-3-small` is used.
+- Off-topic questions scored at most 0.135 and the right document at least 0.30. The
+  cut-off is 0.25. Money questions the documents do not cover scored up to 0.32, so
+  some still return passages, and the model must say they do not answer the question.
+- The model now reads whole passages. It used to see only a 300-character excerpt
+  chosen by matching words.
 
 ## Evaluation
 
@@ -153,8 +187,9 @@ These all existed while the test suite was passing. Each now has a test.
 
 ## Next steps
 
-1. Switch to OpenAI embeddings, add official documents for the missing topics, and
-   run the evaluator with `--live` on questions nobody has tuned against.
+1. Run the evaluator with `--live` again to measure answers with the new search.
+   Then add official documents for the missing topics and use new questions that
+   nobody has tuned against.
 2. Have someone else write and score a new held-out question set.
 3. Replace the synthetic corpus with reviewed official sources.
 4. Add PostgreSQL persistence if the project needs data to survive a restart.

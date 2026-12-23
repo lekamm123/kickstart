@@ -98,6 +98,7 @@ def run_research(
                         "url": c.source_url,
                         "effective_date": c.effective_date,
                         "excerpt": c.excerpt,
+                        "text": c.text,
                     }
                     for c in chunks
                 ],
@@ -122,7 +123,8 @@ def run_research(
         findings.append(text)
         # Fixture answers draw on every chunk; live answers name what they used.
         used = chunks if response.fixture else cited
-        citations.extend(Citation.model_validate(c.to_citation()) for c in used)
+        answer = None if response.fixture else text
+        citations.extend(Citation.model_validate(c.to_citation(answer=answer)) for c in used)
     else:
         findings.append(
             "The knowledge base does not contain sufficiently relevant "

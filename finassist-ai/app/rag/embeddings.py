@@ -135,7 +135,7 @@ class OpenAIEmbeddings:
             raise ValueError("OpenAI embeddings require EMBEDDING_MODEL")
         from openai import OpenAI
 
-        kwargs: dict[str, object] = {"api_key": api_key}
+        kwargs: dict[str, object] = {"api_key": api_key, "timeout": 30.0}
         if base_url:
             kwargs["base_url"] = base_url
         self._client = OpenAI(**kwargs)  # type: ignore[arg-type]
