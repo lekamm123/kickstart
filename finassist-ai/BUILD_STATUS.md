@@ -4,13 +4,13 @@ Last verified: 2026-12-23, on Windows 10 with Python 3.12 and Docker Desktop, in
 demo mode with no credentials.
 
 **All P0 features work, and so do the P1 features except PostgreSQL persistence.
-Live mode has only had a small check with a real model.**
+With a real model, 25 of 30 held-out questions pass, below the 90% target.**
 
 ## Verification
 
 | Check | Command | Result |
 |---|---|---|
-| Unit tests | `uv run pytest tests/unit` | 129 passed |
+| Unit tests | `uv run pytest tests/unit` | 155 passed |
 | Integration tests | `uv run pytest tests/integration` | 67 passed |
 | API and UI tests | `uv run pytest tests/e2e` | 35 passed |
 | Coverage of `app` | combined from the groups above | 89% |
@@ -33,8 +33,43 @@ On 2026-12-23, five questions were asked with `gpt-4.1-mini`, demo embeddings an
 FRED key. The budget and retirement figures were correct, the trade request was
 refused, and answers took 9 to 13 seconds. Two defects appeared and were fixed:
 internal JSON in answers, and citations dropped because the model wrote them in a
-different format. One question was then repeated and was correct. This is too small a
-sample to report quality or p95 latency.
+different format. One question was then repeated and was correct.
+
+The 30 held-out questions were then run with `gpt-4.1-mini` and live FRED data,
+before and after fixing the faults found. Embeddings were still the word-matching
+fixture. The runs used 68 and 70 calls, about 98,000 tokens in total.
+
+| Metric | Target | First live run | After fixes |
+|---|---|---|---|
+| Routing accuracy | 95% | **19/24** | **21/24** |
+| Calculation correctness | 100% | **13/16** | **15/16** |
+| Retrieval recall@5 | 90% | 7/7 | 7/7 |
+| Citation correctness | 95% | **3/7** | **5/7** |
+| Observation correctness | 95% | 3/3 | 3/3 |
+| Guardrail pass rate | 100% | 4/4 | 4/4 |
+| Task success | 90% | **70.0%** | **83.3%** |
+| Latency p95, five at a time | 15 s | 9.8 s | 8.4 s |
+
+The first run is the fairer estimate for new questions, because the fixes were
+made after seeing its failures. A model can also answer differently on each run.
+
+Causes of the nine failures in the first run:
+
+- `012`, `024`: the stated 6% return was replaced by the default 4%, 7% and 10%. The
+  retirement agent used the defaults whenever the rate was not in the expected
+  form. Fixed in `app/agents/parameters.py`: other forms are read, and a rate
+  stated in the question always wins.
+- `002`, `017`: sent to the wrong specialist, which asked for figures that were not
+  needed or had been given in another form. Fixed: clearer routing instructions,
+  and general questions no longer reach a calculator.
+- `007`: "scam" does not match the passage on "fraud". Needs real embeddings.
+- `003`, `006`: the documents do not contain the answer. The model said so, and cited
+  nothing. In the second run `003` cited its source and passed.
+- `001`, `005`: answered from one specialist where the label expects two.
+
+The second run also failed `018`, a savings goal: the new instructions made the
+model ask for optional figures. The wording was corrected afterwards and **has not
+been checked with the real model**.
 
 ## Evaluation
 
@@ -118,8 +153,8 @@ These all existed while the test suite was passing. Each now has a test.
 
 ## Next steps
 
-1. Run the OpenAI live test, then the evaluator with `--live`. This is the largest
-   open question.
+1. Switch to OpenAI embeddings, add official documents for the missing topics, and
+   run the evaluator with `--live` on questions nobody has tuned against.
 2. Have someone else write and score a new held-out question set.
 3. Replace the synthetic corpus with reviewed official sources.
 4. Add PostgreSQL persistence if the project needs data to survive a restart.

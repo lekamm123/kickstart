@@ -15,6 +15,7 @@ import re
 from typing import Any, cast
 from uuid import uuid4
 
+from app.agents.parameters import normalize_plan
 from app.agents.prompts_util import build_supervisor_user_prompt
 from app.llm.provider import LLMProvider
 from app.models.agent import AgentTask, Intent, RoutePlan
@@ -179,7 +180,7 @@ def make_supervisor_plan(
             )
             meta["degraded"] = True
 
-    plan = fill_from_profile(plan, profile)
+    plan = fill_from_profile(normalize_plan(plan, question), profile)
     log_event(
         "supervisor_plan",
         plan_reason=plan.reason_code,

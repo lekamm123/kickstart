@@ -25,6 +25,7 @@ import argparse
 import json
 import logging
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -33,6 +34,7 @@ from typing import Any
 from app.config import Settings, get_settings
 from app.dependencies import AppContainer, build_container
 from app.models.chat import ChatRequest
+from app.observability.logging import metrics
 from app.rag.ingest import ingest_manifest
 from app.rag.retriever import KnowledgeRetriever
 from app.services.chat_service import ChatService
@@ -40,6 +42,7 @@ from app.services.chat_service import ChatService
 HERE = Path(__file__).resolve().parent
 RESULTS_DIR = HERE / "results"
 MANIFEST = Path("data/sources.yaml")
+LIVE_WORKERS = 5
 
 # Intents name what the user wants; these are the agents that serve them.
 INTENT_AGENTS = {
@@ -153,16 +156,21 @@ def evaluate(dataset: Path, settings: Settings) -> dict[str, Any]:
     failures: list[dict[str, Any]] = []
     per_case: list[dict[str, Any]] = []
 
-    for case in load_cases(dataset):
+    def ask(case: dict[str, Any]) -> tuple[dict[str, Any], str | None, float]:
         started = time.perf_counter()
-        error = None
+        response, error = {}, None
         try:
             response = service.handle(ChatRequest(question=case["question"])).model_dump()
         except Exception as exc:
-            response = {}
             error = f"{type(exc).__name__}: {exc}"
-        latency_ms = (time.perf_counter() - started) * 1000
+        return response, error, (time.perf_counter() - started) * 1000
 
+    cases = load_cases(dataset)
+    # Live answers mostly wait on the network, so several are asked at once.
+    with ThreadPoolExecutor(LIVE_WORKERS if container.llm.name != "fixture" else 1) as pool:
+        answers = list(pool.map(ask, cases))
+
+    for case, (response, error, latency_ms) in zip(cases, answers, strict=True):
         status = response.get("status", "error")
         checks = check_case(case, response, retriever)
         case_ok = status == case["expected_status"] and all(c[1] for c in checks)
@@ -188,6 +196,8 @@ def evaluate(dataset: Path, settings: Settings) -> dict[str, Any]:
                 "passed": case_ok,
                 "latency_ms": round(latency_ms, 1),
                 "agents_used": response.get("agents_used", []),
+                "question": case["question"],
+                "answer": response.get("answer", ""),
             }
         )
 
@@ -196,6 +206,9 @@ def evaluate(dataset: Path, settings: Settings) -> dict[str, Any]:
         "dataset": dataset.name,
         "mode": settings.app_mode,
         "llm": container.llm.name,
+        "model": settings.openai_model if container.llm.name == "openai" else None,
+        "economic_data": container.economic_data.name,
+        "llm_usage": metrics.snapshot()["llm"],
         "embedding_model": container.embeddings.model_name,
         "fixture_embeddings": container.embeddings.is_fixture,
         "corpus_documents": summary.documents,
@@ -233,11 +246,15 @@ def render_markdown(report: dict[str, Any]) -> str:
         f"# FinAssist AI evaluation: {report['dataset']}",
         "",
         f"- Generated: {report['generated_at']}",
-        f"- Mode: {report['mode']}; LLM: {report['llm']}; "
+        f"- Mode: {report['mode']}; LLM: {report['model'] or report['llm']}; "
+        f"economic data: {report['economic_data']}; "
         f"embeddings: {report['embedding_model']} ({source})",
         f"- Corpus: {report['corpus_documents']} documents, {report['corpus_chunks']} chunks",
         f"- Cases: {report['total_cases']}",
         f"- Latency p95: {report['latency_ms_p95']} ms",
+        f"- Model calls: {report['llm_usage'].get('calls', 0)}; tokens: "
+        f"{report['llm_usage'].get('input_tokens', 0)} in, "
+        f"{report['llm_usage'].get('output_tokens', 0)} out",
         "",
         "| Metric | Passed | Total | Rate | Target | Met |",
         "|---|---|---|---|---|---|",

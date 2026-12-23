@@ -119,10 +119,10 @@ at `GET /api/v1/health/ready`.
 3. Restart the API. Check `GET /api/v1/health/ready` to see which providers are
    live.
 
-Live mode has had a small check with `gpt-4.1-mini` on 2026-12-23: five questions,
-with correct figures and a refused trade request. It exposed two defects, now
-fixed. FRED has passed its live test. Alpha Vantage has only been tested with
-simulated responses. No live benchmark has been run. After switching embeddings,
+Live mode was tried with `gpt-4.1-mini` on 2026-12-23: five questions,
+then the 30 held-out questions: 70.0% task success, and 83.3% after fixes. The
+target is 90%. See `BUILD_STATUS.md` for the causes. FRED has passed its live test. Alpha Vantage has only been tested with
+simulated responses. After switching embeddings,
 recalibrate `min_score` in `app/rag/retriever.py`.
 
 Each answered question makes about three billed model calls. Token counts are
@@ -148,16 +148,18 @@ makes about three billed calls.
 
 ## Evaluation
 
-Results in demo mode, with the rule-based fixture LLM:
+Results with the rule-based fixture LLM, except where noted:
 
 | Question set | Task success | Report |
 |---|---|---|
 | Main benchmark, 100 questions | 97.0% | `evaluation/results/report.md` |
 | New questions, 30, first run | 66.7% | `evaluation/results/heldout_first_run.md` |
 | Same 30 after fixing the misses | 93.3% | `evaluation/results/report_heldout.md` |
+| Same 30 with `gpt-4.1-mini` and live FRED data, after fixes | 83.3% | `evaluation/results/report_heldout_live.md` |
+| The same live test before those fixes | 70.0% | `evaluation/results/heldout_live_first_run.md` |
 
 The first run on new questions is the fairest estimate for unfamiliar phrasing.
-These scores describe the offline stand-in, not a real language model. The
+The first three rows describe the offline stand-in, not a real language model. The
 evaluator stays in demo mode unless given `--live`, which makes about three
 billed calls per question.
 

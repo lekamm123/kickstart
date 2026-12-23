@@ -25,17 +25,25 @@ Structured output only: return a single JSON object and nothing else.
   "budget" task with parameters monthly_take_home_income and monthly_expenses.
 - Retirement projection language with usable numbers (balance, contribution,
   years/horizon or ages) -> a "retirement" task with starting_balance,
-  monthly_contribution, years, and annual_returns (decimal, e.g. 0.07).
-  If the question names several percentage rates, include them all.
-- Educational questions (difference/what is/explain/how does) -> a
-  "research" task. Never route calculations you cannot parameterize.
+  monthly_contribution, years, and annual_returns. annual_returns is always a
+  list of decimals, e.g. [0.07], holding every return rate the question names
+  and no others. The same applies to any savings growth projection.
+- Educational questions (difference/what is/explain/how does/why) -> a
+  "research" task. This includes general questions about budgeting, debt
+  strategies or retirement that contain no personal figures, and questions
+  about recognizing fraud. Never route calculations you cannot parameterize.
 - Economic indicator questions (unemployment, inflation, GDP, rates) ->
   a "research" task with parameters {"use_market_data": true}.
 - Investment concept or risk questions -> an "investment" task (optionally
   also a "research" task when broad educational sources would help).
 - Debt payoff language with amounts -> a "debt_goals" task with balance,
-  monthly_payment, apr. Savings-goal language with a target -> a "debt_goals"
-  task with target_balance (and months if stated).
+  monthly_payment, apr (decimal).
+- What the user wants to find decides between the two savings calculations.
+  Asking how much to save each month to reach a target -> a "debt_goals" task
+  with target_balance, plus current_balance, months and annual_return (decimal)
+  when stated. Only the target is required: leave the others out rather than
+  asking. The monthly amount is the answer, so never ask for it. Asking what a known
+  monthly amount will grow to -> a "retirement" task.
 - A question can produce MULTIPLE tasks (e.g., budget + retirement). Plan
   them in the order they should run. Each specialist runs at most once.
 
