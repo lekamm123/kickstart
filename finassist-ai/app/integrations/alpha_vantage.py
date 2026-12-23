@@ -15,6 +15,7 @@ from typing import Any
 import httpx
 
 from app.integrations.base import ProviderUnavailableError, RateLimitError, TTLCache
+from app.integrations.freshness import QUOTE_MAX_AGE_DAYS, is_stale
 from app.models.evidence import MarketObservation
 
 AV_HOST = "https://www.alphavantage.co"
@@ -37,7 +38,7 @@ class AlphaVantageAdapter:
             )
         self._api_key = api_key
         self._http = httpx.Client(timeout=timeout_seconds, transport=transport)
-        self._cache = TTLCache(cache_ttl_seconds)
+        self._cache = TTLCache(cache_ttl_seconds, name="alpha-vantage")
 
     @property
     def name(self) -> str:
@@ -99,7 +100,7 @@ class AlphaVantageAdapter:
             unit="USD",
             observed_at=as_of,
             fetched_at=_utc_now_iso(),
-            stale=False,
+            stale=is_stale(as_of, QUOTE_MAX_AGE_DAYS),
             source_url=f"https://www.alphavantage.co/query?function=GLOBAL_QUOTE&symbol={symbol}",
             fixture=False,
             notes=["Free-tier quotes may be delayed; not real-time data."],

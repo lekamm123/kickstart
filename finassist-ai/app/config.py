@@ -70,6 +70,9 @@ class Settings(BaseSettings):
     external_api_timeout_seconds: float = Field(default=10.0, gt=0, le=120)
     external_cache_ttl_seconds: float = Field(default=300.0, ge=0, le=86_400)
     max_csv_rows: int = Field(default=1000, ge=10)
+    # 0 turns a limit off
+    rate_limit_per_minute: int = Field(default=60, ge=0)
+    max_concurrent_chats: int = Field(default=4, ge=0)
 
     @model_validator(mode="after")
     def validate_provider_combinations(self) -> Settings:

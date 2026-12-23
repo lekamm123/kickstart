@@ -25,6 +25,7 @@ from app.integrations.base import (
     RateLimitError,
     TTLCache,
 )
+from app.integrations.freshness import is_stale, series_max_age
 from app.models.evidence import MarketObservation
 
 FRED_HOST = "https://api.stlouisfed.org"
@@ -48,7 +49,7 @@ class FredAdapter:
             )
         self._api_key = api_key
         self._timeout = timeout_seconds
-        self._cache = TTLCache(cache_ttl_seconds)
+        self._cache = TTLCache(cache_ttl_seconds, name="fred")
         client_kwargs: dict[str, Any] = {"timeout": timeout_seconds}
         if transport is not None:
             client_kwargs["transport"] = transport
@@ -145,7 +146,7 @@ class FredAdapter:
                     unit="see series metadata",
                     observed_at=str(obs.get("date", "")),
                     fetched_at=_utc_now_iso(),
-                    stale=False,
+                    stale=is_stale(str(obs.get("date", "")), series_max_age(series_id)),
                     source_url=f"https://fred.stlouisfed.org/series/{series_id}",
                     fixture=False,
                     notes=[],

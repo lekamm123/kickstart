@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict
 
 Role = str  # "supervisor" | "budget" | "retirement" | "research" | "investment"
 # | "debt_goals" | "synthesis" | "compliance_critique"
@@ -31,6 +31,9 @@ class LLMResponse(BaseModel):
     provider: str
     model: str
     fixture: bool  # true => deterministic fixture output (labeled everywhere)
+    # None when the provider reports no usage (always so for the fixture).
+    input_tokens: int | None = None
+    output_tokens: int | None = None
 
 
 class LLMProvider(Protocol):
@@ -66,15 +69,3 @@ class BaseLLM:
     @property
     def name(self) -> str:
         return self._name
-
-
-class LLMInvocation(BaseModel):
-    """Structured record of one provider call (for tracing without raw text)."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    role: Role
-    provider: str
-    model: str
-    fixture: bool
-    latency_ms: float = Field(ge=0)

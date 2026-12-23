@@ -14,6 +14,7 @@ from typing import Any
 from app.agents.llm_text import resolve_citations
 from app.agents.prompts_util import build_evidence_prompt
 from app.integrations.base import EconomicDataProvider, ProviderUnavailableError, RateLimitError
+from app.integrations.freshness import stale_warnings
 from app.llm.provider import LLMProvider
 from app.models.agent import AgentResult, AgentStatus
 from app.models.evidence import Citation, MarketObservation
@@ -66,6 +67,7 @@ def run_research(
             obs = economic_data.economic_series(series_id, limit=1)
             if obs:
                 observations.extend(obs)
+                warnings.extend(stale_warnings(obs))
             else:
                 warnings.append(f"No observations returned for series {series_id}.")
         except (ProviderUnavailableError, RateLimitError) as exc:

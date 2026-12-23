@@ -10,6 +10,7 @@ from functools import lru_cache
 
 from app.config import Settings
 from app.llm.fixture import FixtureLLM
+from app.llm.observed import ObservedLLM
 from app.llm.openai_provider import OpenAILLM
 from app.llm.provider import LLMProvider
 
@@ -17,13 +18,15 @@ from app.llm.provider import LLMProvider
 def create_llm(settings: Settings) -> LLMProvider:
     """Build the configured provider. Raises LLMError on bad configuration."""
     if settings.llm_provider == "fixture":
-        return FixtureLLM()
+        return ObservedLLM(FixtureLLM())
     if settings.llm_provider == "openai":
         # Only reachable in live mode (Settings validator enforces the key).
-        return OpenAILLM(
-            api_key=settings.openai_api_key,
-            model=settings.openai_model,
-            base_url=settings.openai_base_url or None,
+        return ObservedLLM(
+            OpenAILLM(
+                api_key=settings.openai_api_key,
+                model=settings.openai_model,
+                base_url=settings.openai_base_url or None,
+            )
         )
     raise ValueError(f"unknown llm_provider: {settings.llm_provider}")
 

@@ -291,10 +291,11 @@ def _render_response(response: dict) -> None:
             st.subheader("📊 Market / economic observations")
             for obs in observations:
                 fixture_tag = " · **FIXTURE data (labeled demo)**" if obs.get("fixture") else ""
+                stale_tag = " · **may be out of date**" if obs.get("stale") else ""
                 st.markdown(
                     f"- **{obs.get('series_or_symbol')}**: {obs.get('value')} "
                     f"{obs.get('unit')} — as of {obs.get('observed_at')} "
-                    f"(provider: {obs.get('provider')}{fixture_tag})"
+                    f"(provider: {obs.get('provider')}{fixture_tag}{stale_tag})"
                 )
                 st.caption(f"Source: {obs.get('source_url')}")
 

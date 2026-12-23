@@ -101,13 +101,15 @@ Copy `.env.example` to `.env`. Key settings:
 | `EMBEDDING_PROVIDER` | `fixture` (deterministic hash embeddings) or `openai` |
 | `QDRANT_URL` | empty = embedded in-process Qdrant; `http://localhost:6333` for the Compose service |
 | `FRED_API_KEY` / `ALPHA_VANTAGE_API_KEY` | only used in live mode; free to obtain |
+| `RATE_LIMIT_PER_MINUTE` | requests per client address per minute, default 60; 0 = off |
+| `MAX_CONCURRENT_CHATS` | chats answered at once, default 4; 0 = off |
 | `REPOSITORY_BACKEND` | `memory` (P0; PostgreSQL deferred) |
 
 Demo/live mode is validated at startup: live mode never silently falls back to
 fixtures, and demo mode never calls a paid service. Provider status is exposed
 at `GET /api/v1/health/ready`.
 
-## Live mode (optional, needs free API keys)
+## Live mode (optional, needs API keys)
 
 1. Get a free FRED key at <https://fred.stlouisfed.org/docs/api/api_key.html>
    (and optionally Alpha Vantage at <https://www.alphavantage.co/support/#api-key>).
@@ -117,9 +119,14 @@ at `GET /api/v1/health/ready`.
 3. Restart the API. Check `GET /api/v1/health/ready` to see which providers are
    live.
 
-**Live mode has not been run against the real services.** The FRED and Alpha
-Vantage adapters are tested with simulated HTTP responses only. After switching
-embeddings, recalibrate `min_score` in `app/rag/retriever.py`.
+Live mode has had a small check with `gpt-4.1-mini` on 2026-12-23: five questions,
+with correct figures and a refused trade request. It exposed two defects, now
+fixed. The FRED and Alpha Vantage adapters have only been tested with simulated
+responses. No live benchmark has been run. After switching embeddings,
+recalibrate `min_score` in `app/rag/retriever.py`.
+
+Each answered question makes about three billed model calls. Token counts are
+logged per call and totalled at `GET /api/v1/health/ready`.
 
 ## Testing
 
@@ -128,8 +135,16 @@ uv run pytest                    # everything, offline, with embedded Qdrant
 uv run pytest tests/unit         # or one group at a time
 ```
 
-The suite needs no credentials or network access. There are no live provider
-tests yet.
+The suite needs no credentials or network access, and ignores `.env`.
+
+Tests against the real providers are separate and only run when asked for:
+
+```bash
+uv run pytest tests/live -m live -rs
+```
+
+They read keys from `.env` and skip any provider without one. The OpenAI test
+makes about three billed calls.
 
 ## Evaluation
 
@@ -142,7 +157,9 @@ Results in demo mode, with the rule-based fixture LLM:
 | Same 30 after fixing the misses | 93.3% | `evaluation/results/report_heldout.md` |
 
 The first run on new questions is the fairest estimate for unfamiliar phrasing.
-These scores describe the offline stand-in, not a real language model.
+These scores describe the offline stand-in, not a real language model. The
+evaluator stays in demo mode unless given `--live`, which makes about three
+billed calls per question.
 
 ## Repository layout
 
@@ -152,7 +169,7 @@ frontend/       Streamlit UI
 scripts/        ingestion CLI, smoke tests
 data/           source manifest, synthetic corpus, fixtures, sample CSV
 evaluation/     benchmark, held-out set, reference calculator, runner
-tests/          unit / integration / e2e
+tests/          unit / integration / e2e / live (opt-in)
 docs/           architecture, decisions, api, demo, security
 ```
 

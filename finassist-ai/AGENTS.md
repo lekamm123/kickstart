@@ -26,7 +26,8 @@ summary line.
 - A blocked request must never reach the supervisor.
 - Leave a figure out when its meaning is unclear. Never assume zero.
 - Label fixture data everywhere it appears. Live mode must not fall back to it.
-- Tests run offline. Use synthetic data only.
+- Tests run offline. Use synthetic data only. Never run `-m live` or `--live`
+  without the owner's permission: they spend money.
 - Do not change a benchmark label to make a case pass.
 - After editing `evaluation/generate_dataset.py`, run
   `uv run python -m evaluation.generate_dataset`.

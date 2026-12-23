@@ -19,7 +19,7 @@ from app.errors import FinAssistError, NotFoundError, ProviderUnavailable
 from app.guardrails.input import screen_question
 from app.llm.provider import LLMError
 from app.models.chat import ChatRequest, ChatResponse, ChatStatus
-from app.observability.logging import log_event, metrics
+from app.observability.logging import current_request_id, log_event, metrics
 from app.repositories.interfaces import StoredMessage
 from app.workflows.graph import FinanceOrchestrator, forget_session
 from app.workflows.routing import initial_state
@@ -32,8 +32,15 @@ class ChatService:
 
     def handle(self, request: ChatRequest) -> ChatResponse:
         """Process one chat turn."""
-        started = time.monotonic()
         request_id = str(uuid4())
+        token = current_request_id.set(request_id)
+        try:
+            return self._handle(request, request_id)
+        finally:
+            current_request_id.reset(token)
+
+    def _handle(self, request: ChatRequest, request_id: str) -> ChatResponse:
+        started = time.monotonic()
         session_id = request.session_id or str(uuid4())
         sessions = self._container.sessions
 

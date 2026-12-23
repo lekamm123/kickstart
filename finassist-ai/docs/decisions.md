@@ -13,6 +13,8 @@
 | Benchmark answers from a separate simulator | `evaluation/reference.py` shares no code with the app, so a formula bug cannot hide in both. |
 | Benchmark labels left alone when debatable | Three remaining failures are arguably label problems. Editing labels to pass would make the score meaningless. |
 | One Docker image for API and UI | Both use the lockfile. The UI previously installed unpinned packages at startup. |
+| Staleness based on each series' release schedule | FRED dates figures by the start of the period, so one fixed age would flag current GDP or miss old daily yields. |
+| Paid providers need an explicit choice | Tests ignore `.env`; live tests need `-m live` and the evaluator needs `--live`. |
 
 ## Deferred
 
@@ -25,4 +27,3 @@
 | LangSmith tracing | FR-15 | Settings are reserved and have no effect. Structured logs are used. |
 | PDF ingestion | Section 7 | The loader supports it if `pymupdf` is installed; it is not a dependency and is untested. |
 | Official source documents | Section 7 | Candidates are listed in `data/sources.yaml`. Reuse terms must be checked first. |
-| Request rate and concurrency limits | Section 13 | Not built. Needed before any public deployment. |

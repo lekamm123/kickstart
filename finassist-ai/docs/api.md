@@ -16,6 +16,9 @@ Base URL: `http://127.0.0.1:8000`. Interactive documentation is at `/docs`.
 | POST | `/api/v1/calculations/goal-contribution` | Monthly saving needed for a target |
 | POST | `/api/v1/transactions/analyze` | Summarize a transactions CSV |
 
+The metrics cover request status, routing, latency, model calls and tokens,
+provider cache hits, and rejected requests. They reset when the API restarts.
+
 The spec places the health routes at `/health/*`. Here they share the `/api/v1`
 prefix with everything else.
 
@@ -53,7 +56,7 @@ exact decimal value. Rates are decimals, so 7% is `"0.07"`.
 |---|---|
 | 404 | Unknown session or profile |
 | 422 | Invalid input |
-| 429 | A provider rate limit was reached |
+| 429 | Too many requests, or too many chats at once; wait for `Retry-After` seconds |
 | 503 | A required provider is unavailable |
 | 500 | Unexpected error; details are only logged |
 

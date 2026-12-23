@@ -17,6 +17,7 @@ import sys
 import threading
 import time
 from collections import Counter, defaultdict
+from contextvars import ContextVar
 from typing import Any
 
 _LOGGER_NAME = "finassist"
@@ -33,6 +34,9 @@ _REDACTED_KEYS = {
 }
 
 logger = logging.getLogger(_LOGGER_NAME)
+
+# Set for the duration of a chat turn so every event can be traced to it.
+current_request_id: ContextVar[str | None] = ContextVar("current_request_id", default=None)
 
 
 def configure_logging(level: str = "INFO") -> logging.Logger:
@@ -62,7 +66,10 @@ def redact(payload: dict[str, Any]) -> dict[str, Any]:
 def log_event(event: str, **fields: Any) -> None:
     """Emit one structured log line (already redacted by the caller's keys)."""
     configure_logging()
-    record = {"event": event, "ts": time.time(), **fields}
+    record: dict[str, Any] = {"event": event, "ts": time.time()}
+    if request_id := current_request_id.get():
+        record["request_id"] = request_id
+    record.update(fields)
     logger.info(json.dumps(record, default=str, separators=(",", ":")))
 
 
@@ -79,6 +86,9 @@ class Metrics:
         self.latencies: defaultdict[str, list[float]] = defaultdict(list)
         self.retrieval_hits: Counter = Counter()  # request_id -> hits
         self.compliance_issues: Counter = Counter()
+        self.llm: Counter = Counter()
+        self.cache: defaultdict[str, Counter] = defaultdict(Counter)
+        self.rejections: Counter = Counter()  # rate | concurrency -> count
 
     def observe_request(
         self,
@@ -106,6 +116,27 @@ class Metrics:
         with self._lock:
             self.tool_errors[tool_name] += 1
 
+    def observe_llm_call(
+        self,
+        *,
+        input_tokens: int | None = None,
+        output_tokens: int | None = None,
+        failed: bool = False,
+    ) -> None:
+        with self._lock:
+            self.llm["calls"] += 1
+            self.llm["failed_calls"] += failed
+            self.llm["input_tokens"] += input_tokens or 0
+            self.llm["output_tokens"] += output_tokens or 0
+
+    def observe_cache(self, cache_name: str, *, hit: bool) -> None:
+        with self._lock:
+            self.cache[cache_name]["hits" if hit else "misses"] += 1
+
+    def observe_rejection(self, reason: str) -> None:
+        with self._lock:
+            self.rejections[reason] += 1
+
     def snapshot(self) -> dict[str, Any]:
         """JSON-safe aggregate view."""
         with self._lock:
@@ -117,6 +148,9 @@ class Metrics:
                 "intents": dict(self.intents),
                 "tool_errors": dict(self.tool_errors),
                 "compliance_issues": dict(self.compliance_issues),
+                "llm": dict(self.llm),
+                "provider_cache": {k: dict(v) for k, v in self.cache.items()},
+                "rejected_requests": dict(self.rejections),
                 "chat_latency_ms_p95": p95,
                 "total_chat_requests": len(lat),
             }

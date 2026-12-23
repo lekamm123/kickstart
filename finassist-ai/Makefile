@@ -1,13 +1,16 @@
 # FinAssist AI developer commands (spec Section 12)
 # Requires: Python 3.12, uv (https://docs.astral.sh/uv/)
 
-.PHONY: setup test lint format typecheck coverage ingest evaluate demo demo-ui smoke demo-down clean help
+.PHONY: setup test test-live lint format typecheck coverage ingest evaluate demo demo-ui smoke demo-down clean help
 
 setup: ## Install locked dependencies
 	uv sync --locked --all-groups
 
 test: ## Run the offline test suite
 	uv run pytest
+
+test-live: ## Call the real providers using keys from .env (OpenAI is billed)
+	uv run pytest tests/live -m live -rs
 
 lint: ## Ruff lint + format check
 	uv run ruff check .

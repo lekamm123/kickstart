@@ -13,6 +13,7 @@ import time
 from typing import Protocol
 
 from app.models.evidence import MarketObservation
+from app.observability.logging import metrics
 
 
 class DataProviderError(Exception):
@@ -63,12 +64,18 @@ class TTLCache:
     ``ttl_seconds <= 0`` disables caching (reads always miss).
     """
 
-    def __init__(self, ttl_seconds: float) -> None:
+    def __init__(self, ttl_seconds: float, *, name: str = "unnamed") -> None:
         self._ttl = ttl_seconds
+        self._name = name
         self._data: dict[str, tuple[float, object]] = {}
         self._lock = threading.Lock()
 
     def get(self, key: str) -> object | None:
+        value = self._lookup(key)
+        metrics.observe_cache(self._name, hit=value is not None)
+        return value
+
+    def _lookup(self, key: str) -> object | None:
         with self._lock:
             if self._ttl <= 0:
                 return None  # caching disabled

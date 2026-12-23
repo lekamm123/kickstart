@@ -19,6 +19,8 @@ and use synthetic data only.
 | Profile data sent to a model | The display name is never sent | `app/agents/prompts_util.py` |
 | Unsafe source URLs | Private and loopback addresses are rejected | `app/rag/loader.py` |
 | API keys in errors | Provider errors name the failure without the request URL | `app/integrations/` |
+| Too many requests | 60 per minute per client address and 4 chats at once, then HTTP 429 | `app/api/limits.py` |
+| Outdated figures | Marked `stale`, with a warning in the answer, when older than the release schedule allows | `app/integrations/freshness.py` |
 | Oversized input | Questions up to 4,000 characters, CSV files up to 1,000 rows | `app/models/chat.py`, `app/config.py` |
 
 ## Known gaps
@@ -26,10 +28,11 @@ and use synthetic data only.
 - The input guardrail matches patterns. Unusual phrasing can get past it: two of
   four unsafe held-out questions did on the first run.
 - Percentages in answers are not verified, only dollar amounts.
-- There are no request rate or concurrency limits.
+- Request limits are per process and per address. Every user of the web page
+  shares one address, because the UI server makes the calls.
 - Data is held in memory until the session is deleted or the process stops.
 
 ## Before any public deployment
 
-Add authentication and ownership checks, TLS, rate limits, encrypted storage with
+Add authentication and ownership checks, TLS, per-user rate limits, encrypted storage with
 a retention policy, and an adversarial review using a real model.

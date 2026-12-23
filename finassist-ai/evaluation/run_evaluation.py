@@ -13,7 +13,10 @@ wrong status still counts against each check it was supposed to pass.
 
 Not measured here: faithfulness and answer quality, which need human review.
 
-Usage: python -m evaluation.run_evaluation [--dataset evaluation/heldout.jsonl]
+Usage: python -m evaluation.run_evaluation [--dataset evaluation/heldout.jsonl] [--live]
+
+Runs in demo mode whatever .env says. ``--live`` uses the .env providers, which
+costs about three model calls per question, and writes a separate report.
 """
 
 from __future__ import annotations
@@ -27,7 +30,7 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 
-from app.config import get_settings
+from app.config import Settings, get_settings
 from app.dependencies import AppContainer, build_container
 from app.models.chat import ChatRequest
 from app.rag.ingest import ingest_manifest
@@ -138,8 +141,7 @@ def _retriever_for_recall(container: AppContainer) -> KnowledgeRetriever:
     )
 
 
-def evaluate(dataset: Path) -> dict[str, Any]:
-    settings = get_settings()
+def evaluate(dataset: Path, settings: Settings) -> dict[str, Any]:
     container = build_container(settings)
     service = ChatService(container)
     summary = ingest_manifest(
@@ -266,12 +268,26 @@ def render_markdown(report: dict[str, Any]) -> str:
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Score the assistant on labeled questions.")
     parser.add_argument("--dataset", type=Path, default=HERE / "dataset.jsonl")
+    parser.add_argument("--live", action="store_true", help="use .env providers (billed)")
     args = parser.parse_args(argv)
+    if args.live:
+        settings = get_settings()
+        if settings.app_mode != "live":
+            parser.error("--live needs APP_MODE=live in .env")
+    else:
+        settings = Settings(
+            _env_file=None,
+            app_mode="demo",
+            llm_provider="fixture",
+            embedding_provider="fixture",
+        )
 
     logging.disable(logging.CRITICAL)
-    report = evaluate(args.dataset)
+    report = evaluate(args.dataset, settings)
     RESULTS_DIR.mkdir(exist_ok=True)
     name = "report" if args.dataset.stem == "dataset" else f"report_{args.dataset.stem}"
+    if args.live:
+        name += "_live"
     (RESULTS_DIR / f"{name}.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     (RESULTS_DIR / f"{name}.md").write_text(render_markdown(report), encoding="utf-8")
     print(f"Report written to {RESULTS_DIR / name}.md")

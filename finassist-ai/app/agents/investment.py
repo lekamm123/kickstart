@@ -8,6 +8,7 @@ from typing import Any
 from app.agents.llm_text import resolve_citations
 from app.agents.prompts_util import build_evidence_prompt
 from app.integrations.base import ProviderUnavailableError, RateLimitError, StockQuoteProvider
+from app.integrations.freshness import stale_warnings
 from app.llm.provider import LLMProvider
 from app.models.agent import AgentResult, AgentStatus
 from app.models.evidence import Citation, MarketObservation
@@ -43,6 +44,7 @@ def run_investment(
         try:
             quote = stock_quotes.stock_quote(str(symbol))
             observations.append(quote)
+            warnings.extend(stale_warnings([quote]))
         except (ProviderUnavailableError, RateLimitError) as exc:
             log_event("provider_error", provider="stock_quotes", error_class=type(exc).__name__)
             warnings.append(f"Quote for {symbol} unavailable ({exc}).")

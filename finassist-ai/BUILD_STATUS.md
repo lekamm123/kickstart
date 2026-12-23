@@ -4,24 +4,37 @@ Last verified: 2026-12-23, on Windows 10 with Python 3.12 and Docker Desktop, in
 demo mode with no credentials.
 
 **All P0 features work, and so do the P1 features except PostgreSQL persistence.
-Live mode has never been run against real services.**
+Live mode has only had a small check with a real model.**
 
 ## Verification
 
 | Check | Command | Result |
 |---|---|---|
-| Unit tests | `uv run pytest tests/unit` | 97 passed |
+| Unit tests | `uv run pytest tests/unit` | 125 passed |
 | Integration tests | `uv run pytest tests/integration` | 67 passed |
-| API and UI tests | `uv run pytest tests/e2e` | 31 passed |
-| Coverage of `app` | combined from the groups above | 88% |
+| API and UI tests | `uv run pytest tests/e2e` | 35 passed |
+| Coverage of `app` | combined from the groups above | 89% |
 | Lint and format | `uv run ruff check .`, `uv run ruff format --check .` | Clean |
 | Types | `uv run mypy app` | Clean |
 | Containers | `docker compose up --build -d --wait` | All three healthy |
 | Smoke test on containers | `uv run python scripts/smoke_test.py` | 10 of 10 passed |
 
-No tests were skipped. The CI steps were also run in a clean Linux container. The
+No offline tests were skipped. The three live tests are deselected by default and
+have not been run against real providers. The OpenAI one passes against a local
+stand-in server; the FRED and Alpha Vantage ones skip because no key is set.
+
+An earlier version passed the CI steps in a clean Linux container. The
 workflow is in `.github/workflows/ci.yml` at the top of the repository; see the
 Actions tab on GitHub for its results.
+
+## Live check
+
+On 2026-12-23, five questions were asked with `gpt-4.1-mini`, demo embeddings and no
+FRED key. The budget and retirement figures were correct, the trade request was
+refused, and answers took 9 to 13 seconds. Two defects appeared and were fixed:
+internal JSON in answers, and citations dropped because the model wrote them in a
+different format. One question was then repeated and was correct. This is too small a
+sample to report quality or p95 latency.
 
 ## Evaluation
 
@@ -61,7 +74,7 @@ the calculation total.
 | WP01 Foundation | Completed | |
 | WP02 Financial tools | Completed | |
 | WP03 Knowledge base | Completed | Synthetic corpus only; PDF loading untested |
-| WP04 FRED | Completed | Tested with simulated responses, not the real API |
+| WP04 FRED | Completed | Tested with simulated responses, not the real API. Live figures show the unit as "see series metadata" |
 | WP05 Orchestration | Completed | |
 | WP06 Guardrails | Completed | Pattern-based; see `docs/security.md` |
 | WP07 Frontend | Completed | Covered by automated page tests, not reviewed by eye |
@@ -94,10 +107,19 @@ These all existed while the test suite was passing. Each now has a test.
   January while claiming to be the latest.
 - Two dollar amounts in one answer were displayed as a formula.
 
+## Added after checking against the spec
+
+- Token usage, duration and request ID for every model call; provider cache hits.
+- `stale` is set from each series' release schedule, with a warning in the answer.
+  Previously it was always false.
+- Request rate and concurrency limits, returning 429 with `Retry-After`.
+- Opt-in live tests. The offline suite and the evaluator no longer follow a live
+  `.env`, which could have made paid calls.
+
 ## Next steps
 
-1. Run live mode with a FRED key and a real model, then evaluate it. This is the
-   largest open question.
+1. Add a FRED key, run the live tests, then run the evaluator with `--live`. This is
+   the largest open question.
 2. Have someone else write and score a new held-out question set.
 3. Replace the synthetic corpus with reviewed official sources.
 4. Add PostgreSQL persistence if the project needs data to survive a restart.

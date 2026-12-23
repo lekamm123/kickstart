@@ -32,14 +32,14 @@ indexed chunks. To run without Docker, see the README.
 
 **Is a real language model used?** Not in demo mode. A rule-based stand-in routes
 questions and words the answers. Setting `LLM_PROVIDER=openai` in live mode
-replaces it. That path has not been run against the real service.
+replaces it. That path has had a five-question check, not a full evaluation.
 
 **Why are the two evaluation scores different?** The router was developed
 against the main benchmark. On 30 new questions it first scored 66.7%, which is
 the fairer estimate for unfamiliar phrasing. Fixing those misses means the set no
 longer counts as unseen.
 
-**What would production need?** Authentication, durable storage, rate limits,
+**What would production need?** Authentication, durable storage, per-user limits,
 reviewed official sources, and an evaluation with a real model.
 
 ## Stop

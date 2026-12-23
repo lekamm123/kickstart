@@ -40,6 +40,8 @@ services:
       REPOSITORY_BACKEND: memory
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       MAX_GRAPH_STEPS: ${MAX_GRAPH_STEPS:-16}
+      RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-60}
+      MAX_CONCURRENT_CHATS: ${MAX_CONCURRENT_CHATS:-4}
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:

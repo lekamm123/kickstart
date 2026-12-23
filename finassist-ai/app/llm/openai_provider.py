@@ -64,9 +64,12 @@ class OpenAILLM(BaseLLM):
         text = completion.choices[0].message.content
         if text is None:
             raise LLMError("OpenAI returned empty content")
+        usage = completion.usage
         return LLMResponse(
             text=text,
             provider="openai",
             model=self._model,
             fixture=False,
+            input_tokens=usage.prompt_tokens if usage else None,
+            output_tokens=usage.completion_tokens if usage else None,
         )

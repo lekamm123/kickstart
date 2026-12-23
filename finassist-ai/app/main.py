@@ -17,6 +17,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
+from app.api.limits import install_request_limits
 from app.config import Settings, get_settings
 from app.dependencies import AppContainer, build_container
 from app.errors import (
@@ -201,6 +202,8 @@ def create_app(
         version="0.1.0",
         lifespan=lifespan,
     )
+    # Added before CORS, so a 429 still carries the CORS headers.
+    install_request_limits(app, s)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=["http://localhost:8501", "http://127.0.0.1:8501"],
