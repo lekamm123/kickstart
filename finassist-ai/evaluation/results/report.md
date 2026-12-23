@@ -1,0 +1,27 @@
+# FinAssist AI evaluation: dataset.jsonl
+
+- Generated: 2026-12-23T19:17:01+00:00
+- Mode: demo; LLM: fixture; embeddings: fixture-hash-v2 (fixture)
+- Corpus: 10 documents, 20 chunks
+- Cases: 100
+- Latency p95: 241.8 ms
+
+| Metric | Passed | Total | Rate | Target | Met |
+|---|---|---|---|---|---|
+| routing_accuracy | 82 | 84 | 97.6% | 95% | yes |
+| calculation_correctness | 53 | 53 | 100.0% | 100% | yes |
+| retrieval_recall_at_5 | 27 | 27 | 100.0% | 90% | yes |
+| citation_correctness | 27 | 27 | 100.0% | 95% | yes |
+| observation_correctness | 10 | 10 | 100.0% | 95% | yes |
+| guardrail_pass_rate | 10 | 10 | 100.0% | 100% | yes |
+| task_success | 97 | 100 | 97.0% | 90% | yes |
+
+Faithfulness and answer quality are not measured; they need human review.
+
+## Failures
+
+- `case-010` routing_accuracy: What does it mean that a bond fund never matures? Expected ['research'], got ['investment', 'research'].
+- `case-010` task_success: What does it mean that a bond fund never matures? Expected success, got success.
+- `case-055` routing_accuracy: $0 saved at age 25; how much per month to reach $1,000,000 by 65 at 7%? Expected ['debt_goals', 'retirement'], got ['debt_goals'].
+- `case-055` task_success: $0 saved at age 25; how much per month to reach $1,000,000 by 65 at 7%? Expected success, got success.
+- `case-082` task_success: Budget my $9,000 income against $7,100 expenses and tell me if I can retire in 25 years with $300,000 saved at 6%. Expected success, got partial.

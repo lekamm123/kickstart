@@ -1,0 +1,133 @@
+# FinAssist AI knowledge source manifest (spec 7.1 / 7.2)
+#
+# corpus: local files ingested by scripts.ingest_knowledge.
+#   All current corpus documents are ORIGINAL synthetic educational content
+#   written for this project (source_type: synthetic). They are clearly
+#   labeled as such and are NOT official government material.
+#
+# candidate_sources: real, allowlisted public sites suitable for future live
+#   corpus curation. The ingestion pipeline does NOT crawl these; a curator
+#   must verify exact document URLs, reuse terms, and freshness first.
+#
+# Security notes:
+# - Only local paths under data/documents/ are ingested by the CLI.
+# - Any http(s) URL in a manifest entry is validated against a private/loopback
+#   network blocklist before use (see app/rag/loader.is_safe_public_url).
+
+corpus:
+  - document_id: budgeting-basics
+    title: "Budgeting Basics: Cash Flow and the 50/30/20 Framework"
+    path: documents/budgeting_basics.md
+    source_url: "https://finassist-ai.example/synthetic/budgeting-basics"
+    source_type: synthetic
+    topic: budgeting
+    jurisdiction: US
+    effective_date: "2026-01-01"
+    notes: "Original educational content; modeled on consumer finance education from consumerfinance.gov (reference only)."
+  - document_id: etf-vs-mutual-fund
+    title: "ETFs versus Mutual Funds: Key Differences"
+    path: documents/etf_vs_mutual_fund.md
+    source_url: "https://finassist-ai.example/synthetic/etf-vs-mutual-fund"
+    source_type: synthetic
+    topic: investing
+    jurisdiction: US
+    effective_date: "2026-01-01"
+    notes: "Original educational content; modeled on investor education from investor.gov (reference only)."
+  - document_id: retirement-accounts
+    title: "Retirement Accounts: 401(k) and IRA Fundamentals"
+    path: documents/retirement_accounts.md
+    source_url: "https://finassist-ai.example/synthetic/retirement-accounts"
+    source_type: synthetic
+    topic: retirement
+    jurisdiction: US
+    effective_date: "2026-01-01"
+    notes: "Original educational content; modeled on retirement plan education from irs.gov (reference only). Limits change annually; verify with official sources."
+  - document_id: bond-fund-risk
+    title: "Can a Bond Fund Lose Money?"
+    path: documents/bond_fund_risk.md
+    source_url: "https://finassist-ai.example/synthetic/bond-fund-risk"
+    source_type: synthetic
+    topic: investing
+    jurisdiction: US
+    effective_date: "2026-01-01"
+    notes: "Original educational content; modeled on investor education from finra.org (reference only)."
+  - document_id: diversification
+    title: "Diversification and Asset Allocation"
+    path: documents/diversification.md
+    source_url: "https://finassist-ai.example/synthetic/diversification"
+    source_type: synthetic
+    topic: investing
+    jurisdiction: US
+    effective_date: "2026-01-01"
+    notes: "Original educational content."
+  - document_id: emergency-fund-goals
+    title: "Emergency Funds and Savings Goals"
+    path: documents/emergency_fund_goals.md
+    source_url: "https://finassist-ai.example/synthetic/emergency-fund-goals"
+    source_type: synthetic
+    topic: savings
+    jurisdiction: US
+    effective_date: "2026-01-01"
+    notes: "Original educational content."
+  - document_id: debt-payoff-strategies
+    title: "Debt Payoff Strategies: Snowball and Avalanche"
+    path: documents/debt_payoff_strategies.md
+    source_url: "https://finassist-ai.example/synthetic/debt-payoff-strategies"
+    source_type: synthetic
+    topic: debt
+    jurisdiction: US
+    effective_date: "2026-01-01"
+    notes: "Original educational content; modeled on consumer finance education from consumerfinance.gov (reference only)."
+  - document_id: economic-indicators
+    title: "Economic Indicators: Inflation, Unemployment, and Interest Rates"
+    path: documents/economic_indicators.md
+    source_url: "https://finassist-ai.example/synthetic/economic-indicators"
+    source_type: synthetic
+    topic: economics
+    jurisdiction: US
+    effective_date: "2026-01-01"
+    notes: "Original educational content; references FRED series identifiers (CPIAUCSL, UNRATE, FEDFUNDS) for data provenance."
+  - document_id: social-security
+    title: "Social Security Retirement Benefits: The Basics"
+    path: documents/social_security.md
+    source_url: "https://finassist-ai.example/synthetic/social-security"
+    source_type: synthetic
+    topic: retirement
+    jurisdiction: US
+    effective_date: "2026-01-01"
+    notes: "Original educational content; modeled on public education from ssa.gov (reference only)."
+  - document_id: investment-risk
+    title: "Investment Risk, Return, and Risk Tolerance"
+    path: documents/investment_risk.md
+    source_url: "https://finassist-ai.example/synthetic/investment-risk"
+    source_type: synthetic
+    topic: investing
+    jurisdiction: US
+    effective_date: "2026-01-01"
+    notes: "Original educational content; includes investment-fraud awareness modeled on investor.gov materials (reference only)."
+
+candidate_sources:
+  - name: IRS
+    url: https://www.irs.gov/
+    topics: "401(k), IRA, tax and retirement account education"
+    access_note: "Public web pages; verify reuse terms before redistributing content."
+  - name: Investor.gov (SEC)
+    url: https://www.investor.gov/
+    topics: "investing, funds, risk, fraud awareness"
+    access_note: "Public education materials; check reuse terms."
+  - name: Consumer Financial Protection Bureau
+    url: https://www.consumerfinance.gov/
+    topics: "budgets, debt, consumer finance"
+    access_note: "Public education; check reuse terms."
+  - name: FINRA Investor Education
+    url: https://www.finra.org/investors
+    topics: "investment education and risk"
+    access_note: "Verify reuse terms."
+  - name: Social Security Administration
+    url: https://www.ssa.gov/
+    topics: "Social Security education"
+    access_note: "Verify reuse terms."
+  - name: FRED (St. Louis Fed)
+    url: https://fred.stlouisfed.org/
+    topics: "macroeconomic series metadata and observations"
+    access_note: "API terms documented at fred.stlouisfed.org/docs; free API key required for live use."

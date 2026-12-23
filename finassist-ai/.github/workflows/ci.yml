@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install locked dependencies
+        run: uv sync --locked --all-groups
+
+      - name: Lint (ruff)
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+
+      - name: Type check (mypy)
+        run: uv run mypy app
+
+      - name: Offline tests with coverage
+        run: uv run pytest --cov=app --cov-report=term-missing
+        env:
+          APP_MODE: demo
+          LLM_PROVIDER: fixture
+          EMBEDDING_PROVIDER: fixture
+
+      - name: Evaluation benchmark
+        run: uv run python -m evaluation.run_evaluation
+
+      - name: Build container image
+        run: docker build -t finassist-ai-ci .
+
+      - name: Container smoke test
+        run: |
+          docker run -d --rm --name finassist-ci \
+            -p 8000:8000 \
+            -e APP_MODE=demo \
+            finassist-ai-ci
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:8000/api/v1/health/live > /dev/null; then break; fi
+            sleep 2
+          done
+          curl -sf http://127.0.0.1:8000/api/v1/health/live
+          docker stop finassist-ci

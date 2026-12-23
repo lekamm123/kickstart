@@ -1,0 +1,28 @@
+# Decisions
+
+## Made
+
+| Decision | Reason |
+|---|---|
+| LangGraph with sequential dispatch | Predictable cost and simple state merging. No question needs more than four specialists. |
+| Fixture LLM instead of a mocked response | The full graph, retrieval and guardrails run offline, so tests exercise the real pipeline. |
+| Fixture router in its own module | It reads only the question. Matching the whole prompt let an earlier turn change how the next was routed. |
+| Input guardrail ends the turn | It used to be advisory, and the supervisor could overwrite it. |
+| Prompt-injection attempts are refused | They were previously flagged and answered. Refusing is simpler to reason about and matches the benchmark labels. |
+| Lexical fixture embeddings (`fixture-hash-v2`) | Deterministic and offline. Version 2 drops stopwords and adds word pairs, because common words dominated version 1. |
+| Benchmark answers from a separate simulator | `evaluation/reference.py` shares no code with the app, so a formula bug cannot hide in both. |
+| Benchmark labels left alone when debatable | Three remaining failures are arguably label problems. Editing labels to pass would make the score meaningless. |
+| One Docker image for API and UI | Both use the lockfile. The UI previously installed unpinned packages at startup. |
+
+## Deferred
+
+| Item | Spec ID | Status |
+|---|---|---|
+| PostgreSQL persistence and migrations | FR-14 (P1) | Not built. Profiles and sessions are lost on restart. |
+| Hybrid retrieval and reranking | FR-16 (P2) | Not built. Recall is already full on this small corpus. |
+| Local model provider | FR-17 (P2) | `OPENAI_BASE_URL` accepts a compatible server, but this is untested. |
+| Advanced dashboards | FR-18 (P2) | Only scenario comparison and spending by category. |
+| LangSmith tracing | FR-15 | Settings are reserved and have no effect. Structured logs are used. |
+| PDF ingestion | Section 7 | The loader supports it if `pymupdf` is installed; it is not a dependency and is untested. |
+| Official source documents | Section 7 | Candidates are listed in `data/sources.yaml`. Reuse terms must be checked first. |
+| Request rate and concurrency limits | Section 13 | Not built. Needed before any public deployment. |

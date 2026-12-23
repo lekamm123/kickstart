@@ -1,0 +1,35 @@
+# Working on FinAssist AI
+
+The full requirements are in `FinAssist_AI_Capstone_Build_Spec.md`, one folder
+above this repository. Progress is recorded in `BUILD_STATUS.md`.
+
+## Checks
+
+Run all of these before calling a change done:
+
+```bash
+uv run pytest
+uv run ruff check .
+uv run ruff format --check .
+uv run mypy app
+uv run python -m evaluation.run_evaluation
+```
+
+`tests/unit`, `tests/integration` and `tests/e2e` are independent and can run at
+the same time. The configuration already passes `-q`; adding another hides the
+summary line.
+
+## Rules
+
+- All arithmetic lives in `app/tools`, uses `Decimal`, and never involves an LLM.
+- Agents return typed results. Do not put clients or secrets in graph state.
+- A blocked request must never reach the supervisor.
+- Leave a figure out when its meaning is unclear. Never assume zero.
+- Label fixture data everywhere it appears. Live mode must not fall back to it.
+- Tests run offline. Use synthetic data only.
+- Do not change a benchmark label to make a case pass.
+- After editing `evaluation/generate_dataset.py`, run
+  `uv run python -m evaluation.generate_dataset`.
+- Changing the fixture embeddings requires a new model name and a fresh check of
+  `min_score` in `app/rag/retriever.py`.
+- Record the commands you ran and their real results in `BUILD_STATUS.md`.

@@ -1,0 +1,16 @@
+date,category,amount,transaction_type,description,transaction_id
+2026-09-01,Income,8000.00,credit,Synthetic take-home pay,S-001
+2026-09-02,Housing,2100.00,debit,Rent,S-002
+2026-09-05,Groceries,412.35,debit,Weekly shopping,S-003
+2026-09-09,Transport,186.20,debit,Fuel and transit,S-004
+2026-09-14,Utilities,241.80,debit,Electricity and internet,S-005
+2026-09-20,Dining,158.40,debit,Restaurants,S-006
+2026-09-24,Groceries,398.10,debit,Weekly shopping,S-007
+2026-10-01,Income,8000.00,credit,Synthetic take-home pay,S-008
+2026-10-02,Housing,2100.00,debit,Rent,S-009
+2026-10-06,Groceries,455.75,debit,Weekly shopping,S-010
+2026-10-11,Health,95.00,debit,Pharmacy,S-011
+2026-10-15,Utilities,228.45,debit,Electricity and internet,S-012
+2026-10-19,Transport,204.60,debit,Fuel and transit,S-013
+2026-10-22,Dining,131.25,debit,Restaurants,S-014
+2026-10-27,Groceries,45.90,credit,Refund,S-015
