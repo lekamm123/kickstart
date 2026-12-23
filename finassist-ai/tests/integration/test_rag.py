@@ -38,6 +38,12 @@ class TestChunker:
         c2 = chunk_text("docB", text)
         assert c1[0].chunk_id != c2[0].chunk_id
 
+    def test_overlap_starts_at_a_sentence(self):
+        text = " ".join(f"Sentence number {i} ends here.\n" for i in range(400))
+        chunks = chunk_text("doc", text)
+        assert len(chunks) > 2
+        assert all(c.text.startswith("Sentence number") for c in chunks)
+
     def test_empty_text_no_chunks(self):
         assert chunk_text("doc", "   \n  ") == []
 

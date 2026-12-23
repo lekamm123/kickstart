@@ -8,6 +8,7 @@ about what it serves.
 
 from __future__ import annotations
 
+from datetime import date
 from decimal import Decimal
 
 from app.integrations.base import (
@@ -80,9 +81,9 @@ class FredFixtureAdapter(EconomicDataProvider):
             # Deterministic pseudo-history: step the value back slightly per month
             base = Decimal(meta["value"])
             value = base - Decimal(k) * Decimal("0.1")
-            year = 2026 - (11 + k) // 12
-            month = 12 - ((11 + k) % 12)
-            observed = f"{year:04d}-{month:02d}-01"
+            latest = date.fromisoformat(FIXTURE_AS_OF)
+            year, month = divmod(latest.year * 12 + latest.month - 1 - k, 12)
+            observed = f"{year:04d}-{month + 1:02d}-01"
             out.append(
                 MarketObservation(
                     provider=self.name,

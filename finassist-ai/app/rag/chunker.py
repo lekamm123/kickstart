@@ -10,6 +10,7 @@ content produces identical IDs (idempotent upserts).
 from __future__ import annotations
 
 import hashlib
+import re
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -31,6 +32,15 @@ class TextChunk(BaseModel):
     content_hash: str = Field(min_length=8)
     char_count: int = Field(ge=1)
     approx_tokens: int = Field(ge=1)
+
+
+def _from_sentence_start(text: str, length: int) -> str:
+    """The last ``length`` characters, trimmed to begin at a sentence or word."""
+    if len(text) <= length:
+        return text
+    tail = text[-length:]
+    start = re.search(r"[.!?]\s+(?=\S)", tail) or re.search(r"\s+", tail)
+    return tail[start.end() :] if start else tail
 
 
 def chunk_text(
@@ -74,10 +84,10 @@ def chunk_text(
         line_len = len(line) + 1
         if current_len + line_len > target_chars and current:
             chunks.append("\n".join(current).strip())
-            # overlap: keep tail words of previous chunk
+            # overlap: repeat the last full sentences of the previous chunk
             tail_text = "\n".join(current)
             if overlap_chars > 0:
-                tail = tail_text[-overlap_chars:]
+                tail = _from_sentence_start(tail_text, overlap_chars)
                 current = [tail]
                 current_len = len(tail)
             else:

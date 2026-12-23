@@ -32,6 +32,11 @@ class TestFixtureAdapters:
         b = FredFixtureAdapter().economic_series("CPIAUCSL", limit=3)
         assert [o.model_dump() for o in a] == [o.model_dump() for o in b]
 
+    def test_fred_fixture_dates_run_back_from_the_latest_month(self):
+        dates = [o.observed_at for o in FredFixtureAdapter().economic_series("UNRATE", limit=12)]
+        assert dates[0] == "2026-11-01"
+        assert dates[10:] == ["2026-01-01", "2025-12-01"]
+
     def test_fred_fixture_unknown_series_empty(self):
         assert FredFixtureAdapter().economic_series("NOT_A_SERIES") == []
 

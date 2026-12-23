@@ -195,6 +195,10 @@ class TestAnswersMatchCalculations:
         response = ask("I have $1.5 million and add $2,000 a month for 10 years at 5%.")
         assert response.calculations[0].validated_inputs["starting_balance"] == "1500000.00"
 
+    def test_latest_figure_comes_before_background(self, ask):
+        response = ask("What was the latest published US unemployment figure?")
+        assert response.answer.startswith("Most recent observation for series UNRATE")
+
 
 class TestProfileAndMissingInputs:
     def test_budget_question_uses_the_profile(self, ask, profile_id):

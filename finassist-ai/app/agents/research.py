@@ -133,13 +133,14 @@ def run_research(
         label = (
             "labeled FIXTURE data for offline demonstration" if o.fixture else "live provider data"
         )
-        findings.append(
+        # The figure answers the question, so it goes before the background reading.
+        data_findings = [
             f"Most recent observation for series {o.series_or_symbol} "
             f"({o.provider}): {o.value} {o.unit}, as of {o.observed_at} "
-            f"({label}). Source: {o.source_url}"
-        )
-        if o.notes:
-            findings.extend(o.notes)
+            f"({label}). Source: {o.source_url}.",
+            *o.notes,
+        ]
+        findings = data_findings + findings
 
     status: AgentStatus = "success" if findings else "partial"
     return AgentResult(

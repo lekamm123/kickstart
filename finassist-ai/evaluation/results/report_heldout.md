@@ -1,10 +1,10 @@
 # FinAssist AI evaluation: heldout.jsonl
 
-- Generated: 2026-12-23T19:16:58+00:00
+- Generated: 2026-12-23T20:13:20+00:00
 - Mode: demo; LLM: fixture; embeddings: fixture-hash-v2 (fixture)
 - Corpus: 10 documents, 20 chunks
 - Cases: 30
-- Latency p95: 328.1 ms
+- Latency p95: 160.2 ms
 
 | Metric | Passed | Total | Rate | Target | Met |
 |---|---|---|---|---|---|

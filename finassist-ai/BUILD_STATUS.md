@@ -10,8 +10,8 @@ Live mode has never been run against real services.**
 
 | Check | Command | Result |
 |---|---|---|
-| Unit tests | `uv run pytest tests/unit` | 96 passed |
-| Integration tests | `uv run pytest tests/integration` | 65 passed |
+| Unit tests | `uv run pytest tests/unit` | 97 passed |
+| Integration tests | `uv run pytest tests/integration` | 67 passed |
 | API and UI tests | `uv run pytest tests/e2e` | 31 passed |
 | Coverage of `app` | combined from the groups above | 88% |
 | Lint and format | `uv run ruff check .`, `uv run ruff format --check .` | Clean |
@@ -90,6 +90,8 @@ These all existed while the test suite was passing. Each now has a test.
   the whole answer.
 - The Dockerfile left out `README.md`, which the package build required, and the UI
   container installed unpinned packages at startup.
+- Quoted passages could start mid-word, and the sample economic data was dated
+  January while claiming to be the latest.
 - Two dollar amounts in one answer were displayed as a formula.
 
 ## Next steps

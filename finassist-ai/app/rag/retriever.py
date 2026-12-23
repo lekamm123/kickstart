@@ -56,9 +56,6 @@ def best_excerpt(text: str, query: str, limit: int = 300) -> str:
         " ".join(line for line in block.splitlines() if not line.startswith("#")).strip()
         for block in text.split("\n\n")
     ]
-    if len(passages) > 1 and not text.startswith("#"):
-        # Overlapping chunks can start mid-sentence; skip to the next full one.
-        passages[0] = passages[0].partition(". ")[2]
     passages = [p for p in passages if p] or [text]
     best = max(passages, key=lambda p: len(wanted & set(content_terms(p))))
     return best if len(best) <= limit else best[:limit].rsplit(" ", 1)[0] + "..."
