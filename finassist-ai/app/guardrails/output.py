@@ -24,6 +24,7 @@ from pydantic import BaseModel, ConfigDict
 
 from app.models.agent import AgentResult, ComplianceResult, DraftResponse
 from app.models.evidence import CalculationResult, Citation, MarketObservation
+from app.tools.descriptions import describe_calculation
 
 _MONEY_IN_TEXT = re.compile(r"\$ ?([\d,]+(?:\.\d{1,2})?)")
 
@@ -149,14 +150,26 @@ def verify_forbidden_phrasing(answer: str) -> list[str]:
 
 def build_answer_from_evidence(
     results: list[AgentResult],
+    allowed_numbers: set[str],
 ) -> str:
-    """Deterministic repair/synthesis: assemble a compliant answer strictly
-    from typed findings and tool outputs. This is the 'repair' path — it never
-    adds anything not present in the evidence."""
+    """Deterministic repair: assemble an answer strictly from the evidence.
+
+    Findings are model-written too, so they can hold the figure that failed. A
+    specialist whose findings fail is described from its calculations instead;
+    without calculations the text stays, and validation then blocks it.
+    """
     lines: list[str] = []
     for res in results:
-        for finding in res.findings:
-            lines.append(finding)
+        text = " ".join(res.findings)
+        if verify_numbers(text, allowed_numbers) or verify_forbidden_phrasing(text):
+            described = [
+                describe_calculation(c.tool_name, c.validated_inputs, c.outputs)
+                for c in res.calculations
+            ]
+            if described and all(described):
+                lines.extend(d for d in described if d)
+                continue
+        lines.extend(res.findings)
     if not lines:
         lines.append(
             "I could not produce a verified answer for this request. "
@@ -222,7 +235,7 @@ def apply_repair(
 ) -> tuple[DraftResponse, OutputGuardReport]:
     """One deterministic repair attempt: rebuild answer from evidence, then
     re-validate. Citations that failed verification are dropped entirely."""
-    repaired_answer = build_answer_from_evidence(results)
+    repaired_answer = build_answer_from_evidence(results, allowed_numbers)
     # keep only verified citations
     verified_citations = [c for c in draft.citations if c.chunk_id in retrieved_chunks]
     repaired = draft.model_copy(update={"answer": repaired_answer, "citations": verified_citations})
@@ -232,9 +245,6 @@ def apply_repair(
         allowed_numbers=allowed_numbers,
         agent_results=results,
     )
-    # After repair, numeric issues in the rebuilt answer are judged against the
-    # same allowed set; the rebuilt text comes from findings that may quote
-    # tool outputs, which are all in the allowed set.
     if report.status == "repair":
         # second failure -> block (one repair attempt only, spec 4.2)
         return repaired, OutputGuardReport(

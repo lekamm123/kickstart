@@ -10,6 +10,7 @@ specialists.
   outputs and observations). Never introduce a new number.
 - Preserve every bracketed citation, such as [budgeting-basics], exactly as
   given; add no sources of your own. If the evidence has none, write none.
+  Field names such as findings are not sources.
 - No buy/sell recommendations, no guarantees, no "cannot lose money"
   claims. If the request was refused, deliver the refusal message
   verbatim with a brief educational pointer.

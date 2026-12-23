@@ -11,6 +11,7 @@ import re
 from app.rag.retriever import RetrievedChunk
 
 _BRACKETED = re.compile(r"\[([^\[\]]+)\]")
+_SOURCE_LIKE = re.compile(r"[ \t]*\[([a-z][\w:-]*(?:[,;]\s*[a-z][\w:-]*)*)\](?!\()", re.IGNORECASE)
 _EVIDENCE_ECHO = re.compile(r"^[ \t#*_]*EVIDENCE_JSON\b", re.IGNORECASE | re.MULTILINE)
 _JSON_LINE = re.compile(r"^[ \t]*(?:```(?:json)?[ \t]*\n[ \t]*)?\{\s*\"", re.MULTILINE)
 
@@ -19,6 +20,19 @@ def strip_evidence_echo(text: str) -> str:
     """Drop internal evidence JSON that the model copied after its answer."""
     starts = [m.start() for p in (_EVIDENCE_ECHO, _JSON_LINE) if (m := p.search(text))]
     return text[: min(starts)].rstrip() if starts else text
+
+
+def strip_unknown_markers(text: str, source_ids: set[str]) -> str:
+    """Drop markers such as ``[findings]`` that look like a source but are not one.
+
+    ``[fixture]`` stays: it labels offline output.
+    """
+    known = source_ids | {"fixture"}
+
+    def keep_or_drop(match: re.Match[str]) -> str:
+        return match.group(0) if known & set(re.split(r"[\s,;:]+", match.group(1))) else ""
+
+    return _SOURCE_LIKE.sub(keep_or_drop, text)
 
 
 def resolve_citations(text: str, chunks: list[RetrievedChunk]) -> tuple[str, list[RetrievedChunk]]:

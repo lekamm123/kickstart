@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from decimal import Decimal, InvalidOperation
 
+from app.agents.llm_text import strip_unknown_markers
 from app.agents.synthesis import build_draft
 from app.guardrails.output import (
     apply_repair,
@@ -41,16 +42,21 @@ def run_compliance(
         agent_results=results,
     )
     if report.status == "pass":
-        return draft, to_compliance_result(report)
+        return _clean_markers(draft), to_compliance_result(report)
 
-    # One repair attempt: rebuild the answer strictly from typed evidence.
+    # One repair attempt: rebuild the answer strictly from the evidence.
     repaired_draft, second = apply_repair(
         draft,
         results,
         retrieved_chunks=retrieved_chunk_ids,
         allowed_numbers=allowed_numbers,
     )
-    return repaired_draft, to_compliance_result(second)
+    return _clean_markers(repaired_draft), to_compliance_result(second)
+
+
+def _clean_markers(draft: DraftResponse) -> DraftResponse:
+    sources = {c.source_id for c in draft.citations}
+    return draft.model_copy(update={"answer": strip_unknown_markers(draft.answer, sources)})
 
 
 def compute_allowed_numbers(

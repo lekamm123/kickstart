@@ -10,7 +10,7 @@ With a real model, 25 of 30 held-out questions pass, below the 90% target.**
 
 | Check | Command | Result |
 |---|---|---|
-| Unit tests | `uv run pytest tests/unit` | 155 passed |
+| Unit tests | `uv run pytest tests/unit` | 173 passed |
 | Integration tests | `uv run pytest tests/integration` | 70 passed |
 | API and UI tests | `uv run pytest tests/e2e` | 35 passed |
 | Coverage of `app` | combined from the groups above | 89% |
@@ -77,15 +77,18 @@ The third run failed `001` and `005` again for the same label reason, and `016`,
 savings goal that had passed before. `006` now passes because it cites the right
 document, but the documents still do not contain the answer.
 
-### Known faults, not fixed
+### Fixed after the third run
 
-- **A correct calculation can be withheld (`016`).** If a specialist's text contains
-  a figure the tools did not output, such as the $18,000 still to save, the safety
-  check rejects it. The repair step reuses that same text, so it fails again and the
-  whole answer is withheld. This was reproduced offline; the run did not record which
-  figure the model wrote. Repair should be built from the tool results instead.
-- **A stray `[findings]` marker (`018`).** The model copied an internal field name as
-  if it were a source. It is not listed as a citation, but the reader sees it.
+Tested offline only; the live questions have **not been rerun** since.
+
+- **A correct calculation was withheld (`016`).** If a specialist's text held a figure
+  the tools did not output, such as the $18,000 still to save, the safety check
+  rejected it, and the repair reused the same text. Repair now describes the
+  calculation itself. Text with an unsupported figure and no calculation behind it is
+  still withheld. The run did not record which figure the model wrote, so this cause
+  was reproduced offline rather than confirmed.
+- **A stray `[findings]` marker (`018`).** Markers that name no cited source are now
+  removed from answers.
 
 ### Search by meaning
 

@@ -19,47 +19,15 @@ Behavior per role:
 from __future__ import annotations
 
 import json
-from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from app.llm.fixture_router import parse_prompt, plan_question
 from app.llm.provider import BaseLLM, LLMResponse
-
-
-def _money(value: Any) -> str:
-    """Format a tool value as dollars: -400 becomes -$400.00."""
-    try:
-        amount = Decimal(str(value))
-    except InvalidOperation:
-        return "an unavailable amount"
-    return f"{'-' if amount < 0 else ''}${abs(amount):,.2f}"
-
-
-def _percent(rate: Any) -> str:
-    """Format a decimal rate as a percentage: 0.07 becomes 7%."""
-    try:
-        return f"{(Decimal(str(rate)) * 100).normalize():f}%"
-    except InvalidOperation:
-        return "an unspecified rate"
-
-
-def _debt_goal_finding(run: dict[str, Any]) -> str:
-    """Describe one debt payoff or savings goal calculation."""
-    outputs = run.get("outputs", {})
-    if run.get("tool") == "debt_payoff":
-        months = outputs.get("payoff_months")
-        if months is None:
-            return "This payment does not pay off the debt; see the warnings for details."
-        return (
-            f"With the given payment, the debt is paid off in {months} months, with total "
-            f"interest of {_money(outputs.get('total_interest'))}."
-        )
-    if outputs.get("target_already_reached"):
-        return "Your current balance already meets the savings target."
-    required = outputs.get("required_monthly_contribution")
-    if required is None:
-        return "No monthly contribution can reach the target with this horizon."
-    return f"Reaching the savings target requires about {_money(required)} per month."
+from app.tools.descriptions import (
+    describe_budget,
+    describe_calculation,
+    describe_projection,
+)
 
 
 class FixtureLLM(BaseLLM):
@@ -109,39 +77,21 @@ class FixtureLLM(BaseLLM):
             return "[fixture] No tool results available to summarize."
 
         if role == "budget":
-            outputs = data.get("outputs", data)
-            text = (
-                f"Based on your figures, your monthly net cash flow is "
-                f"{_money(outputs.get('net_cash_flow'))} ({outputs.get('status', 'unknown')}). "
-                f"Total monthly outflows are {_money(outputs.get('total_outflows'))}."
-            )
-            if outputs.get("savings_ratio") is not None:
-                text += f" Your savings ratio is {outputs['savings_ratio']}%."
-            return text
+            return describe_budget(data.get("outputs", data))
 
         if role == "retirement":
-            lines = []
-            for s in data.get("scenarios") or [data]:
-                line = (
-                    f"At a {_percent(s.get('annual_return'))} nominal annual return, the "
-                    f"projected balance is {_money(s.get('projected_balance'))} "
-                    f"(total principal {_money(s.get('total_principal'))}, modeled growth "
-                    f"{_money(s.get('modeled_growth'))})."
-                )
-                if s.get("projected_balance_real") is not None:
-                    line += (
-                        " After the stated inflation, that is worth "
-                        f"{_money(s['projected_balance_real'])} in today's dollars."
-                    )
-                lines.append(line)
-            return "Savings projection: " + " ".join(lines)
+            scenarios = data.get("scenarios") or [data]
+            return "Savings projection: " + " ".join(map(describe_projection, scenarios))
 
         if role == "investment":
             return self._research_answer(user)
 
         if role == "debt_goals":
-            findings = [_debt_goal_finding(run) for run in data.get("tool_runs", [])]
-            return " ".join(findings) or "[fixture] No calculation was completed."
+            findings = [
+                describe_calculation(run.get("tool", ""), {}, run.get("outputs", {}))
+                for run in data.get("tool_runs", [])
+            ]
+            return " ".join(f for f in findings if f) or "[fixture] No calculation was completed."
         return "[fixture] Findings generated deterministically."
 
     def _research_answer(self, user: str) -> str:
