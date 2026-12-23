@@ -1,7 +1,7 @@
 # Working on FinAssist AI
 
 The full requirements are in `FinAssist_AI_Capstone_Build_Spec.md`, one folder
-above this repository. Progress is recorded in `BUILD_STATUS.md`.
+above this one. Progress is recorded in `BUILD_STATUS.md`.
 
 ## Checks
 

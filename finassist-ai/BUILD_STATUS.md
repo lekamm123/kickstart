@@ -19,8 +19,9 @@ Live mode has never been run against real services.**
 | Containers | `docker compose up --build -d --wait` | All three healthy |
 | Smoke test on containers | `uv run python scripts/smoke_test.py` | 10 of 10 passed |
 
-No tests were skipped. The GitHub Actions workflow has not been run, because the
-repository has no remote yet.
+No tests were skipped. The CI steps were also run in a clean Linux container. The
+workflow is in `.github/workflows/ci.yml` at the top of the repository; see the
+Actions tab on GitHub for its results.
 
 ## Evaluation
 
