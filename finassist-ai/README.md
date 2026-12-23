@@ -120,8 +120,8 @@ at `GET /api/v1/health/ready`.
    live.
 
 Live mode was tried with `gpt-4.1-mini` on 2026-12-23: five questions,
-then the 30 held-out questions three times: 70.0% task success, 83.3% after fixes,
-and 90.0% with OpenAI embeddings. The target is 90%, but these questions guided the
+then the 30 held-out questions four times: 70.0% task success, 83.3% after fixes,
+and 90.0% twice with OpenAI embeddings. The target is 90%, but these questions guided the
 fixes, so expect less on new ones. See `BUILD_STATUS.md` for the causes and known
 faults. FRED has passed its live test. Alpha Vantage has only been tested with
 simulated responses.
@@ -161,7 +161,8 @@ Results with the rule-based fixture LLM, except where noted:
 | Same 30 after fixing the misses | 93.3% | `evaluation/results/report_heldout.md` |
 | Same 30 with `gpt-4.1-mini` and live FRED data, first run | 70.0% | `evaluation/results/heldout_live_first_run.md` |
 | The same live test after fixes | 83.3% | `evaluation/results/heldout_live_word_search.md` |
-| The same live test with OpenAI embeddings | 90.0% | `evaluation/results/report_heldout_live.md` |
+| The same live test with OpenAI embeddings | 90.0% | `evaluation/results/heldout_live_semantic_search.md` |
+| The same live test after the answer repair fix | 90.0% | `evaluation/results/report_heldout_live.md` |
 
 The first run on new questions is the fairest estimate for unfamiliar phrasing.
 The first three rows describe the offline stand-in, not a real language model. The

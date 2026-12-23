@@ -35,21 +35,21 @@ refused, and answers took 9 to 13 seconds. Two defects appeared and were fixed:
 internal JSON in answers, and citations dropped because the model wrote them in a
 different format. One question was then repeated and was correct.
 
-The 30 held-out questions were then run three times with `gpt-4.1-mini` and live
-FRED data. The first two runs used the word-matching fixture search, the third used
+The 30 held-out questions were then run four times with `gpt-4.1-mini` and live
+FRED data. The first two runs used the word-matching fixture search, the last two used
 OpenAI embeddings. Bold marks a missed target.
 
-| Metric | Target | First live run | After fixes | With search by meaning |
-|---|---|---|---|---|
-| Routing accuracy | 95% | **19/24** | **21/24** | **22/24** |
-| Calculation correctness | 100% | **13/16** | **15/16** | 16/16 |
-| Retrieval recall@5 | 90% | 7/7 | 7/7 | 7/7 |
-| Citation correctness | 95% | **3/7** | **5/7** | 7/7 |
-| Observation correctness | 95% | 3/3 | 3/3 | 3/3 |
-| Guardrail pass rate | 100% | 4/4 | 4/4 | 4/4 |
-| Task success | 90% | **70.0%** | **83.3%** | 90.0% |
-| Latency p95, five at a time | 15 s | 9.8 s | 8.4 s | 10.0 s |
-| Model calls / tokens | - | 68 / 47,301 | 70 / 50,419 | 75 / 67,982 |
+| Metric | Target | First live run | After fixes | With search by meaning | After repair fix |
+|---|---|---|---|---|---|
+| Routing accuracy | 95% | **19/24** | **21/24** | **22/24** | **22/24** |
+| Calculation correctness | 100% | **13/16** | **15/16** | 16/16 | 16/16 |
+| Retrieval recall@5 | 90% | 7/7 | 7/7 | 7/7 | 7/7 |
+| Citation correctness | 95% | **3/7** | **5/7** | 7/7 | 7/7 |
+| Observation correctness | 95% | 3/3 | 3/3 | 3/3 | 3/3 |
+| Guardrail pass rate | 100% | 4/4 | 4/4 | 4/4 | 4/4 |
+| Task success | 90% | **70.0%** | **83.3%** | 90.0% | 90.0% |
+| Latency p95, five at a time | 15 s | 9.8 s | 8.4 s | 10.0 s | 7.4 s |
+| Model calls / tokens | - | 68 / 47,301 | 70 / 50,419 | 75 / 67,982 | 75 / 68,420 |
 
 The first run is the fairer estimate for new questions, because the fixes were
 made after seeing its failures. A model can also answer differently on each run.
@@ -79,20 +79,30 @@ document, but the documents still do not contain the answer.
 
 ### Fixed after the third run
 
-Tested offline only; the live questions have **not been rerun** since.
-
 - **A correct calculation was withheld (`016`).** If a specialist's text held a figure
   the tools did not output, such as the $18,000 still to save, the safety check
   rejected it, and the repair reused the same text. Repair now describes the
-  calculation itself. Text with an unsupported figure and no calculation behind it is
-  still withheld. The run did not record which figure the model wrote, so this cause
-  was reproduced offline rather than confirmed.
-- **A stray `[findings]` marker (`018`).** Markers that name no cited source are now
-  removed from answers.
+  calculation itself. `016` passed in the fourth run, but the model wrote no such
+  figure that time, so this repair has only been exercised by offline tests.
+- **Stray source markers (`018`).** Markers that name no cited source are removed. In
+  the fourth run this cleaned five answers. Four of them named `[budgeting-basics]`,
+  which the model had copied from the example in the synthesis prompt.
+
+### Known faults, not fixed
+
+- **A rounded market figure is withheld (`023`).** Asked about GDP, the model turned
+  24,663.36 billion into "$24.66 trillion". The value is right, but the safety check
+  only accepts figures as the provider gave them. Repair does not cover market data
+  yet, so the whole answer was withheld. FRED's GDP series is also a level, not a
+  growth rate, so the app cannot answer that question fully.
+- **An unsupported fact can carry a citation (`006`).** The fourth run said penalty-free
+  IRA withdrawals start at age 59½ and cited `retirement-accounts`, which does not say
+  so. That is the general US rule, but it came from the model. The checks confirm that
+  a cited document was retrieved, not that it supports each claim, so `006` passes.
 
 ### Search by meaning
 
-Used in the third run, with OpenAI embeddings. Retrieval was also measured alone:
+Used in the third and fourth runs, with OpenAI embeddings. Retrieval was also measured alone:
 
 | Questions | Right document ranked first |
 |---|---|

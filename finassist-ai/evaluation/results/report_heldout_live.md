@@ -1,11 +1,11 @@
 # FinAssist AI evaluation: heldout.jsonl
 
-- Generated: 2026-12-23T22:28:30+00:00
+- Generated: 2026-12-23T22:49:50+00:00
 - Mode: live; LLM: gpt-4.1-mini; economic data: fred; embeddings: text-embedding-3-small (live)
 - Corpus: 10 documents, 20 chunks
 - Cases: 30
-- Latency p95: 10018.2 ms
-- Model calls: 75; tokens: 59007 in, 8975 out
+- Latency p95: 7415.0 ms
+- Model calls: 75; tokens: 59454 in, 8966 out
 
 | Metric | Passed | Total | Rate | Target | Met |
 |---|---|---|---|---|---|
@@ -23,6 +23,6 @@ Faithfulness and answer quality are not measured; they need human review.
 
 - `heldout-001` routing_accuracy: How do index funds keep their costs low? Expected ['investment', 'research'], got ['investment'].
 - `heldout-001` task_success: How do index funds keep their costs low? Expected success, got success.
-- `heldout-005` routing_accuracy: What happens to bond prices when rates go up? Expected ['investment', 'research'], got ['investment'].
+- `heldout-005` routing_accuracy: What happens to bond prices when rates go up? Expected ['investment', 'research'], got ['research'].
 - `heldout-005` task_success: What happens to bond prices when rates go up? Expected success, got success.
-- `heldout-016` task_success: I want to save $24,000 for a wedding in 30 months and already have $6,000. Expected success, got blocked.
+- `heldout-023` task_success: How fast is the economy growing, going by the latest GDP number? Expected success, got blocked.
