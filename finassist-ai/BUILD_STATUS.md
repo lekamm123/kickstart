@@ -10,7 +10,7 @@ With a real model, 25 of 30 held-out questions pass, below the 90% target.**
 
 | Check | Command | Result |
 |---|---|---|
-| Unit tests | `uv run pytest tests/unit` | 173 passed |
+| Unit tests | `uv run pytest tests/unit` | 204 passed |
 | Integration tests | `uv run pytest tests/integration` | 70 passed |
 | API and UI tests | `uv run pytest tests/e2e` | 35 passed |
 | Coverage of `app` | combined from the groups above | 89% |
@@ -88,17 +88,30 @@ document, but the documents still do not contain the answer.
   the fourth run this cleaned five answers. Four of them named `[budgeting-basics]`,
   which the model had copied from the example in the synthesis prompt.
 
-### Known faults, not fixed
+### Fixed after the fourth run
 
-- **A rounded market figure is withheld (`023`).** Asked about GDP, the model turned
-  24,663.36 billion into "$24.66 trillion". The value is right, but the safety check
-  only accepts figures as the provider gave them. Repair does not cover market data
-  yet, so the whole answer was withheld. FRED's GDP series is also a level, not a
-  growth rate, so the app cannot answer that question fully.
-- **An unsupported fact can carry a citation (`006`).** The fourth run said penalty-free
-  IRA withdrawals start at age 59½ and cited `retirement-accounts`, which does not say
-  so. That is the general US rule, but it came from the model. The checks confirm that
-  a cited document was retrieved, not that it supports each claim, so `006` passes.
+Tested offline and by replaying saved live answers; the live questions have **not been
+rerun** since.
+
+- **A rounded market figure was withheld (`023`).** The model turned 24,663.36 billion
+  into "$24.66 trillion". Correctly rounded market figures are now accepted; a wrong
+  scale or a cut-off figure is not. Growth questions also fetch FRED's growth rate
+  (`A191RL1Q225SBEA`) and show it before the GDP level.
+- **An unsupported fact could carry a citation (`006`).** An answer gave 59½ as the IRA
+  withdrawal age and cited `retirement-accounts`, which does not say so. A sentence is
+  now removed, with a warning, if a number in it is not in the cited documents, the
+  market data or the question. Of nine saved live answers with citations, this changes
+  two: `006`, and `003`, which gave 62 as the earliest Social Security age. Both ages
+  are right, but the documents do not contain them.
+
+### Known limits
+
+- The number check compares digits. It misses unsupported claims without a number,
+  numbers written as words, and a real number used for the wrong thing.
+- When an answer also includes a calculation, numbers other than dollar amounts that
+  the model adds while combining the parts are not checked.
+- The documents lack common facts such as the ages above, so the app now leaves them
+  out. Adding official sources would fix that.
 
 ### Search by meaning
 

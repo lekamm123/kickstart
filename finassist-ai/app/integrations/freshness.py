@@ -19,6 +19,7 @@ MAX_AGE_DAYS = {
     "FEDFUNDS": _MONTHLY,
     "DGS10": 10,  # daily, with weekends and holidays
     "GDPC1": 250,  # quarterly
+    "A191RL1Q225SBEA": 250,
 }
 DEFAULT_SERIES_MAX_AGE_DAYS = 400  # unknown schedule: could be annual
 QUOTE_MAX_AGE_DAYS = 7

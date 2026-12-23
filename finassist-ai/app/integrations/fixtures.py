@@ -49,6 +49,11 @@ _FRED_FIXTURES: dict[str, dict[str, str]] = {
         "unit": "Billions of Chained 2017 Dollars",
         "title": "Real Gross Domestic Product",
     },
+    "A191RL1Q225SBEA": {
+        "value": "2.8",
+        "unit": "Percent Change from Preceding Period",
+        "title": "Real Gross Domestic Product",
+    },
 }
 
 _QUOTE_FIXTURES: dict[str, dict[str, str]] = {

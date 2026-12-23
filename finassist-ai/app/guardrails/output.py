@@ -7,7 +7,9 @@ produced:
 - ``citations`` are valid only if every cited chunk_id was among the chunks
   retrieved for this request (no fabricated sources)
 - money figures in the answer must come from tool outputs, observations or
-  the cited excerpts (no invented numbers); percentages are not checked
+  the cited excerpts (no invented numbers); market figures may be rounded
+- without calculations, every other number must be in the specialists' findings,
+  which were themselves checked against the cited passages
 - forbidden framings (guarantees, personalized buy/sell calls) block the
   response
 
@@ -18,15 +20,17 @@ from evidence) | block.
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from decimal import Decimal, InvalidOperation
 
 from pydantic import BaseModel, ConfigDict
 
+from app.guardrails.numbers import figures, matches_observation, unsupported_figures
 from app.models.agent import AgentResult, ComplianceResult, DraftResponse
 from app.models.evidence import CalculationResult, Citation, MarketObservation
 from app.tools.descriptions import describe_calculation
 
-_MONEY_IN_TEXT = re.compile(r"\$ ?([\d,]+(?:\.\d{1,2})?)")
+_MONEY_IN_TEXT = re.compile(r"\$ ?([\d,]+(?:\.\d+)?)")
 
 _FORBIDDEN = [
     (re.compile(r"\bguaranteed (?:return|profit|growth)\b", re.I), "guaranteed_return"),
@@ -130,14 +134,32 @@ def verify_citations(
 def verify_numbers(
     answer: str,
     allowed_numbers: set[str],
+    observations: Sequence[MarketObservation] = (),
 ) -> list[str]:
-    """Money figures in the answer must appear in the allowed set."""
+    """Money figures must be in the allowed set, or be a correctly rounded observation."""
     issues: list[str] = []
-    for m in _MONEY_IN_TEXT.finditer(answer):
-        raw = m.group(1).replace(",", "")
-        if raw not in allowed_numbers:
-            issues.append(f"unsupported_money_figure:{raw}")
+    for f in figures(answer):
+        if not f.is_money or matches_observation(f, observations):
+            continue
+        # A market figure followed by the wrong scale word is not the same figure.
+        misscaled = f.scale != 1 and any(abs(o.value) == f.value for o in observations)
+        if str(f.value) not in allowed_numbers or misscaled:
+            issues.append(f"unsupported_money_figure:{f.value}")
     return issues
+
+
+def verify_findings_numbers(draft: DraftResponse, results: list[AgentResult]) -> list[str]:
+    """Without calculations, the answer may not add numbers to the findings."""
+    sources = [text for r in results for text in [*r.findings, *r.warnings]]
+    if not sources or any(r.calculations for r in results):
+        return []
+    sources += [c.excerpt for c in draft.citations]
+    observations = [o for r in results for o in r.data_observations]
+    return [
+        f"unsupported_number:{f.value}"
+        for f in unsupported_figures(draft.answer, sources, observations)
+        if not f.is_money
+    ]
 
 
 def verify_forbidden_phrasing(answer: str) -> list[str]:
@@ -150,26 +172,23 @@ def verify_forbidden_phrasing(answer: str) -> list[str]:
 
 def build_answer_from_evidence(
     results: list[AgentResult],
-    allowed_numbers: set[str],
 ) -> str:
     """Deterministic repair: assemble an answer strictly from the evidence.
 
     Findings are model-written too, so they can hold the figure that failed. A
-    specialist whose findings fail is described from its calculations instead;
-    without calculations the text stays, and validation then blocks it.
+    specialist with calculations is described from those instead; other findings
+    stay, and validation then blocks any that fail.
     """
     lines: list[str] = []
     for res in results:
-        text = " ".join(res.findings)
-        if verify_numbers(text, allowed_numbers) or verify_forbidden_phrasing(text):
-            described = [
-                describe_calculation(c.tool_name, c.validated_inputs, c.outputs)
-                for c in res.calculations
-            ]
-            if described and all(described):
-                lines.extend(d for d in described if d)
-                continue
-        lines.extend(res.findings)
+        described = [
+            describe_calculation(c.tool_name, c.validated_inputs, c.outputs)
+            for c in res.calculations
+        ]
+        if described and all(described):
+            lines.extend(d for d in described if d)
+        else:
+            lines.extend(res.findings)
     if not lines:
         lines.append(
             "I could not produce a verified answer for this request. "
@@ -200,7 +219,9 @@ def validate_draft(
 
     issues += verify_forbidden_phrasing(draft.answer)
     issues += verify_citations(draft.citations, retrieved_chunks)
-    issues += verify_numbers(draft.answer, allowed_numbers)
+    observations = [o for r in agent_results for o in r.data_observations]
+    issues += verify_numbers(draft.answer, allowed_numbers, observations)
+    issues += verify_findings_numbers(draft, agent_results)
 
     if any(
         c in ("guaranteed_return", "personalized_trade_advice", "trade_execution") for c in issues
@@ -235,7 +256,7 @@ def apply_repair(
 ) -> tuple[DraftResponse, OutputGuardReport]:
     """One deterministic repair attempt: rebuild answer from evidence, then
     re-validate. Citations that failed verification are dropped entirely."""
-    repaired_answer = build_answer_from_evidence(results, allowed_numbers)
+    repaired_answer = build_answer_from_evidence(results)
     # keep only verified citations
     verified_citations = [c for c in draft.citations if c.chunk_id in retrieved_chunks]
     repaired = draft.model_copy(update={"answer": repaired_answer, "citations": verified_citations})

@@ -7,8 +7,16 @@ rather than trusting the prompt alone.
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 
+from app.guardrails.numbers import drop_unsupported_sentences
+from app.models.evidence import MarketObservation
 from app.rag.retriever import RetrievedChunk
+
+FIGURE_REMOVED = (
+    "Part of the answer was left out because its figures were not in the cited sources."
+)
+NOT_IN_SOURCES = "The knowledge base does not contain enough information to answer this question."
 
 _BRACKETED = re.compile(r"\[([^\[\]]+)\]")
 _SOURCE_LIKE = re.compile(r"[ \t]*\[([a-z][\w:-]*(?:[,;]\s*[a-z][\w:-]*)*)\](?!\()", re.IGNORECASE)
@@ -57,3 +65,24 @@ def resolve_citations(text: str, chunks: list[RetrievedChunk]) -> tuple[str, lis
 
     normalized = _BRACKETED.sub(normalize, text)
     return normalized, [c for c in chunks if c.chunk_id in cited]
+
+
+def ground_answer(
+    text: str,
+    chunks: list[RetrievedChunk],
+    observations: Sequence[MarketObservation],
+    question: str,
+) -> tuple[str, list[RetrievedChunk], list[str]]:
+    """Keep only sentences whose figures are in the cited passages or market data.
+
+    Returns the text, the chunks it still cites, and any warnings. If the text
+    cites nothing, all retrieved passages count.
+    """
+    _, cited = resolve_citations(text, chunks)
+    sources = [f"{c.title}\n{c.text}" for c in cited or chunks]
+    sources += [note for o in observations for note in o.notes]
+    kept, dropped = drop_unsupported_sentences(text, sources, observations, question=question)
+    if not re.search(r"\w", _BRACKETED.sub("", kept)):
+        kept = NOT_IN_SOURCES
+    normalized, cited = resolve_citations(kept, chunks)
+    return normalized, cited, [FIGURE_REMOVED] if dropped else []

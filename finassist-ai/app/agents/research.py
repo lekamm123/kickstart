@@ -11,7 +11,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from app.agents.llm_text import resolve_citations
+from app.agents.llm_text import ground_answer
 from app.agents.prompts_util import build_evidence_prompt
 from app.integrations.base import EconomicDataProvider, ProviderUnavailableError, RateLimitError
 from app.integrations.freshness import stale_warnings
@@ -29,14 +29,22 @@ _SERIES_HINTS: list[tuple[str, str]] = [
     (r"treasury|10[- ]year|bond yield", "DGS10"),
     (r"gdp|economic growth", "GDPC1"),
 ]
+# GDPC1 is the size of the economy. How fast it grows is a series of its own.
+GDP_GROWTH_SERIES = "A191RL1Q225SBEA"
+GDP_GROWTH_NOTE = "This is the change from the previous quarter, stated as an annual rate."
+_GDP_GROWTH = re.compile(
+    r"\b(?:gdp|economy|economic)\b.*\b(?:grow|expand|shr[iu]nk|contract)"
+    r"|\b(?:grow|expand|shr[iu]nk|contract)\w*\b.*\b(?:gdp|economy)\b"
+)
 
 
-def resolve_series_id(question: str) -> str | None:
+def resolve_series_ids(question: str) -> list[str]:
+    """The series that answer the question, most relevant first."""
     q = question.lower()
-    for pattern, series in _SERIES_HINTS:
-        if re.search(pattern, q):
-            return series
-    return None
+    series = next((s for pattern, s in _SERIES_HINTS if re.search(pattern, q)), None)
+    if series in (None, "GDPC1") and _GDP_GROWTH.search(q):
+        return [GDP_GROWTH_SERIES, "GDPC1"]
+    return [series] if series else []
 
 
 def run_research(
@@ -56,16 +64,18 @@ def run_research(
 
     # --- optional market data leg
     use_data = bool(parameters.get("use_market_data"))
-    series_id = resolve_series_id(question) if use_data else None
-    if use_data and series_id is None:
+    series_ids = resolve_series_ids(question) if use_data else []
+    if use_data and not series_ids:
         warnings.append(
             "The question requests economic data but no supported series could be "
             "identified; answered educationally instead."
         )
-    if use_data and series_id is not None:
+    for series_id in series_ids:
         try:
             obs = economic_data.economic_series(series_id, limit=1)
             if obs:
+                if series_id == GDP_GROWTH_SERIES:
+                    obs = [o.model_copy(update={"notes": [*o.notes, GDP_GROWTH_NOTE]}) for o in obs]
                 observations.extend(obs)
                 warnings.extend(stale_warnings(obs))
             else:
@@ -111,6 +121,7 @@ def run_research(
                         "provider": o.provider,
                         "fixture": o.fixture,
                         "source_url": o.source_url,
+                        "notes": o.notes,
                     }
                     for o in observations
                 ],
@@ -119,11 +130,13 @@ def run_research(
         from app.prompts import load_prompt
 
         response = llm.complete(role="research", system=load_prompt("research"), user=prompt)
-        text, cited = resolve_citations(response.text, chunks)
+        if response.fixture:  # quotes every chunk word for word
+            text, used, answer = response.text, chunks, None
+        else:
+            text, used, removed = ground_answer(response.text, chunks, observations, question)
+            warnings.extend(removed)
+            answer = text
         findings.append(text)
-        # Fixture answers draw on every chunk; live answers name what they used.
-        used = chunks if response.fixture else cited
-        answer = None if response.fixture else text
         citations.extend(Citation.model_validate(c.to_citation(answer=answer)) for c in used)
     else:
         findings.append(
@@ -133,17 +146,20 @@ def run_research(
 
     # --- market data in findings (with provenance + fixture labeling)
     if observations:
-        o = observations[0]
-        label = (
-            "labeled FIXTURE data for offline demonstration" if o.fixture else "live provider data"
-        )
         # The figure answers the question, so it goes before the background reading.
-        data_findings = [
-            f"Most recent observation for series {o.series_or_symbol} "
-            f"({o.provider}): {o.value} {o.unit}, as of {o.observed_at} "
-            f"({label}). Source: {o.source_url}.",
-            *o.notes,
-        ]
+        data_findings: list[str] = []
+        for o in observations:
+            label = (
+                "labeled FIXTURE data for offline demonstration"
+                if o.fixture
+                else "live provider data"
+            )
+            data_findings += [
+                f"Most recent observation for series {o.series_or_symbol} "
+                f"({o.provider}): {o.value} {o.unit}, as of {o.observed_at} "
+                f"({label}). Source: {o.source_url}.",
+                *o.notes,
+            ]
         findings = data_findings + findings
 
     status: AgentStatus = "success" if findings else "partial"

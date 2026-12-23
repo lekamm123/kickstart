@@ -15,6 +15,7 @@
 | One Docker image for API and UI | Both use the lockfile. The UI previously installed unpinned packages at startup. |
 | `text-embedding-3-small` for live search | As accurate as the large model on this corpus, and cheaper. A model without a measured cut-off is refused, because a wrong one hides or invents relevance. |
 | Staleness based on each series' release schedule | FRED dates figures by the start of the period, so one fixed age would flag current GDP or miss old daily yields. |
+| Sentences with unsupported numbers are removed, not the whole answer | The model sometimes adds facts from memory beside a real citation. The rest of the answer is still useful. |
 | Paid providers need an explicit choice | Tests ignore `.env`; live tests need `-m live` and the evaluator needs `--live`. |
 
 ## Deferred

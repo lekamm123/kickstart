@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from app.agents.llm_text import resolve_citations
+from app.agents.llm_text import ground_answer
 from app.agents.prompts_util import build_evidence_prompt
 from app.integrations.base import ProviderUnavailableError, RateLimitError, StockQuoteProvider
 from app.integrations.freshness import stale_warnings
@@ -89,11 +89,13 @@ def run_investment(
         from app.prompts import load_prompt
 
         response = llm.complete(role="investment", system=load_prompt("investment"), user=prompt)
-        text, cited = resolve_citations(response.text, chunks)
+        if response.fixture:  # quotes every chunk word for word
+            text, used, answer = response.text, chunks, None
+        else:
+            text, used, removed = ground_answer(response.text, chunks, observations, question)
+            warnings.extend(removed)
+            answer = text
         findings.append(text)
-        # Fixture answers draw on every chunk; live answers name what they used.
-        used = chunks if response.fixture else cited
-        answer = None if response.fixture else text
         citations.extend(Citation.model_validate(c.to_citation(answer=answer)) for c in used)
     elif quote_only:
         if not observations:
