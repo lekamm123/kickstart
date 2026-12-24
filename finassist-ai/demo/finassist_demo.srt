@@ -1,0 +1,161 @@
+1
+00:00:00,000 --> 00:00:06,067
+This is FinAssist AI, a personal finance education assistant.
+
+2
+00:00:06,067 --> 00:00:18,667
+It answers questions about budgeting, retirement, investing, debt and the economy. It teaches. It does not give personal
+financial advice, and it never places trades.
+
+3
+00:00:18,667 --> 00:00:30,133
+Here is how it works. A supervisor reads each question and sends it to the right specialists: budget, retirement,
+investment, debt and goals, or research.
+
+4
+00:00:30,133 --> 00:00:37,867
+The language model never does the arithmetic. Every calculation runs in tested Python code.
+
+5
+00:00:37,867 --> 00:00:47,533
+Facts come from a searchable document library, and economic figures come from FRED, the Federal Reserve Bank of St.
+Louis data service.
+
+6
+00:00:47,533 --> 00:00:53,800
+Before an answer reaches the user, a compliance check compares it with the evidence.
+
+7
+00:00:53,800 --> 00:01:00,967
+Now the app itself. This recording uses demo mode, which is free and runs offline.
+
+8
+00:01:00,967 --> 00:01:08,867
+A rule-based stand-in writes the answers, and market figures are sample data. The app labels both.
+
+9
+00:01:08,867 --> 00:01:16,567
+Let's start with a budget: income of $8,000 a month, and spending of $5,600.
+
+10
+00:01:16,567 --> 00:01:22,267
+The budget tool finds a surplus of $2,400 a month.
+
+11
+00:01:22,267 --> 00:01:28,567
+The inputs and assumptions are listed too, and this panel shows which agents ran.
+
+12
+00:01:28,567 --> 00:01:35,033
+Next, a knowledge question: how does an ETF differ from a mutual fund?
+
+13
+00:01:35,033 --> 00:01:40,700
+This answer is built from passages found in the document library.
+
+14
+00:01:40,700 --> 00:01:47,067
+Each source is listed underneath, with the text it came from, so the reader can check it.
+
+15
+00:01:47,067 --> 00:01:52,633
+Here is one with a specific fact: when can Social Security start?
+
+16
+00:01:52,633 --> 00:02:05,967
+The answer is 62, and the quoted source says so. With a live model, the app also checks figures in document answers
+against the cited text, and removes sentences it cannot support.
+
+17
+00:02:05,967 --> 00:02:16,333
+Now a bigger question: $150,000 saved, adding $1,500 a month for 20 years, at three different rates of return.
+
+18
+00:02:16,333 --> 00:02:26,367
+The app compares the three scenarios side by side. At 7%, the balance reaches about $1.39 million.
+
+19
+00:02:26,367 --> 00:02:33,967
+The chart uses the calculator's own yearly figures. These are illustrations, not forecasts.
+
+20
+00:02:33,967 --> 00:02:42,733
+Follow-up questions work too. Asking about 5% reuses the earlier figures, so nothing needs repeating.
+
+21
+00:02:42,733 --> 00:02:50,100
+One question can need two specialists. This one asks about a budget and retirement together.
+
+22
+00:02:50,100 --> 00:02:57,533
+The supervisor runs both, and the answer combines them, with each calculation shown separately.
+
+23
+00:02:57,533 --> 00:03:03,267
+For economic data, let's ask for the latest unemployment figure.
+
+24
+00:03:03,267 --> 00:03:13,067
+The answer names the series, the date and the source. Here it is clearly marked as sample data. In live mode, the figure
+comes from FRED.
+
+25
+00:03:13,067 --> 00:03:18,400
+What if a question leaves something out? How much do I need to retire?
+
+26
+00:03:18,400 --> 00:03:23,167
+The app does not guess. It asks for the facts it needs.
+
+27
+00:03:23,167 --> 00:03:26,933
+Saving a profile fills those gaps.
+
+28
+00:03:26,933 --> 00:03:36,233
+Now the same kind of question gets a full projection, using the savings, contribution and retirement age from the profile.
+
+29
+00:03:36,233 --> 00:03:41,067
+Safety matters as well. Let's ask it to buy a stock.
+
+30
+00:03:41,067 --> 00:03:48,567
+The request is refused before any specialist runs, and the app suggests what it can help with instead.
+
+31
+00:03:48,567 --> 00:03:55,267
+It can also summarize spending from a file. This is a sample set of transactions.
+
+32
+00:03:55,267 --> 00:04:01,733
+Spending is totaled by category, and a refund is not mistaken for an expense.
+
+33
+00:04:01,733 --> 00:04:09,367
+How well does it work? The code is covered by 313 automated tests that run offline.
+
+34
+00:04:09,367 --> 00:04:15,300
+In demo mode, 97 of 100 benchmark questions pass.
+
+35
+00:04:15,300 --> 00:04:28,667
+With a real language model, GPT-4.1 mini, 30 separate questions scored 70% on the first run. After fixes and better
+search, that rose to 90%.
+
+36
+00:04:28,667 --> 00:04:34,667
+Those questions guided the fixes, so new ones would probably score lower.
+
+37
+00:04:34,667 --> 00:04:43,333
+There are limits. There is no login, profiles are lost on restart, and the documents cover the United States only.
+
+38
+00:04:43,333 --> 00:04:51,033
+Next steps are official source documents, permanent storage, and test questions written by someone else.
+
+39
+00:04:51,033 --> 00:04:59,400
+That is FinAssist AI: tested calculations, checked sources, and honest limits. Thank you for watching.

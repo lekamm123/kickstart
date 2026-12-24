@@ -282,7 +282,8 @@ def _render_response(response: dict) -> None:
             # Growth chart from actual tool series (never LLM numbers)
             series = calc.get("outputs", {}).get("yearly_series")
             if series:
-                df = pd.DataFrame(series)
+                # The API sends balances as text, which a chart would treat as labels.
+                df = pd.DataFrame(series).astype({"year_end_balance": float})
                 st.line_chart(df, x="year", y="year_end_balance")
 
     observations = response.get("data_observations", [])

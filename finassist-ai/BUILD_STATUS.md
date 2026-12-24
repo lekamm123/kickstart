@@ -12,7 +12,7 @@ With a real model, 25 of 30 held-out questions pass, below the 90% target.**
 |---|---|---|
 | Unit tests | `uv run pytest tests/unit` | 207 passed |
 | Integration tests | `uv run pytest tests/integration` | 70 passed |
-| API and UI tests | `uv run pytest tests/e2e` | 35 passed |
+| API and UI tests | `uv run pytest tests/e2e` | 36 passed |
 | Coverage of `app` | combined from the groups above | 89% |
 | Lint and format | `uv run ruff check .`, `uv run ruff format --check .` | Clean |
 | Types | `uv run mypy app` | Clean |

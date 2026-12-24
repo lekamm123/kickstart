@@ -8,7 +8,7 @@ About ten minutes. Everything runs offline with synthetic data.
 docker compose up --build -d --wait
 ```
 
-Open http://localhost:8501. The sidebar should say **Demo mode** and show 20
+Open http://localhost:8501. The sidebar should say **Demo mode** and show 21
 indexed chunks. To run without Docker, see the README.
 
 ## Script

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import httpx
@@ -74,3 +75,12 @@ def test_unreachable_api_shows_an_error(monkeypatch):
     page.chat_input[0].set_value("What is an ETF?").run()
     assert not page.exception
     assert "connection refused" in _shown(page)
+
+
+def test_single_projection_chart_plots_numbers(page):
+    question = "I have $150,000 and save $1,500 per month for 20 years at 5%. What will I have?"
+    page.chat_input[0].set_value(question).run()
+    assert not page.exception
+    (chart,) = page.get("vega_lite_chart")
+    spec = json.loads(chart.proto.spec)
+    assert spec["layer"][0]["encoding"]["y"]["type"] == "quantitative"
