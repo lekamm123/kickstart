@@ -8,7 +8,8 @@ LangChain, async code and five tabs. Demo mode has been verified. Real quotes
 and news searches work. With the real model it scores 86.7% on the
 held-out questions, below the 90% target.**
 
-The container, smoke and browser checks below are from 2026-12-26, before the news and quote changes.
+The browser check below is from 2026-12-26, before the news and quote changes. The containers were
+rebuilt and the smoke test repeated on 2026-12-27, with those changes.
 
 ## Verification
 
@@ -19,7 +20,7 @@ The container, smoke and browser checks below are from 2026-12-26, before the ne
 | API and UI tests | `uv run pytest tests/e2e` | 50 passed |
 | Lint and format | `uv run ruff check .`, `uv run ruff format --check .` | Clean |
 | Types | `uv run mypy app` | Clean |
-| Containers | `docker compose up --build -d --wait` | API and UI healthy; API used about 510 MB |
+| Containers | `docker compose --env-file .env.example up --build -d --wait` | API and UI healthy; API used about 530 MB |
 | Smoke test on containers | `uv run python scripts/smoke_test.py` | 10 of 10 passed |
 | All five tabs in a browser | Microsoft Edge, light and dark | No page errors; four display faults fixed |
 | Real news, 2026-12-27 | SerpApi and Tavily adapters | Both returned real articles. With SerpApi refusing its key, Tavily answered; "Apple stock" gave one article there once repeats were dropped |

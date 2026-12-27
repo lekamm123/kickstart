@@ -5,7 +5,7 @@ About fifteen minutes. Everything uses synthetic data. Building the image needs 
 ## Start
 
 ```bash
-docker compose up --build -d --wait
+docker compose --env-file .env.example up --build -d --wait   # demo mode, whatever .env says
 ```
 
 Open http://localhost:8501. The sidebar should say **Demo mode** and show 156

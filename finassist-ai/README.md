@@ -83,7 +83,8 @@ Expected: a `ChatResponse` with `status: "success"`, a
 | Run evaluation benchmark | `uv run python -m evaluation.run_evaluation` |
 | Run held-out questions | `uv run python -m evaluation.run_evaluation --dataset evaluation/heldout.jsonl` |
 | Score the new agents | `uv run python -m evaluation.run_evaluation --dataset evaluation/agents.jsonl --minilm` |
-| Build & launch all services | `docker compose up --build -d --wait` |
+| Build & launch all services | `docker compose up --build -d --wait` (uses `.env`, so live mode there means paid calls) |
+| The same, always in demo mode | `docker compose --env-file .env.example up --build -d --wait` |
 | Smoke test a running stack | `uv run python scripts/smoke_test.py` |
 
 `make setup / test / lint / demo / ingest / evaluate` targets are also provided.
