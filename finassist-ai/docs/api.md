@@ -15,6 +15,13 @@ Base URL: `http://127.0.0.1:8000`. Interactive documentation is at `/docs`.
 | POST | `/api/v1/calculations/debt-payoff` | Months and interest to repay a debt |
 | POST | `/api/v1/calculations/goal-contribution` | Monthly saving needed for a target |
 | POST | `/api/v1/transactions/analyze` | Summarize a transactions CSV |
+| POST | `/api/v1/portfolio/analyze` | Diversification and risk; send `holdings` or `csv_text` |
+| GET | `/api/v1/market/quotes/{symbol}` | A quote, its daily change and an explanation |
+| GET | `/api/v1/market/indicators` | Five headline FRED series |
+| GET | `/api/v1/market/news?topic=` | Up to five recent articles |
+| GET | `/api/v1/knowledge/articles` | List the articles |
+| GET | `/api/v1/knowledge/articles/{id}` | One article with official links |
+| GET | `/api/v1/knowledge/search?q=` | Best passage from each matching article |
 
 The metrics cover request status, routing, latency, model calls and tokens,
 provider cache hits, and rejected requests. They reset when the API restarts.
@@ -29,12 +36,15 @@ prefix with everything else.
   "question": "What about at 4% instead?",
   "session_id": "<from the previous response, or null>",
   "profile_id": null,
-  "scenario_overrides": {"annual_return": "0.05", "years": 25, "inflation_rate": "0.03"}
+  "scenario_overrides": {"annual_return": "0.05", "years": 25, "inflation_rate": "0.03"},
+  "holdings": [{"symbol": "AAPL", "shares": "10"}, {"symbol": "BND", "value": "2500"}]
 }
 ```
 
 Only `question` is required. Overrides apply to retirement projections for this
-question only.
+question only. `holdings` are used for this question and not stored; each needs `value`,
+`weight_percent` or `shares`. Every response has a `disclaimer`. A quote or article with
+`fixture: true` is sample data, and `warning` says why it was used.
 
 | `status` | Meaning |
 |---|---|

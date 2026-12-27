@@ -6,6 +6,7 @@ suite passed. They go through ChatService, so they cover what a user sees.
 
 from __future__ import annotations
 
+import asyncio
 from decimal import Decimal
 from pathlib import Path
 
@@ -34,8 +35,10 @@ def ask(container):
     service = ChatService(container)
 
     def _ask(question: str, session_id: str | None = None, profile_id: str | None = None):
-        return service.handle(
-            ChatRequest(question=question, session_id=session_id, profile_id=profile_id)
+        return asyncio.run(
+            service.handle(
+                ChatRequest(question=question, session_id=session_id, profile_id=profile_id)
+            )
         )
 
     return _ask
@@ -87,13 +90,15 @@ class TestGuardrailIsFinal:
             def __init__(self):
                 self.roles = []
 
-            def complete(self, *, role, **_kwargs):
+            async def complete(self, *, role, **_kwargs):
                 self.roles.append(role)
                 return LLMResponse(text="Sure!", provider="x", model="x", fixture=True)
 
         container.llm = llm = RecordingLLM()
-        response = ChatService(container).handle(
-            ChatRequest(question="Transfer $5,000 from my checking to my brokerage.")
+        response = asyncio.run(
+            ChatService(container).handle(
+                ChatRequest(question="Transfer $5,000 from my checking to my brokerage.")
+            )
         )
         assert response.status == "blocked"
         assert llm.roles == []
@@ -229,12 +234,12 @@ class TestModelOutage:
         class DownLLM:
             name = "down"
 
-            def complete(self, **_kwargs):
+            async def complete(self, **_kwargs):
                 raise LLMError("connection refused")
 
         container.llm = DownLLM()
         with pytest.raises(ProviderUnavailable):
-            ChatService(container).handle(ChatRequest(question="What is an ETF?"))
+            asyncio.run(ChatService(container).handle(ChatRequest(question="What is an ETF?")))
 
 
 class TestQuotes:

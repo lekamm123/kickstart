@@ -119,6 +119,523 @@ corpus:
     jurisdiction: US
     effective_date: "2026-01-01"
     notes: "Original educational content; includes investment-fraud awareness modeled on investor.gov materials (reference only)."
+  - document_id: compound-interest
+    title: "Compound Interest: How Money Grows on Itself"
+    path: documents/compound_interest.md
+    source_url: "https://finassist-ai.example/synthetic/compound-interest"
+    source_type: synthetic
+    topic: saving
+    jurisdiction: US
+    effective_date: "2026-12-27"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    references:
+      - {url: "https://www.investor.gov/financial-tools-calculators/calculators/compound-interest-calculator", facts: "official page for further reading"}
+  - document_id: savings-accounts
+    title: "Savings Accounts, Money Market Accounts and CDs"
+    path: documents/savings_accounts.md
+    source_url: "https://finassist-ai.example/synthetic/savings-accounts"
+    source_type: synthetic
+    topic: saving
+    jurisdiction: US
+    effective_date: "2026-12-27"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    references:
+      - {url: "https://www.fdic.gov/resources/deposit-insurance/brochures/deposits-at-a-glance", facts: "official page for further reading"}
+  - document_id: deposit-insurance
+    title: "Deposit Insurance: What Happens If a Bank Fails"
+    path: documents/deposit_insurance.md
+    source_url: "https://finassist-ai.example/synthetic/deposit-insurance"
+    source_type: synthetic
+    topic: saving
+    jurisdiction: US
+    effective_date: "2026-12-27"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    references:
+      - {url: "https://www.fdic.gov/resources/deposit-insurance/brochures/deposits-at-a-glance", facts: "official page for further reading"}
+  - document_id: stocks-basics
+    title: "What a Stock Is and How Shareholders Make Money"
+    path: documents/stocks_basics.md
+    source_url: "https://finassist-ai.example/synthetic/stocks-basics"
+    source_type: synthetic
+    topic: investing
+    jurisdiction: US
+    effective_date: "2026-12-27"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    references:
+      - {url: "https://www.investor.gov/introduction-investing/investing-basics/investment-products/stocks", facts: "official page for further reading"}
+  - document_id: bonds-basics
+    title: "What a Bond Is: Lending Money for Interest"
+    path: documents/bonds_basics.md
+    source_url: "https://finassist-ai.example/synthetic/bonds-basics"
+    source_type: synthetic
+    topic: investing
+    jurisdiction: US
+    effective_date: "2026-12-27"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    references:
+      - {url: "https://www.investor.gov/introduction-investing/investing-basics/investment-products/bonds-or-fixed-income-products/bonds", facts: "official page for further reading"}
+  - document_id: treasury-securities
+    title: "Treasury Bills, Notes, Bonds and TIPS"
+    path: documents/treasury_securities.md
+    source_url: "https://finassist-ai.example/synthetic/treasury-securities"
+    source_type: synthetic
+    topic: investing
+    jurisdiction: US
+    effective_date: "2026-12-27"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    references:
+      - {url: "https://www.treasurydirect.gov/marketable-securities/", facts: "official page for further reading"}
+  - document_id: savings-bonds
+    title: "Series I Savings Bonds"
+    path: documents/savings_bonds.md
+    source_url: "https://finassist-ai.example/synthetic/savings-bonds"
+    source_type: synthetic
+    topic: saving
+    jurisdiction: US
+    effective_date: "2026-12-27"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    references:
+      - {url: "https://www.treasurydirect.gov/savings-bonds/i-bonds/", facts: "official page for further reading"}
+  - document_id: index-funds
+    title: "Index Funds and Passive Investing"
+    path: documents/index_funds.md
+    source_url: "https://finassist-ai.example/synthetic/index-funds"
+    source_type: synthetic
+    topic: investing
+    jurisdiction: US
+    effective_date: "2026-12-27"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    references:
+      - {url: "https://www.investor.gov/introduction-investing/investing-basics/glossary/index-fund", facts: "official page for further reading"}
+  - document_id: fund-fees
+    title: "Fund Fees: Expense Ratios and Other Costs"
+    path: documents/fund_fees.md
+    source_url: "https://finassist-ai.example/synthetic/fund-fees"
+    source_type: synthetic
+    topic: investing
+    jurisdiction: US
+    effective_date: "2026-12-27"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    references:
+      - {url: "https://www.investor.gov/introduction-investing", facts: "official page for further reading"}
+  - document_id: reading-stock-quotes
+    title: "How to Read a Stock Quote"
+    path: documents/reading_stock_quotes.md
+    source_url: "https://finassist-ai.example/synthetic/reading-stock-quotes"
+    source_type: synthetic
+    topic: markets
+    jurisdiction: US
+    effective_date: "2026-12-27"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    references:
+      - {url: "https://www.investor.gov/introduction-investing/investing-basics/how-stock-markets-work", facts: "official page for further reading"}
+  - document_id: market-indexes
+    title: "Stock Market Indexes: What the Market Means"
+    path: documents/market_indexes.md
+    source_url: "https://finassist-ai.example/synthetic/market-indexes"
+    source_type: synthetic
+    topic: markets
+    jurisdiction: US
+    effective_date: "2026-12-27"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    references:
+      - {url: "https://www.investor.gov/introduction-investing/investing-basics/glossary/market-index", facts: "official page for further reading"}
+  - document_id: market-orders
+    title: "Market Orders, Limit Orders and Other Order Types"
+    path: documents/market_orders.md
+    source_url: "https://finassist-ai.example/synthetic/market-orders"
+    source_type: synthetic
+    topic: markets
+    jurisdiction: US
+    effective_date: "2026-12-27"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    references:
+      - {url: "https://www.investor.gov/introduction-investing/investing-basics/how-stock-markets-work/types-orders", facts: "official page for further reading"}
+  - document_id: dividends
+    title: "Dividends and Dividend Yield"
+    path: documents/dividends.md
+    source_url: "https://finassist-ai.example/synthetic/dividends"
+    source_type: synthetic
+    topic: investing
+    jurisdiction: US
+    effective_date: "2026-12-27"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    references:
+      - {url: "https://www.investor.gov/introduction-investing/investing-basics/glossary/dividend", facts: "official page for further reading"}
+  - document_id: dollar-cost-averaging
+    title: "Investing Regularly: Dollar-Cost Averaging"
+    path: documents/dollar_cost_averaging.md
+    source_url: "https://finassist-ai.example/synthetic/dollar-cost-averaging"
+    source_type: synthetic
+    topic: investing
+    jurisdiction: US
+    effective_date: "2026-12-27"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    references:
+      - {url: "https://www.investor.gov/introduction-investing/investing-basics/glossary/dollar-cost-averaging", facts: "official page for further reading"}
+  - document_id: rebalancing
+    title: "Rebalancing: Keeping Your Mix on Target"
+    path: documents/rebalancing.md
+    source_url: "https://finassist-ai.example/synthetic/rebalancing"
+    source_type: synthetic
+    topic: investing
+    jurisdiction: US
+    effective_date: "2026-12-27"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    references:
+      - {url: "https://www.investor.gov/introduction-investing/getting-started/asset-allocation", facts: "official page for further reading"}
+  - document_id: concentration-risk
+    title: "Concentration Risk: Too Much in One Place"
+    path: documents/concentration_risk.md
+    source_url: "https://finassist-ai.example/synthetic/concentration-risk"
+    source_type: synthetic
+    topic: investing
+    jurisdiction: US
+    effective_date: "2026-12-27"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    references:
+      - {url: "https://www.finra.org/investors/insights/concentration-risk", facts: "official page for further reading"}
+  - document_id: asset-allocation
+    title: "Asset Allocation and Your Time Horizon"
+    path: documents/asset_allocation.md
+    source_url: "https://finassist-ai.example/synthetic/asset-allocation"
+    source_type: synthetic
+    topic: investing
+    jurisdiction: US
+    effective_date: "2026-12-27"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    references:
+      - {url: "https://www.investor.gov/introduction-investing/getting-started/asset-allocation", facts: "official page for further reading"}
+  - document_id: target-date-funds
+    title: "Target-Date Funds"
+    path: documents/target_date_funds.md
+    source_url: "https://finassist-ai.example/synthetic/target-date-funds"
+    source_type: synthetic
+    topic: retirement
+    jurisdiction: US
+    effective_date: "2026-12-27"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    references:
+      - {url: "https://www.investor.gov/introduction-investing/investing-basics/glossary/target-date-funds", facts: "official page for further reading"}
+  - document_id: bull-bear-markets
+    title: "Bull Markets, Bear Markets and Corrections"
+    path: documents/bull_bear_markets.md
+    source_url: "https://finassist-ai.example/synthetic/bull-bear-markets"
+    source_type: synthetic
+    topic: markets
+    jurisdiction: US
+    effective_date: "2026-12-27"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    references:
+      - {url: "https://www.investor.gov/introduction-investing/investing-basics/glossary/bear-market", facts: "official page for further reading"}
+  - document_id: emotions-investing
+    title: "Common Investing Mistakes Beginners Make"
+    path: documents/emotions_investing.md
+    source_url: "https://finassist-ai.example/synthetic/emotions-investing"
+    source_type: synthetic
+    topic: investing
+    jurisdiction: US
+    effective_date: "2026-12-27"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    references:
+      - {url: "https://www.investor.gov/protect-your-investments", facts: "official page for further reading"}
+  - document_id: comparing-retirement-accounts
+    title: "401(k) vs Traditional IRA vs Roth IRA Compared"
+    path: documents/comparing_retirement_accounts.md
+    source_url: "https://finassist-ai.example/synthetic/comparing-retirement-accounts"
+    source_type: synthetic
+    topic: tax
+    jurisdiction: US
+    effective_date: "2026-12-27"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    references:
+      - {url: "https://www.irs.gov/retirement-plans/roth-comparison-chart", facts: "official page for further reading"}
+  - document_id: roth-ira-rules
+    title: "Roth IRA Withdrawals and the Five-Year Rule"
+    path: documents/roth_ira_rules.md
+    source_url: "https://finassist-ai.example/synthetic/roth-ira-rules"
+    source_type: synthetic
+    topic: tax
+    jurisdiction: US
+    effective_date: "2026-12-27"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    references:
+      - {url: "https://www.irs.gov/publications/p590b", facts: "official page for further reading"}
+  - document_id: required-minimum-distributions
+    title: "Required Minimum Distributions (RMDs)"
+    path: documents/required_minimum_distributions.md
+    source_url: "https://finassist-ai.example/synthetic/required-minimum-distributions"
+    source_type: synthetic
+    topic: tax
+    jurisdiction: US
+    effective_date: "2026-12-27"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    references:
+      - {url: "https://www.irs.gov/retirement-plans/retirement-plan-and-ira-required-minimum-distributions-faqs", facts: "official page for further reading"}
+  - document_id: tax-brackets
+    title: "How US Income Tax Brackets Work"
+    path: documents/tax_brackets.md
+    source_url: "https://finassist-ai.example/synthetic/tax-brackets"
+    source_type: synthetic
+    topic: tax
+    jurisdiction: US
+    effective_date: "2026-12-27"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    references:
+      - {url: "https://www.irs.gov/filing/federal-income-tax-rates-and-brackets", facts: "official page for further reading"}
+  - document_id: capital-gains-tax
+    title: "Capital Gains Tax: Short-Term and Long-Term"
+    path: documents/capital_gains_tax.md
+    source_url: "https://finassist-ai.example/synthetic/capital-gains-tax"
+    source_type: synthetic
+    topic: tax
+    jurisdiction: US
+    effective_date: "2026-12-27"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    references:
+      - {url: "https://www.irs.gov/taxtopics/tc409", facts: "official page for further reading"}
+  - document_id: wash-sales
+    title: "Wash Sales and Selling at a Loss"
+    path: documents/wash_sales.md
+    source_url: "https://finassist-ai.example/synthetic/wash-sales"
+    source_type: synthetic
+    topic: tax
+    jurisdiction: US
+    effective_date: "2026-12-27"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    references:
+      - {url: "https://www.irs.gov/publications/p550", facts: "official page for further reading"}
+  - document_id: tax-deductions-credits
+    title: "Tax Deductions and Tax Credits"
+    path: documents/tax_deductions_credits.md
+    source_url: "https://finassist-ai.example/synthetic/tax-deductions-credits"
+    source_type: synthetic
+    topic: tax
+    jurisdiction: US
+    effective_date: "2026-12-27"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    references:
+      - {url: "https://www.irs.gov/credits-and-deductions", facts: "official page for further reading"}
+  - document_id: investment-income-tax
+    title: "How Interest, Dividends and Funds Are Taxed"
+    path: documents/investment_income_tax.md
+    source_url: "https://finassist-ai.example/synthetic/investment-income-tax"
+    source_type: synthetic
+    topic: tax
+    jurisdiction: US
+    effective_date: "2026-12-27"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    references:
+      - {url: "https://www.irs.gov/taxtopics/tc404", facts: "official page for further reading"}
+  - document_id: health-savings-accounts
+    title: "Health Savings Accounts (HSAs)"
+    path: documents/health_savings_accounts.md
+    source_url: "https://finassist-ai.example/synthetic/health-savings-accounts"
+    source_type: synthetic
+    topic: tax
+    jurisdiction: US
+    effective_date: "2026-12-27"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    references:
+      - {url: "https://www.irs.gov/publications/p969", facts: "official page for further reading"}
+  - document_id: education-savings-529
+    title: "529 Plans and Saving for Education"
+    path: documents/education_savings_529.md
+    source_url: "https://finassist-ai.example/synthetic/education-savings-529"
+    source_type: synthetic
+    topic: tax
+    jurisdiction: US
+    effective_date: "2026-12-27"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    references:
+      - {url: "https://www.irs.gov/taxtopics/tc313", facts: "official page for further reading"}
+  - document_id: credit-scores
+    title: "Credit Scores: What Goes Into Them"
+    path: documents/credit_scores.md
+    source_url: "https://finassist-ai.example/synthetic/credit-scores"
+    source_type: synthetic
+    topic: credit
+    jurisdiction: US
+    effective_date: "2026-12-27"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    references:
+      - {url: "https://www.consumerfinance.gov/ask-cfpb/what-is-a-credit-score-en-315/", facts: "official page for further reading"}
+  - document_id: credit-reports
+    title: "Credit Reports, Errors and Freezes"
+    path: documents/credit_reports.md
+    source_url: "https://finassist-ai.example/synthetic/credit-reports"
+    source_type: synthetic
+    topic: credit
+    jurisdiction: US
+    effective_date: "2026-12-27"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    references:
+      - {url: "https://www.usa.gov/credit-reports", facts: "official page for further reading"}
+  - document_id: credit-card-interest
+    title: "How Credit Card Interest Works"
+    path: documents/credit_card_interest.md
+    source_url: "https://finassist-ai.example/synthetic/credit-card-interest"
+    source_type: synthetic
+    topic: credit
+    jurisdiction: US
+    effective_date: "2026-12-27"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    references:
+      - {url: "https://www.consumerfinance.gov/consumer-tools/credit-cards/", facts: "official page for further reading"}
+  - document_id: student-loans
+    title: "Student Loans: Federal and Private"
+    path: documents/student_loans.md
+    source_url: "https://finassist-ai.example/synthetic/student-loans"
+    source_type: synthetic
+    topic: credit
+    jurisdiction: US
+    effective_date: "2026-12-27"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    references:
+      - {url: "https://studentaid.gov/understand-aid/types/loans", facts: "official page for further reading"}
+  - document_id: mortgage-basics
+    title: "Mortgage Basics: Payments, Rates and Terms"
+    path: documents/mortgage_basics.md
+    source_url: "https://finassist-ai.example/synthetic/mortgage-basics"
+    source_type: synthetic
+    topic: credit
+    jurisdiction: US
+    effective_date: "2026-12-27"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    references:
+      - {url: "https://www.consumerfinance.gov/owning-a-home/", facts: "official page for further reading"}
+  - document_id: mortgage-insurance
+    title: "Down Payments and Private Mortgage Insurance"
+    path: documents/mortgage_insurance.md
+    source_url: "https://finassist-ai.example/synthetic/mortgage-insurance"
+    source_type: synthetic
+    topic: credit
+    jurisdiction: US
+    effective_date: "2026-12-27"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    references:
+      - {url: "https://www.consumerfinance.gov/ask-cfpb/when-can-i-remove-private-mortgage-insurance-pmi-from-my-loan-en-202/", facts: "official page for further reading"}
+  - document_id: employer-match
+    title: "Employer Match and Vesting in a 401(k)"
+    path: documents/employer_match.md
+    source_url: "https://finassist-ai.example/synthetic/employer-match"
+    source_type: synthetic
+    topic: retirement
+    jurisdiction: US
+    effective_date: "2026-12-27"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    references:
+      - {url: "https://www.irs.gov/retirement-plans/plan-participant-employee/retirement-topics-vesting", facts: "official page for further reading"}
+  - document_id: retirement-income
+    title: "Making Savings Last in Retirement"
+    path: documents/retirement_income.md
+    source_url: "https://finassist-ai.example/synthetic/retirement-income"
+    source_type: synthetic
+    topic: retirement
+    jurisdiction: US
+    effective_date: "2026-12-27"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    references:
+      - {url: "https://www.investor.gov/additional-resources/information/older-investors", facts: "official page for further reading"}
+  - document_id: annuities
+    title: "Annuities: Insurance That Pays an Income"
+    path: documents/annuities.md
+    source_url: "https://finassist-ai.example/synthetic/annuities"
+    source_type: synthetic
+    topic: retirement
+    jurisdiction: US
+    effective_date: "2026-12-27"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    references:
+      - {url: "https://www.investor.gov/introduction-investing/investing-basics/glossary/annuities", facts: "official page for further reading"}
+  - document_id: insurance-basics
+    title: "Insurance Basics: Paying to Transfer Risk"
+    path: documents/insurance_basics.md
+    source_url: "https://finassist-ai.example/synthetic/insurance-basics"
+    source_type: synthetic
+    topic: protection
+    jurisdiction: US
+    effective_date: "2026-12-27"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    references:
+      - {url: "https://content.naic.org/consumer", facts: "official page for further reading"}
+  - document_id: life-insurance
+    title: "Term and Permanent Life Insurance"
+    path: documents/life_insurance.md
+    source_url: "https://finassist-ai.example/synthetic/life-insurance"
+    source_type: synthetic
+    topic: protection
+    jurisdiction: US
+    effective_date: "2026-12-27"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    references:
+      - {url: "https://content.naic.org/consumer/life-insurance.htm", facts: "official page for further reading"}
+  - document_id: investment-scams
+    title: "Investment Scams and Warning Signs"
+    path: documents/investment_scams.md
+    source_url: "https://finassist-ai.example/synthetic/investment-scams"
+    source_type: synthetic
+    topic: protection
+    jurisdiction: US
+    effective_date: "2026-12-27"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    references:
+      - {url: "https://www.investor.gov/protect-your-investments/fraud/protect-your-money", facts: "official page for further reading"}
+  - document_id: financial-advisers
+    title: "Working With Financial Advisers"
+    path: documents/financial_advisers.md
+    source_url: "https://finassist-ai.example/synthetic/financial-advisers"
+    source_type: synthetic
+    topic: planning
+    jurisdiction: US
+    effective_date: "2026-12-27"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    references:
+      - {url: "https://www.investor.gov/introduction-investing/getting-started/working-investment-professional", facts: "official page for further reading"}
+  - document_id: inflation-explained
+    title: "Inflation and What It Does to Your Money"
+    path: documents/inflation_explained.md
+    source_url: "https://finassist-ai.example/synthetic/inflation-explained"
+    source_type: synthetic
+    topic: economy
+    jurisdiction: US
+    effective_date: "2026-12-27"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    references:
+      - {url: "https://www.bls.gov/cpi/questions-and-answers.htm", facts: "official page for further reading"}
+  - document_id: net-worth
+    title: "Net Worth: A Snapshot of Your Finances"
+    path: documents/net_worth.md
+    source_url: "https://finassist-ai.example/synthetic/net-worth"
+    source_type: synthetic
+    topic: planning
+    jurisdiction: US
+    effective_date: "2026-12-27"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    references:
+      - {url: "https://www.consumerfinance.gov/consumer-tools/educator-tools/your-money-your-goals/", facts: "official page for further reading"}
+  - document_id: setting-goals
+    title: "Setting Financial Goals and Priorities"
+    path: documents/setting_goals.md
+    source_url: "https://finassist-ai.example/synthetic/setting-goals"
+    source_type: synthetic
+    topic: planning
+    jurisdiction: US
+    effective_date: "2026-12-27"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    references:
+      - {url: "https://www.consumerfinance.gov/consumer-tools/educator-tools/your-money-your-goals/", facts: "official page for further reading"}
+  - document_id: crypto-assets
+    title: "Crypto Assets: What Beginners Should Know"
+    path: documents/crypto_assets.md
+    source_url: "https://finassist-ai.example/synthetic/crypto-assets"
+    source_type: synthetic
+    topic: investing
+    jurisdiction: US
+    effective_date: "2026-12-27"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    references:
+      - {url: "https://www.investor.gov/additional-resources/spotlight/crypto-assets", facts: "official page for further reading"}
 
 candidate_sources:
   - name: IRS

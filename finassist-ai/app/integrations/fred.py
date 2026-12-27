@@ -15,7 +15,7 @@ Behavior per spec 8.1:
 
 from __future__ import annotations
 
-import time
+import asyncio
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
@@ -43,8 +43,8 @@ class FredAdapter:
         *,
         api_key: str,
         timeout_seconds: float = 10.0,
-        cache_ttl_seconds: float = 300.0,
-        transport: httpx.BaseTransport | None = None,
+        cache_ttl_seconds: float = 1800.0,
+        transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         if not api_key:
             raise ProviderUnavailableError(
@@ -57,7 +57,7 @@ class FredAdapter:
         client_kwargs: dict[str, Any] = {"timeout": timeout_seconds}
         if transport is not None:
             client_kwargs["transport"] = transport
-        self._http = httpx.Client(**client_kwargs)
+        self._http = httpx.AsyncClient(**client_kwargs)
 
     @property
     def name(self) -> str:
@@ -67,7 +67,7 @@ class FredAdapter:
     def is_fixture(self) -> bool:
         return False
 
-    def economic_series(self, series_id: str, *, limit: int = 1) -> list[MarketObservation]:
+    async def economic_series(self, series_id: str, *, limit: int = 1) -> list[MarketObservation]:
         """Fetch the newest `limit` observations for series_id."""
         series_id = series_id.upper()
         count = max(1, min(limit, 100))
@@ -76,12 +76,12 @@ class FredAdapter:
         if cached is not None:
             return [o.model_copy() for o in cached]  # type: ignore[attr-defined]
 
-        data = self._request(
+        data = await self._request(
             "series/observations", {"series_id": series_id, "sort_order": "desc", "limit": count}
         )
         observations = self._parse_observations(series_id, data)
         if observations:
-            unit, title = self._series_metadata(series_id)
+            unit, title = await self._series_metadata(series_id)
             for observation in observations:
                 observation.unit = unit
                 observation.notes = [f"{series_id} is the FRED series: {title}."] if title else []
@@ -90,11 +90,11 @@ class FredAdapter:
 
     # ------------------------------------------------------------------ http
 
-    def _series_metadata(self, series_id: str) -> tuple[str, str]:
+    async def _series_metadata(self, series_id: str) -> tuple[str, str]:
         """Unit and title. A failure here must not cost the user the figure."""
         if series_id not in self._metadata:
             try:
-                data = self._request("series", {"series_id": series_id}, retries=0)
+                data = await self._request("series", {"series_id": series_id}, retries=0)
                 series = data["seriess"][0]  # FRED's spelling
                 self._metadata[series_id] = (str(series["units"]), str(series["title"]))
             except (ProviderUnavailableError, RateLimitError, LookupError, TypeError) as exc:
@@ -102,21 +102,21 @@ class FredAdapter:
                 return UNKNOWN_UNIT, ""
         return self._metadata[series_id]
 
-    def _request(
+    async def _request(
         self, path: str, query: dict[str, str | int], *, retries: int = MAX_RETRIES_TRANSIENT
     ) -> dict[str, Any]:
         params = {**query, "api_key": self._api_key, "file_type": "json"}
         reason = ""
         for attempt in range(retries + 1):
             try:
-                resp = self._http.get(
+                resp = await self._http.get(
                     f"{FRED_HOST}/fred/{path}",
                     params=params,
                 )
             except httpx.HTTPError as exc:
                 # Name the error only: its text can contain the URL and the key.
                 reason = type(exc).__name__
-                time.sleep(0.5 * (attempt + 1))
+                await asyncio.sleep(0.5 * (attempt + 1))
                 continue
 
             if resp.status_code == 429:
@@ -127,7 +127,7 @@ class FredAdapter:
                 )
             if resp.status_code >= 500:
                 reason = f"HTTP {resp.status_code}"
-                time.sleep(0.5 * (attempt + 1))
+                await asyncio.sleep(0.5 * (attempt + 1))
                 continue
             if resp.status_code >= 400:
                 # Non-retryable: bad key, unknown series, malformed request.

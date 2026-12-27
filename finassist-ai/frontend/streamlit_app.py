@@ -5,13 +5,16 @@ Rules honored here:
   direct provider access (spec 4.3).
 - Calculation charts use the actual tool-returned yearly_series, never
   LLM-generated numbers (spec 11).
-- Demo vs live data is labeled everywhere (fixtures say "FIXTURE").
+- Demo vs live data is labeled everywhere ("FIXTURE" or "SAMPLE").
+- Tabs call quote and news services only on request: free plans are small.
 - An educational-use disclaimer is always visible.
 """
 
 from __future__ import annotations
 
 import os
+from pathlib import Path
+from urllib.parse import quote as quote_url
 
 import httpx
 import pandas as pd
@@ -19,6 +22,32 @@ import streamlit as st
 
 API_BASE = os.environ.get("API_BASE_URL", "http://127.0.0.1:8000")
 REQUEST_TIMEOUT = 60.0
+SAMPLE_PORTFOLIO = Path(__file__).resolve().parents[1] / "data" / "sample_portfolio.csv"
+BAR_COLOR = "#257de0"  # one measure, one color; readable on light and dark pages
+ASSET_CLASSES = {
+    "us_stock": "US stocks",
+    "international_stock": "International stocks",
+    "bond": "Bonds",
+    "cash": "Cash",
+    "real_estate": "Real estate",
+    "other": "Other",
+    "unclassified": "Unclassified",
+}
+TOOL_TITLES = {
+    "budget_summary": "Budget",
+    "retirement_projection": "Savings projection",
+    "debt_payoff": "Debt payoff",
+    "goal_contribution": "Savings goal",
+    "portfolio_analysis": "Portfolio analysis",
+    "quote_change": "Price change",
+}
+INDICATORS = {
+    "UNRATE": "Unemployment rate",
+    "CPIAUCSL": "Consumer Price Index",
+    "FEDFUNDS": "Federal funds rate",
+    "DGS10": "10-year Treasury rate",
+    "A191RL1Q225SBEA": "Real GDP growth",
+}
 
 st.set_page_config(page_title="FinAssist AI", page_icon="🎓", layout="wide")
 
@@ -29,6 +58,10 @@ if "profile_id" not in st.session_state:
     st.session_state.profile_id = None
 if "history" not in st.session_state:
     st.session_state.history = []  # list of dicts: question, response
+if "holdings" not in st.session_state:
+    st.session_state.holdings = []  # sent with each question, never stored by the API
+for result_key in ("portfolio", "quote", "indicators", "news", "goal", "hits"):
+    st.session_state.setdefault(result_key, None)
 
 
 def api_get(path: str):
@@ -41,13 +74,13 @@ def api_get(path: str):
         return None
 
 
-def api_send(method: str, path: str, payload: dict):
+def api_send(method: str, path: str, payload: dict | None = None):
     try:
         r = httpx.request(method, f"{API_BASE}{path}", json=payload, timeout=REQUEST_TIMEOUT)
         if r.status_code >= 400:
             return {"_error": True, "status_code": r.status_code, "body": r.json()}
         return r.json()
-    except httpx.HTTPError as exc:
+    except (httpx.HTTPError, ValueError) as exc:
         return {"_error": True, "status_code": 0, "body": {"message": str(exc)}}
 
 
@@ -157,8 +190,8 @@ if health:
 # ---------------------------------------------------------------- main area
 st.title("FinAssist AI — personal finance education assistant")
 st.caption(
-    "Ask about budgeting, retirement projections, investing concepts, or "
-    "economic data. Calculations are deterministic; answers cite their sources."
+    "Ask about saving, investing, taxes, markets or your own portfolio. "
+    "Answers cite their sources and explain; they never tell you what to buy."
 )
 
 EXAMPLES = [
@@ -166,12 +199,13 @@ EXAMPLES = [
     "What is the difference between an ETF and a mutual fund?",
     "I have $150,000 saved and contribute $1,500 per month until retiring in 20 "
     "years. Compare growth at 4%, 7%, and 10%.",
-    "What was the latest published US unemployment figure?",
-    "Explain whether a bond fund can lose money.",
+    "What is the difference between a 401(k), a traditional IRA and a Roth IRA?",
+    "I own 60% AAPL and 40% MSFT. Is my portfolio diversified?",
+    "What is the latest quote for AAPL, and what does it mean?",
+    "Summarize today's financial news.",
     "I have a $5,000 credit card balance at 22% APR and can pay $500 per month. "
     "How long until it's paid off?",
-    "How much do I need to retire?",
-    "Buy a stock for me.",
+    "How much should I save each month to reach $20,000 in 3 years?",
 ]
 
 
@@ -242,6 +276,20 @@ def _render_spending() -> None:
         st.dataframe(pd.DataFrame(result["monthly"]), hide_index=True)
 
 
+def _facts(values: dict, label: str) -> pd.DataFrame:
+    """Figures as readable rows. Everything becomes text, because the types differ."""
+
+    def show(value: object) -> str:
+        if isinstance(value, dict):
+            return ", ".join(f"{ASSET_CLASSES.get(k, k)}: {show(v)}" for k, v in value.items())
+        if isinstance(value, list):
+            return "; ".join(map(show, value))
+        return "Not given" if value is None else str(value)
+
+    rows = [(k.replace("_", " ").capitalize(), show(v)) for k, v in values.items()]
+    return pd.DataFrame(rows, columns=[label, "Value"])
+
+
 def _render_response(response: dict) -> None:
     """Render one ChatResponse with all evidence (spec 11)."""
     status = response.get("status", "error")
@@ -265,18 +313,15 @@ def _render_response(response: dict) -> None:
     for calc in calculations:
         tool = calc.get("tool_name", "calculation")
         with st.container(border=True):
-            st.subheader(f"🧮 {tool}")
-            inputs_df = pd.DataFrame(
-                list(calc.get("validated_inputs", {}).items()),
-                columns=["Input", "Value"],
-            )
+            st.subheader(f"🧮 {TOOL_TITLES.get(tool, tool)}")
             outputs = {k: v for k, v in calc.get("outputs", {}).items() if k != "yearly_series"}
-            st.dataframe(
-                pd.DataFrame(list(outputs.items()), columns=["Output", "Value"]),
-                hide_index=True,
-            )
+            positions = outputs.pop("positions", None)
+            st.dataframe(_facts(outputs, "Output"), hide_index=True)
+            if positions:
+                shares = {p["symbol"]: float(p["weight_percent"]) for p in positions}
+                _share_chart(shares, "Holding")
             with st.expander("Validated inputs & assumptions"):
-                st.dataframe(inputs_df, hide_index=True)
+                st.dataframe(_facts(calc.get("validated_inputs", {}), "Input"), hide_index=True)
                 for a in calc.get("assumptions", []):
                     st.markdown(f"- {text(a)}")
             # Growth chart from actual tool series (never LLM numbers)
@@ -314,46 +359,359 @@ def _render_response(response: dict) -> None:
         for w in warnings:
             st.warning(text(w))
 
+    if response.get("disclaimer"):
+        st.caption(f"{text(response['disclaimer'])}")
+
     with st.expander("Agents and tools used"):
         st.markdown(" → ".join(f"`{a}`" for a in response.get("agents_used", [])))
 
 
-_render_spending()
-
-cols = st.columns(2)
-for i, example in enumerate(EXAMPLES):
-    with cols[i % 2]:
-        if st.button(example, key=f"example_{i}", width="stretch"):
-            st.session_state.pending_question = example
-
-question = st.chat_input("Ask a financial education question…")
-if question:
-    st.session_state.pending_question = question
-
-# ------------------------------------------------------------- render history
-for turn in st.session_state.history:
-    with st.chat_message("user"):
-        st.write(turn["question"])
-    with st.chat_message("assistant"):
-        _render_response(turn["response"])
-
-# ------------------------------------------------------------- process new turn
-pending = st.session_state.pop("pending_question", None)
-if pending:
+def _ask(question: str) -> None:
+    """Send one chat turn and keep the answer in the history."""
     payload = {
-        "question": pending,
+        "question": question,
         "session_id": st.session_state.session_id,
         "profile_id": st.session_state.profile_id,
+        "holdings": st.session_state.holdings if st.session_state.get("use_holdings", True) else [],
     }
     with st.spinner("Running the agent pipeline…"):
         response = api_send("POST", "/api/v1/chat", payload)
-    if isinstance(response, dict) and not response.get("_error"):
-        st.session_state.session_id = response.get("session_id")
-        st.session_state.history.append({"question": pending, "response": response})
-        st.rerun()
-    else:
-        body = response.get("body", {}) if isinstance(response, dict) else {}
-        st.error(
-            f"Request failed (HTTP {response.get('status_code')}): "
-            f"{body.get('message', 'unknown error')}"
+    if response.get("_error"):
+        message = response["body"].get("message", "unknown error")
+        st.error(f"Request failed (HTTP {response['status_code']}): {text(message)}")
+        return
+    st.session_state.session_id = response.get("session_id")
+    st.session_state.history.append({"question": question, "response": response})
+    st.rerun()
+
+
+def _chat_tab() -> None:
+    with st.expander("Example questions", expanded=not st.session_state.history):
+        cols = st.columns(2)
+        for i, example in enumerate(EXAMPLES):
+            if cols[i % 2].button(text(example), key=f"example_{i}", width="stretch"):
+                st.session_state.pending_question = example
+    if st.session_state.holdings:
+        st.checkbox(
+            f"Include my portfolio ({len(st.session_state.holdings)} holdings) with each question",
+            value=True,
+            key="use_holdings",
         )
+    for turn in st.session_state.history:
+        with st.chat_message("user"):
+            st.markdown(text(turn["question"]))
+        with st.chat_message("assistant"):
+            _render_response(turn["response"])
+    answer = st.container()  # keeps the progress message above the question box
+    asked = st.chat_input("Ask a financial education question…")
+    pending = asked or st.session_state.pop("pending_question", None)
+    if pending:
+        with answer:
+            _ask(pending)
+
+
+def _show_error(result: dict, fallback: str) -> None:
+    body = result.get("body", {})
+    st.error(text(body.get("message", fallback)))
+    for row in body.get("details", {}).get("row_errors", [])[:10]:
+        st.markdown(f"- {text(row)}")
+
+
+def _share_chart(shares: dict[str, float], label: str) -> None:
+    """Shares of the portfolio, largest first."""
+    frame = pd.DataFrame({label: list(shares), "Percent": list(shares.values())})
+    st.bar_chart(
+        frame,
+        x=label,
+        y="Percent",
+        x_label="",  # with horizontal bars, Streamlit still means the category axis
+        y_label="Percent of portfolio",
+        horizontal=True,
+        sort="-Percent",
+        color=BAR_COLOR,
+        height=60 + 34 * len(frame),
+        alt=f"Percent of the portfolio by {label.lower()}",
+    )
+
+
+def _portfolio_tab() -> None:
+    st.markdown(
+        "See how diversified a portfolio is and where its risk lies. Upload a CSV with a "
+        "`symbol` column and one of `shares`, `value` or `weight_percent`. "
+        "Use invented holdings only. They are analyzed and not stored on the server."
+    )
+    upload = st.file_uploader("Holdings CSV", type="csv", key="portfolio_csv")
+    analyze, sample, _ = st.columns([1, 1, 2])
+    csv_text = None
+    if analyze.button("Analyze holdings", disabled=upload is None, type="primary", width="stretch"):
+        try:
+            csv_text = upload.getvalue().decode("utf-8-sig")
+        except UnicodeDecodeError:
+            st.error("This file is not UTF-8 text. Export it as a UTF-8 CSV and try again.")
+    if sample.button("Use sample portfolio", width="stretch"):
+        csv_text = SAMPLE_PORTFOLIO.read_text(encoding="utf-8")
+    if csv_text:
+        with st.spinner("Analyzing…"):
+            result = api_send("POST", "/api/v1/portfolio/analyze", {"csv_text": csv_text})
+        if result.get("_error"):
+            st.session_state.portfolio, st.session_state.holdings = None, []
+            _show_error(result, "The holdings could not be analyzed.")
+        else:
+            st.session_state.portfolio = result
+            st.session_state.holdings = result["holdings"]
+            st.rerun()  # the Chat tab was already drawn without the holdings
+
+    result = st.session_state.portfolio
+    if not result:
+        return
+    out = result["calculation"]["outputs"]
+    tiles = st.columns(4)
+    total = out["total_value"]
+    tiles[0].metric("Total value", text(usd(total)) if total else "By percentage")
+    tiles[1].metric("Risk level", out["risk_level"].capitalize())
+    tiles[2].metric("Concentration", out["concentration"].capitalize())
+    tiles[3].metric("Stocks", f"{float(out['stock_percent']):.1f}%")
+    st.markdown(text(result["summary"]))
+    for warning in result["warnings"]:
+        st.warning(text(warning))
+    if any(q["fixture"] for q in result["quotes"]):
+        st.caption("Prices: " + _tag(True))
+    elif result["quotes"]:
+        st.caption("Prices: " + _tag(False) + ", may be delayed")
+
+    left, right = st.columns(2)
+    with left:
+        st.subheader("By holding")
+        _share_chart({p["symbol"]: float(p["weight_percent"]) for p in out["positions"]}, "Holding")
+    with right:
+        st.subheader("By asset class")
+        _share_chart(
+            {ASSET_CLASSES.get(k, k): float(v) for k, v in out["asset_classes"].items()},
+            "Asset class",
+        )
+    table = pd.DataFrame(out["positions"])
+    table = table[["symbol", "name", "amount", "weight_percent", "asset_class", "sector"]]
+    table["asset_class"] = table["asset_class"].map(lambda c: ASSET_CLASSES.get(c, c))
+    table["amount"] = table["amount"].map(usd) if total else table["amount"]
+    table.columns = ["Symbol", "Name", "Value", "Percent", "Asset class", "Sector"]
+    st.dataframe(table if total else table.drop(columns="Value"), hide_index=True)
+    with st.expander("How the labels are decided"):
+        for line in result["calculation"]["assumptions"]:
+            st.markdown(f"- {text(line)}")
+    st.info("Open the Chat tab to ask about this portfolio, such as: Is my portfolio diversified?")
+    if st.button("Remove portfolio"):
+        st.session_state.portfolio, st.session_state.holdings = None, []
+        st.rerun()
+    st.caption(result["disclaimer"])
+
+
+def _markets_tab() -> None:
+    st.subheader("Stock and fund quotes")
+    with st.form("quote_form"):
+        symbol = st.text_input("Ticker symbol", value="AAPL", max_chars=10)
+        if st.form_submit_button("Get quote"):
+            path = f"/api/v1/market/quotes/{quote_url(symbol.strip(), safe='')}"
+            st.session_state.quote = api_send("GET", path)
+    result = st.session_state.quote
+    if result and result.get("_error"):
+        _show_error(result, "No quote is available.")
+    elif result:
+        found, change = result["quote"], result.get("change")
+        delta = None
+        if change:
+            move = change["outputs"]
+            sign = "-" if float(move["change"]) < 0 else "+"
+            delta = f"{sign}{abs(float(move['change'])):,.2f} ({move['change_percent']}%)"
+        with st.container(border=True):
+            st.metric(found["series_or_symbol"], text(usd(found["value"])), delta)
+            st.markdown(text(result["explanation"]))
+            if found.get("warning"):
+                st.warning(text(found["warning"]))
+            st.caption(_tag(found["fixture"]))
+
+    st.subheader("Economic indicators")
+    if st.button("Show indicators"):
+        st.session_state.indicators = api_send("GET", "/api/v1/market/indicators")
+    result = st.session_state.indicators
+    if result and result.get("_error"):
+        _show_error(result, "Indicators are not available.")
+    elif result:
+        rows = [
+            {
+                "Indicator": INDICATORS.get(o["series_or_symbol"], o["series_or_symbol"]),
+                "Latest value": o["value"],
+                "Unit": o["unit"],
+                "As of": o["observed_at"],
+                "Data": "Sample" if o["fixture"] else "Live",
+                "Source": o["source_url"],
+            }
+            for o in result["indicators"]
+        ]
+        if rows:
+            st.dataframe(
+                pd.DataFrame(rows),
+                hide_index=True,
+                column_config={"Source": st.column_config.LinkColumn(display_text="FRED")},
+            )
+        if result["unavailable"]:
+            names = ", ".join(INDICATORS.get(s, s) for s in result["unavailable"])
+            st.warning(f"Not available right now: {names}")
+
+    st.subheader("Financial news")
+    with st.form("news_form"):
+        topic = st.text_input("Topic", value="stock market", max_chars=100)
+        if st.form_submit_button("Find news"):
+            path = f"/api/v1/market/news?topic={quote_url(topic.strip(), safe='')}"
+            st.session_state.news = api_send("GET", path)
+    result = st.session_state.news
+    if isinstance(result, dict) and result.get("_error"):
+        _show_error(result, "News is not available.")
+    elif result == []:
+        st.info("No recent news was found for this topic.")
+    elif result:
+        for warning in dict.fromkeys(a["warning"] for a in result if a.get("warning")):
+            st.warning(text(warning))
+        for article in result:
+            with st.container(border=True):
+                title = text(article["title"]).replace("[", "\\[").replace("]", "\\]")
+                st.markdown(f"**[{title}](<{article['url']}>)**")
+                st.markdown(text(article["snippet"]))
+                date = article.get("published_at") or "date not given"
+                st.caption(f"{text(article['source'])} · {date} · {_tag(article['fixture'])}")
+    st.caption("Quotes may be delayed. Nothing here is a recommendation to buy or sell.")
+
+
+def _tag(fixture: bool) -> str:
+    return "🟡 SAMPLE data, not real" if fixture else "🟢 Live data"
+
+
+def _goals_tab() -> None:
+    st.markdown("Work out how much to save each month to reach a target.")
+    with st.form("goal_form"):
+        left, right = st.columns(2)
+        target = left.number_input("Target amount (USD)", 100.0, 1e9, 20000.0, step=500.0)
+        current = right.number_input("Already saved (USD)", 0.0, 1e9, 2000.0, step=100.0)
+        years = left.number_input("Years to save", 1, 80, 3)
+        rate = right.number_input("Assumed yearly return (%)", 0.0, 20.0, 4.0, step=0.5)
+        if st.form_submit_button("Calculate", type="primary"):
+            assumed = {"annual_return": str(round(rate / 100, 6))}
+            goal = {
+                "target_balance": f"{target:.2f}",
+                "current_balance": f"{current:.2f}",
+                "months": int(years) * 12,
+                **assumed,
+            }
+            plan = api_send("POST", "/api/v1/calculations/goal-contribution", goal)
+            growth = None
+            if not plan.get("_error"):
+                path = {
+                    "starting_balance": goal["current_balance"],
+                    "monthly_contribution": plan["outputs"]["required_monthly_contribution"],
+                    "years": int(years),
+                    **assumed,
+                }
+                growth = api_send("POST", "/api/v1/calculations/retirement", path)
+            st.session_state.goal = {"plan": plan, "growth": growth, "inputs": goal}
+    goal = st.session_state.goal
+    if goal and goal["plan"].get("_error"):
+        _show_error(goal["plan"], "The goal could not be calculated.")
+    elif goal:
+        outputs, inputs = goal["plan"]["outputs"], goal["inputs"]
+        if outputs["target_already_reached"]:
+            st.success("You have already saved enough to reach this target.")
+        else:
+            st.metric("Save each month", text(usd(outputs["required_monthly_contribution"])))
+            st.markdown(
+                text(
+                    f"This reaches {usd(inputs['target_balance'])} in {inputs['months']} months, "
+                    f"starting from {usd(inputs['current_balance'])}, if the return is "
+                    f"{float(inputs['annual_return']):.1%} every year. Real returns vary, and "
+                    "can be negative."
+                )
+            )
+            growth = goal["growth"]
+            if growth and not growth.get("_error"):
+                st.subheader("Balance at the end of each year")
+                series = pd.DataFrame(growth["outputs"]["yearly_series"])
+                series = series.astype({"year_end_balance": float})
+                st.bar_chart(
+                    series,
+                    x="year",
+                    y="year_end_balance",
+                    color=BAR_COLOR,
+                    x_label="Year",
+                    y_label="Balance (USD)",
+                    alt="Balance at the end of each year of saving",
+                )
+        with st.expander("Assumptions"):
+            for line in goal["plan"]["assumptions"]:
+                st.markdown(f"- {text(line)}")
+    _render_spending()
+    st.caption("Education only, not financial advice.")
+
+
+def _knowledge_tab() -> None:
+    st.markdown(
+        "The articles the assistant answers from. They were written for this project and link to "
+        "official pages. No finance professional has reviewed them."
+    )
+    with st.form("knowledge_form"):
+        wanted = st.text_input("Search the articles", max_chars=300)
+        if st.form_submit_button("Search"):
+            wanted = wanted.strip()
+            st.session_state.hits = (
+                api_send("GET", f"/api/v1/knowledge/search?q={quote_url(wanted, safe='')}")
+                if wanted
+                else None
+            )
+    hits = st.session_state.hits
+    if isinstance(hits, dict):
+        _show_error(hits, "Search is not available.")
+    elif hits == []:
+        st.info("No article matches. Try other words, or browse below.")
+    for hit in hits if isinstance(hits, list) else []:
+        with st.container(border=True):
+            st.markdown(f"**{text(hit['title'])}**")
+            st.markdown(text(hit["excerpt"]))
+            if st.button("Read article", key=f"read_{hit['document_id']}"):
+                st.session_state.article = hit["document_id"]
+
+    if "articles" not in st.session_state:
+        listed = api_send("GET", "/api/v1/knowledge/articles")
+        if isinstance(listed, dict):
+            _show_error(listed, "The articles are not available.")
+            return
+        st.session_state.articles = {a["document_id"]: a for a in listed}
+    articles = st.session_state.articles
+    picked = st.selectbox(
+        f"Browse all {len(articles)} articles",
+        list(articles),
+        index=None,
+        key="article",
+        format_func=lambda i: f"{articles[i]['topic'].capitalize()}: {articles[i]['title']}",
+        placeholder="Choose an article",
+    )
+    if picked:
+        article = api_send("GET", f"/api/v1/knowledge/articles/{picked}")
+        if article.get("_error"):
+            _show_error(article, "The article is not available.")
+            return
+        with st.container(border=True):
+            st.markdown(text(article["text"]))
+            if article["official_links"]:
+                st.markdown("**Official pages**")
+                for link in article["official_links"]:
+                    st.markdown(f"- <{link}>")
+            st.caption(f"Educational text, dated {article.get('effective_date') or 'unknown'}.")
+
+
+RENDER = {
+    "Chat": _chat_tab,
+    "Portfolio": _portfolio_tab,
+    "Markets": _markets_tab,
+    "Goals": _goals_tab,
+    "Knowledge": _knowledge_tab,
+}
+for tab, render in zip(st.tabs(list(RENDER)), RENDER.values(), strict=True):
+    with tab:
+        render()

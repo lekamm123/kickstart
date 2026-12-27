@@ -33,7 +33,7 @@ class RateLimitError(DataProviderError):
 class EconomicDataProvider(Protocol):
     """FRED-style economic series provider."""
 
-    def economic_series(self, series_id: str, *, limit: int = 1) -> list[MarketObservation]:
+    async def economic_series(self, series_id: str, *, limit: int = 1) -> list[MarketObservation]:
         """Return the most recent observations for a series, newest first."""
         ...
 
@@ -47,7 +47,7 @@ class EconomicDataProvider(Protocol):
 class StockQuoteProvider(Protocol):
     """Alpha Vantage-style quote provider."""
 
-    def stock_quote(self, symbol: str) -> MarketObservation:
+    async def stock_quote(self, symbol: str) -> MarketObservation:
         """Return the latest quote for one ticker symbol."""
         ...
 
@@ -84,9 +84,14 @@ class TTLCache:
                 return None
             stored_at, value = entry
             if (time.monotonic() - stored_at) > self._ttl:
-                del self._data[key]
                 return None
             return value
+
+    def get_expired(self, key: str) -> object | None:
+        """The last value whatever its age, for when a refresh is impossible."""
+        with self._lock:
+            entry = self._data.get(key)
+        return entry[1] if entry and self._ttl > 0 else None
 
     def set(self, key: str, value: object) -> None:
         with self._lock:

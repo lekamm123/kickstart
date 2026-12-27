@@ -1,31 +1,64 @@
 # Build status
 
-Last verified: 2026-12-23, on Windows 10 with Python 3.12 and Docker Desktop, in
-demo mode with no credentials.
+Last verified: 2026-12-26, on Windows 10 with Python 3.12 and Docker Desktop, in
+demo mode with no paid calls.
 
-**All P0 features work, and so do the P1 features except PostgreSQL persistence.
-With a real model, 25 of 30 held-out questions pass, below the 90% target.**
+**The project now covers the "Finnie" brief: six agents, 57 articles, FAISS, MiniLM search,
+LangChain, async code and five tabs. Demo mode has been verified. The real model, Alpha Vantage,
+Tavily and SerpApi have not been tried with this version.**
 
 ## Verification
 
 | Check | Command | Result |
 |---|---|---|
-| Unit tests | `uv run pytest tests/unit` | 207 passed |
-| Integration tests | `uv run pytest tests/integration` | 70 passed |
-| API and UI tests | `uv run pytest tests/e2e` | 36 passed |
-| Coverage of `app` | combined from the groups above | 89% |
+| Unit tests | `uv run pytest tests/unit` | 251 passed |
+| Integration tests | `uv run pytest tests/integration` | 87 passed |
+| API and UI tests | `uv run pytest tests/e2e` | 50 passed |
 | Lint and format | `uv run ruff check .`, `uv run ruff format --check .` | Clean |
 | Types | `uv run mypy app` | Clean |
-| Containers | `docker compose up --build -d --wait` | All three healthy |
+| Containers | `docker compose up --build -d --wait` | API and UI healthy; API used about 510 MB |
 | Smoke test on containers | `uv run python scripts/smoke_test.py` | 10 of 10 passed |
+| All five tabs in a browser | Microsoft Edge, light and dark | No page errors; four display faults fixed |
+| Real FRED data in live mode | `GET /api/v1/market/indicators` | All five series returned |
 
-No offline tests were skipped. The three live tests are deselected by default and
-were run separately: FRED passed against the real service, OpenAI passed only
-against a local stand-in server, and Alpha Vantage skipped because no key is set.
+## The "Finnie" brief
 
-An earlier version passed the CI steps in a clean Linux container. The
-workflow is in `.github/workflows/ci.yml` at the top of the repository; see the
-Actions tab on GitHub for its results.
+| Requirement | Status |
+|---|---|
+| Finance Q&A, portfolio, market, goal, news and tax agents behind one chat | Done |
+| LangGraph router | Done |
+| 50 to 100 articles of verified content | 57 articles. Key figures were checked against official pages; no professional has reviewed them. |
+| Tabs: Chat, Portfolio, Markets, Goals, Knowledge | Done |
+| Education, not advice, with disclaimers | Done |
+| LangChain, FAISS, `all-MiniLM-L6-v2`, OpenAI | Done |
+| Async Python throughout | Agents, model calls, adapters and routes. The Streamlit page itself uses ordinary calls. |
+| Alpha Vantage limits, 30-minute cache, sample fallback | Done; tested with simulated responses only |
+| Tavily or SerpApi news | Both built; tested with simulated responses only |
+
+## Evaluation of this version
+
+Demo mode, rule-based stand-in for the model.
+
+| Set | Search | Routing | Citations | Task success |
+|---|---|---|---|---|
+| Main, 100 | MiniLM | 82/84 | **25/27** | 95.0% |
+| Main, 100 | word matching | 82/84 | **25/27** | 95.0% |
+| Held-out, 30 | MiniLM | 24/24 | 7/7 | 100% |
+| Held-out, 30 | word matching | 24/24 | **6/7** | 96.7% |
+| New agents, 18, first run | either | **15/16** | 6/6 | 94.4% |
+| New agents, 18, after one fix | either | 16/16 | 6/6 | 100% |
+
+- Bold marks a missed target. Citation correctness on the main set was 27/27 before the corpus
+  grew. Questions such as "How do expense ratios affect long-term returns?" now find the new
+  article on fund fees, while the label names an older one. The labels were left alone.
+- The 18 new questions were written by the author of the router, so they are easy ones.
+- MiniLM cut-off: the lowest relevant score was 0.362 over 47 questions on the new articles, and
+  the highest off-topic score was 0.204 over 15 questions. The cut-off is 0.28.
+- Faults found while testing and fixed: "File my tax return for me" was not refused, "How is NVDA
+  stock trading today?" reached the wrong agent, sample prices were not labeled in the Portfolio
+  tab, and six article links were broken.
+
+The sections below describe the earlier version unless they say otherwise.
 
 ## Live check
 
@@ -141,7 +174,7 @@ Used in the third and fourth runs, with OpenAI embeddings. Retrieval was also me
 - The model now reads whole passages. It used to see only a 300-character excerpt
   chosen by matching words.
 
-## Evaluation
+## Evaluation of the earlier version
 
 Demo mode, rule-based fixture LLM, `fixture-hash-v2` embeddings, 10 synthetic
 documents.
@@ -223,9 +256,10 @@ These all existed while the test suite was passing. Each now has a test.
 
 ## Next steps
 
-1. Run the evaluator with `--live` again to measure answers with the new search.
+1. Get free Alpha Vantage and Tavily or SerpApi keys and try both services.
+2. Run the evaluator with `--live` again to measure answers with the new search.
    Then add official documents for the missing topics and use new questions that
    nobody has tuned against.
-2. Have someone else write and score a new held-out question set.
-3. Replace the synthetic corpus with reviewed official sources.
-4. Add PostgreSQL persistence if the project needs data to survive a restart.
+3. Have someone else write and score a new held-out question set.
+4. Replace the synthetic corpus with reviewed official sources.
+5. Add PostgreSQL persistence if the project needs data to survive a restart.

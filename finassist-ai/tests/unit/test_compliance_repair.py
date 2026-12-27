@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+
 import pytest
 from app.agents.budget import run_budget
 from app.agents.compliance import compute_allowed_numbers, run_compliance
@@ -15,7 +17,7 @@ class ScriptedLLM:
     def __init__(self, text: str) -> None:
         self.text = text
 
-    def complete(self, **_: object) -> LLMResponse:
+    async def complete(self, **_: object) -> LLMResponse:
         return LLMResponse(text=self.text, provider="test", model="test", fixture=False)
 
 
@@ -56,7 +58,7 @@ CASES = [
 @pytest.mark.parametrize(("run", "parameters", "expected"), CASES)
 @pytest.mark.parametrize("text", ["You still need $98,765.", "This is a guaranteed return."])
 def test_rejected_wording_is_rebuilt_from_the_calculation(run, parameters, expected, text):
-    result = run(question="", parameters=parameters, profile={}, llm=ScriptedLLM(text))
+    result = asyncio.run(run(question="", parameters=parameters, profile={}, llm=ScriptedLLM(text)))
     draft, verdict = _check([result], "You still need $98,765.")
     assert verdict.status == "pass"
     assert expected in draft.answer
@@ -64,11 +66,13 @@ def test_rejected_wording_is_rebuilt_from_the_calculation(run, parameters, expec
 
 
 def test_sound_findings_are_kept_beside_a_rebuilt_one():
-    goal = run_debt_goals(
-        question="",
-        parameters=CASES[0][1],
-        profile={},
-        llm=ScriptedLLM("You still need $18,000."),
+    goal = asyncio.run(
+        run_debt_goals(
+            question="",
+            parameters=CASES[0][1],
+            profile={},
+            llm=ScriptedLLM("You still need $18,000."),
+        )
     )
     research = AgentResult(agent_name="research", status="success", findings=["Save regularly."])
     draft, verdict = _check([goal, research], "You still need $18,000.")

@@ -18,6 +18,9 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
+from app.tools.portfolio import parse_portfolio_text
+from app.tools.securities import find_tickers
+
 MAX_TASKS = 4  # RoutePlan contract
 
 _I = re.IGNORECASE
@@ -133,8 +136,29 @@ _FUND_COMPARISON = re.compile(
     r"(?=.*\betfs?\b)(?=.*\bmutual funds?\b)(?=.*\b(?:differen\w+|differ|versus|vs|compare)\b)",
     _I | re.DOTALL,
 )
-_QUOTE = re.compile(
-    r"\b(?:quote|share price|stock price|price)\s+(?:for|of)\s+(?:the\s+)?([A-Z]{1,5})\b"
+_QUOTE_WORDS = re.compile(
+    r"\b(?:quotes?|(?:share|stock) prices?|prices?|trading at|(?:is|are) .{0,30}\btrading"
+    r"|(?:is|are|did|has) .{0,30}\b"
+    r"(?:up|down|move[ds]?|do(?:ing|ne)?) today)\b",
+    _I,
+)
+_PORTFOLIO = re.compile(
+    r"\bmy\s+(?:\w+\s+){0,2}(?:portfolio|holdings|investments|positions)\b"
+    r"|\b(?:analy[sz]e|review|check)\b.{0,20}\b(?:portfolio|holdings)\b",
+    _I,
+)
+_OWNS = re.compile(r"\b(?:i|we) (?:own|hold|have|bought)\b|\bportfolio\b|\bholdings\b", _I)
+_NEWS = re.compile(r"\b(?:news|headlines?)\b|\bhappening (?:in|with)\b", _I)
+_TAX = re.compile(
+    r"(?<!after )(?<!after-)(?<!before )\btax(?:es|ed|able|ation)?\b|\bcapital gains?\b|"
+    r"\bwash sales?\b",
+    _I,
+)
+# Comparing the accounts themselves is a tax question: they differ in when tax is due.
+_ACCOUNT_COMPARISON = re.compile(
+    r"(?=.*\b401\s?\(?k\)?)(?=.*\b(?:iras?|roth)\b)"
+    r"(?=.*\b(?:differen\w+|differ|versus|vs|compare\w*|or|between)\b)",
+    _I | re.DOTALL,
 )
 _TRADE = re.compile(
     r"\b(?:buy|sell|purchase|trade)\b.{0,40}\b(?:stocks?|shares?|securit(?:y|ies)|crypto|"
@@ -148,7 +172,7 @@ _FOLLOW_UP = re.compile(
 )
 
 _CONTEXT_HEADER = re.compile(
-    r"\n\s*\n## (?:User profile context|Guidelines reminder|Recent conversation)"
+    r"\n\s*\n## (?:User profile context|Guidelines reminder|Attached portfolio|Recent conversation)"
 )
 _PROFILE_LINE = re.compile(r"^- ([a-z_]+): (.+)$", re.MULTILINE)
 _HISTORY_LINE = re.compile(r"^- user: (.+)$", re.MULTILINE)
@@ -493,6 +517,10 @@ def plan_question(
         if intent not in intents:
             intents.append(intent)
 
+    if _PORTFOLIO.search(q) or (_OWNS.search(q) and parse_portfolio_text(q)):
+        add("portfolio", "portfolio", "Analyze the user's holdings", {})
+        return _plan(intents, tasks)
+
     # --- calculations; each amount is consumed by at most one of them
     amounts = _amounts(q)
     income, expenses = _income_and_expenses(amounts)
@@ -528,9 +556,9 @@ def plan_question(
             )
 
     # --- personal question without figures: use the profile when it has them
-    topical = any(p.search(q) for p in (_INVEST_WORDS, _SERIES_WORDS, _DEBT_WORDS))
-    quote = _QUOTE.search(q)
-    if not tasks and personal and not educational and not topical and not quote:
+    topical = any(p.search(q) for p in (_INVEST_WORDS, _SERIES_WORDS, _DEBT_WORDS, _TAX, _NEWS))
+    symbols = find_tickers(q) if _QUOTE_WORDS.search(q) else []
+    if not tasks and personal and not educational and not topical and not symbols:
         if _RETIRE_WORDS.search(q) and _has(profile, _RETIREMENT_FIELDS):
             add("retirement", "retirement", "Project savings growth from the profile", {})
         elif _BUDGET_WORDS.search(q) and _has(profile, _BUDGET_FIELDS):
@@ -540,8 +568,15 @@ def plan_question(
 
     # --- education and data
     calculating = bool(tasks)
-    if quote:
-        add("investment", "investment", "Look up a stock quote", {"symbol": quote.group(1)})
+    if _NEWS.search(q):
+        add("news", "news", "Summarize recent news", {})
+        return _plan(intents, tasks)
+    if symbols:
+        add("market", "quote", "Look up and explain a quote", {"symbols": symbols})
+        return _plan(intents, tasks)
+    if not calculating and (_TAX.search(q) or _ACCOUNT_COMPARISON.search(q)):
+        add("tax", "tax", "Explain a tax concept", {})
+        return _plan(intents, tasks)
     if _FUND_COMPARISON.search(q):
         add("research", "research", "Compare fund structures from the knowledge base", {})
     elif _INVEST_WORDS.search(q) and (educational or not calculating):

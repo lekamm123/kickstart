@@ -21,7 +21,7 @@ from app.errors import AppValidationError
 from app.rag.chunker import TextChunk, chunk_payload, chunk_text
 from app.rag.embeddings import EmbeddingProvider
 from app.rag.loader import LoadedDocument, load_manifest_document
-from app.rag.vector_store import VectorStore
+from app.rag.vector_store import VectorIndex
 
 
 class IngestionSummary(BaseModel):
@@ -63,7 +63,7 @@ def load_manifest(path: Path) -> dict[str, Any]:
 def ingest_manifest(
     manifest_path: Path,
     *,
-    store: VectorStore,
+    store: VectorIndex,
     embeddings: EmbeddingProvider,
 ) -> IngestionSummary:
     """Ingest every corpus document. Idempotent; returns a summary."""
@@ -99,7 +99,12 @@ def ingest_manifest(
             "embedding_model": embeddings.model_name,
         }
 
-        chunks: list[TextChunk] = chunk_text(doc.document_id, doc.text)
+        chunks: list[TextChunk] = chunk_text(
+            doc.document_id,
+            doc.text,
+            target_tokens=embeddings.chunk_tokens,
+            overlap_tokens=embeddings.chunk_tokens * 80 // 500,
+        )
         if not chunks:
             errors.append(f"{doc.document_id}: produced no chunks")
             continue

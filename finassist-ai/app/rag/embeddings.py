@@ -4,7 +4,8 @@
   always produces the same unit-length vector; texts sharing vocabulary have
   non-zero cosine similarity, so retrieval genuinely works in tests and demo
   mode. Clearly labeled non-production quality.
-- ``OpenAIEmbeddings``: real provider adapter for live mode.
+- ``MiniLMEmbeddings``: all-MiniLM-L6-v2, free, running on this computer.
+- ``OpenAIEmbeddings``: paid adapter for live mode.
 
 Fixture and real embeddings must never be mixed in one collection  -  the
 vector store keys collections by model name and dimension (see vector_store).
@@ -16,8 +17,9 @@ import hashlib
 import math
 import re
 from collections import Counter
+from functools import lru_cache
 from itertools import pairwise
-from typing import Protocol
+from typing import Any, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -49,6 +51,11 @@ class EmbeddingProvider(Protocol):
 
     @property
     def is_fixture(self) -> bool: ...
+
+    @property
+    def chunk_tokens(self) -> int:
+        """The passage size this model handles well, in estimated tokens."""
+        ...
 
 
 _TOKEN = re.compile(r"[a-z0-9]+(?:'[a-z]+)?")
@@ -84,6 +91,8 @@ class FixtureEmbeddings:
     - lexical: shared vocabulary -> higher cosine similarity; synonyms do not match
     - labeled: ``is_fixture`` is True so the UI/citations can mark it
     """
+
+    chunk_tokens = 500
 
     def __init__(self, dim: int = 1024) -> None:
         self._dim = dim
@@ -125,8 +134,49 @@ class FixtureEmbeddings:
         return self._embed_one(text)
 
 
+class MiniLMEmbeddings:
+    """The all-MiniLM-L6-v2 sentence-transformers model, used through LangChain.
+
+    It downloads about 90 MB the first time, then works offline. It reads 256
+    tokens and ignores the rest, so its passages are kept shorter.
+    """
+
+    chunk_tokens = 180
+    dimension = 384
+    is_fixture = False
+    model_name = "all-MiniLM-L6-v2"
+
+    def __init__(self) -> None:
+        self._model = _load_sentence_transformer(self.model_name)
+
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        return self._model.embed_documents(texts)
+
+    def embed_query(self, text: str) -> list[float]:
+        return self._model.embed_query(text)
+
+
+@lru_cache
+def _load_sentence_transformer(model: str) -> Any:
+    from langchain_huggingface import HuggingFaceEmbeddings
+
+    def load(*, offline: bool) -> Any:
+        return HuggingFaceEmbeddings(
+            model_name=f"sentence-transformers/{model}",
+            model_kwargs={"device": "cpu", "local_files_only": offline},
+            encode_kwargs={"normalize_embeddings": True},
+        )
+
+    try:
+        return load(offline=True)  # no network once the model has been downloaded
+    except Exception:
+        return load(offline=False)
+
+
 class OpenAIEmbeddings:
     """Real OpenAI embeddings (live mode only; requires a key)."""
+
+    chunk_tokens = 500
 
     def __init__(self, *, api_key: str, model: str, base_url: str | None = None) -> None:
         if not api_key:

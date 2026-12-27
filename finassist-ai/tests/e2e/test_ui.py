@@ -21,7 +21,7 @@ def page(monkeypatch):
 
         def send(method, url, **kwargs):
             kwargs.pop("timeout", None)
-            return api.request(method, httpx.URL(url).path, **kwargs)
+            return api.request(method, httpx.URL(url).raw_path.decode(), **kwargs)
 
         monkeypatch.setattr(httpx, "request", send)
         monkeypatch.setattr(httpx, "get", lambda url, **kw: send("GET", url, **kw))
@@ -59,7 +59,7 @@ def test_saving_a_profile_twice_edits_it(page):
     save.click().run()
     first = page.session_state.profile_id
     assert first
-    page.number_input[0].set_value(50)
+    page.sidebar.number_input[0].set_value(50)
     next(b for b in page.button if b.label == "Save profile").click().run()
     assert not page.exception
     assert page.session_state.profile_id == first
@@ -84,3 +84,59 @@ def test_single_projection_chart_plots_numbers(page):
     (chart,) = page.get("vega_lite_chart")
     spec = json.loads(chart.proto.spec)
     assert spec["layer"][0]["encoding"]["y"]["type"] == "quantitative"
+
+
+def _press(page: AppTest, label: str) -> AppTest:
+    return next(b for b in page.button if b.label == label).click().run()
+
+
+def test_page_has_the_five_tabs(page):
+    assert [t.label for t in page.tabs] == ["Chat", "Portfolio", "Markets", "Goals", "Knowledge"]
+
+
+def test_every_answer_shows_the_disclaimer(page):
+    page.chat_input[0].set_value("What is compound interest?").run()
+    assert any("not financial, investment or tax advice" in c.value for c in page.caption)
+
+
+def test_sample_portfolio_is_used_in_the_chat(page):
+    _press(page, "Use sample portfolio")
+    assert not page.exception
+    assert len(page.session_state.holdings) == 6
+    assert "Total value" in [m.label for m in page.metric]
+    assert "Prices: 🟡 SAMPLE data, not real" in [c.value for c in page.caption]
+    page.chat_input[0].set_value("Is my portfolio diversified?").run()
+    assert page.session_state.history[-1]["response"]["agents_used"][1] == "portfolio"
+    page.checkbox(key="use_holdings").uncheck().run()
+    page.chat_input[0].set_value("Is my portfolio diversified?").run()
+    assert page.session_state.history[-1]["response"]["status"] == "clarification_required"
+    _press(page, "Remove portfolio")
+    assert page.session_state.holdings == []
+
+
+def test_markets_tab(page):
+    _press(page, "Get quote")
+    (quote,) = page.metric
+    assert (quote.label, quote.delta) == ("AAPL", "+2.80 (1.20%)")
+    _press(page, "Show indicators")
+    _press(page, "Find news")
+    assert not page.exception
+    assert "Unemployment rate" in list(page.dataframe[0].value["Indicator"])
+    assert "https://" in _shown(page)
+
+
+def test_goals_tab(page):
+    _press(page, "Calculate")
+    assert not page.exception
+    # 20,000 = 2,000(1+i)^36 + C((1+i)^36 - 1)/i with i = 0.04/12 gives C = 464.765
+    assert page.metric[0].value == "\\$464.77"
+
+
+def test_knowledge_tab(page):
+    box = next(t for t in page.text_input if t.label == "Search the articles")
+    box.set_value("wash sale")
+    _press(page, "Search")
+    _press(page, "Read article")
+    assert not page.exception
+    assert "substantially identical" in _shown(page)
+    assert "irs.gov" in _shown(page)

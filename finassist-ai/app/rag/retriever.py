@@ -8,19 +8,23 @@ cited chunk_id actually came from retrieval (no fabricated citations).
 
 from __future__ import annotations
 
+import asyncio
+
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.rag.embeddings import EmbeddingProvider, content_terms
-from app.rag.vector_store import VectorStore
+from app.rag.vector_store import VectorIndex
 
 # Similarity below which a passage counts as off-topic. Scores are not
 # comparable between models (spec 7.3), so each value was measured: relevant
 # passages score above it and off-topic questions below it.
 #   fixture-hash-v2:        relevant >= ~0.15, off-topic <= ~0.12
+#   all-MiniLM-L6-v2:       relevant >= 0.36, off-topic <= 0.204
 #   text-embedding-3-small: relevant >= 0.30, off-topic <= 0.135
 #   text-embedding-3-large: relevant >= 0.28, off-topic <= 0.129
 MIN_SCORES = {
     "fixture-hash-v2": 0.13,
+    "all-MiniLM-L6-v2": 0.28,
     "text-embedding-3-small": 0.25,
     "text-embedding-3-large": 0.25,
 }
@@ -97,7 +101,7 @@ class KnowledgeRetriever:
     def __init__(
         self,
         *,
-        store: VectorStore,
+        store: VectorIndex,
         embeddings: EmbeddingProvider,
         default_top_k: int = 8,
         final_k: int = 4,
@@ -110,6 +114,10 @@ class KnowledgeRetriever:
         self._final_k = final_k
         self._min_score = min_score_for(embeddings.model_name) if min_score is None else min_score
         self._relative_cutoff = relative_cutoff
+
+    async def asearch(self, query: str) -> list[RetrievedChunk]:
+        """Search in a worker thread, so embedding a question blocks nobody else."""
+        return await asyncio.to_thread(self.search_knowledge, query)
 
     def search_knowledge(
         self,

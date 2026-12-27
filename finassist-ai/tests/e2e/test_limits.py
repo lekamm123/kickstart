@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import threading
 from concurrent.futures import ThreadPoolExecutor
 
@@ -72,10 +73,10 @@ def test_busy_assistant_rejects_then_accepts(make_client, monkeypatch):
     started, release = threading.Event(), threading.Event()
     real_handle = ChatService.handle
 
-    def slow_handle(self, request):
+    async def slow_handle(self, request):
         started.set()
-        assert release.wait(10)
-        return real_handle(self, request)
+        assert await asyncio.to_thread(release.wait, 10)
+        return await real_handle(self, request)
 
     monkeypatch.setattr(ChatService, "handle", slow_handle)
     with ThreadPoolExecutor(1) as pool:

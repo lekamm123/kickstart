@@ -6,6 +6,7 @@ billed calls; the other two use free keys.
 
 from __future__ import annotations
 
+import asyncio
 from datetime import date
 from pathlib import Path
 
@@ -38,7 +39,7 @@ def _check_observation(observation) -> None:
 
 def test_fred_returns_a_current_dated_figure(live_env):
     provider = create_economic_provider(_settings(live_env, "FRED_API_KEY"))
-    observation = provider.economic_series("UNRATE")[0]
+    observation = asyncio.run(provider.economic_series("UNRATE"))[0]
     _check_observation(observation)
     assert observation.stale is False
     assert observation.unit == "Percent"
@@ -46,7 +47,7 @@ def test_fred_returns_a_current_dated_figure(live_env):
 
 def test_alpha_vantage_returns_a_dated_quote(live_env):
     provider = create_quote_provider(_settings(live_env, "ALPHA_VANTAGE_API_KEY"))
-    _check_observation(provider.stock_quote("SPY"))
+    _check_observation(asyncio.run(provider.stock_quote("SPY")))
 
 
 def test_openai_answers_with_sources_and_reports_tokens(live_env):
@@ -56,8 +57,10 @@ def test_openai_answers_with_sources_and_reports_tokens(live_env):
         Path("data/sources.yaml"), store=container.vector_store, embeddings=container.embeddings
     )
     before = metrics.snapshot()["llm"].get("input_tokens", 0)
-    response = ChatService(container).handle(
-        ChatRequest(question="What is the difference between an ETF and a mutual fund?")
+    response = asyncio.run(
+        ChatService(container).handle(
+            ChatRequest(question="What is the difference between an ETF and a mutual fund?")
+        )
     )
     assert response.status == "success"
     assert "etf-vs-mutual-fund" in {c.source_id for c in response.citations}

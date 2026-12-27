@@ -32,6 +32,8 @@ def build_supervisor_user_prompt(
     question: str,
     profile: dict[str, Any] | None,
     history: list[dict[str, str]],
+    *,
+    has_portfolio: bool = False,
 ) -> str:
     """Compose the supervisor user prompt with profile + history context."""
     parts = ["## Question", question.strip()]
@@ -45,6 +47,8 @@ def build_supervisor_user_prompt(
         "Extract ONLY values present in the question or profile. "
         "Return ONLY the JSON object."
     )
+    if has_portfolio:
+        parts.append("\n## Attached portfolio\nThe user uploaded holdings for analysis.")
     if history:
         parts.append("\n## Recent conversation (for follow-up context)")
         for turn in history[-4:]:

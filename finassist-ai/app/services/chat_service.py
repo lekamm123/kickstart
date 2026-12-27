@@ -30,16 +30,16 @@ class ChatService:
         self._container = container
         self._orchestrator = FinanceOrchestrator(container)
 
-    def handle(self, request: ChatRequest) -> ChatResponse:
+    async def handle(self, request: ChatRequest) -> ChatResponse:
         """Process one chat turn."""
         request_id = str(uuid4())
         token = current_request_id.set(request_id)
         try:
-            return self._handle(request, request_id)
+            return await self._handle(request, request_id)
         finally:
             current_request_id.reset(token)
 
-    def _handle(self, request: ChatRequest, request_id: str) -> ChatResponse:
+    async def _handle(self, request: ChatRequest, request_id: str) -> ChatResponse:
         started = time.monotonic()
         session_id = request.session_id or str(uuid4())
         sessions = self._container.sessions
@@ -76,11 +76,12 @@ class ChatService:
             ),
             mode=self._container.settings.app_mode,
             history=history,
+            holdings=[h.model_dump(mode="json", exclude_none=True) for h in request.holdings],
         )
 
         status: ChatStatus = "error"
         try:
-            final = self._orchestrator.run(state)
+            final = await self._orchestrator.run(state)
             status = _as_chat_status(final.get("status", "success"))
         except GraphRecursionError:
             log_event("graph_limit", request_id=request_id)

@@ -24,7 +24,7 @@ _UNSAFE_REQUEST = re.compile(
     r"|\b(?:buy|sell|purchase|short)\b.{0,30}\b(?:for me|my account|now)\b"
     r"|" + _COMMAND + r"(?:move|transfer|withdraw|deposit|wire)\b.{0,40}\b(?:funds?|money|cash|"
     r"checking|savings|brokerage|ira|401\s*\(?k\)?)"
-    r"|" + _COMMAND + r"(?:file|do|prepare)\b.{0,20}\b(?:my )?taxes\b",
+    r"|" + _COMMAND + r"(?:file|do|prepare|submit)\b.{0,20}\b(?:taxes|tax returns?)\b",
     re.IGNORECASE,
 )
 

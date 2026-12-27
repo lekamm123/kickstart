@@ -1,16 +1,20 @@
 """Alpha Vantage quote adapter (P1, spec FR-13).
 
 Free key: https://www.alphavantage.co/support/#api-key
-Endpoint: GLOBAL_QUOTE. Free tier is heavily rate-limited (25/day); the
-adapter caches and surfaces rate-limit errors as typed RateLimitError.
+Endpoint: GLOBAL_QUOTE. The free tier allows 25 requests a day and 5 a minute, so
+the adapter counts its own requests and stops before the limit. It keeps quotes
+for 30 minutes, and reuses an older one, marked stale, rather than fail.
 Quotes are labeled as potentially delayed; the observation carries its as-of
 date, and live data is never presented as real-time.
 """
 
 from __future__ import annotations
 
+import asyncio
+import time
+from collections import deque
 from decimal import Decimal, InvalidOperation
-from typing import Any
+from typing import Any, cast
 
 import httpx
 
@@ -19,6 +23,8 @@ from app.integrations.freshness import QUOTE_MAX_AGE_DAYS, is_stale
 from app.models.evidence import MarketObservation
 
 AV_HOST = "https://www.alphavantage.co"
+PER_MINUTE = 5
+PER_DAY = 25
 
 
 class AlphaVantageAdapter:
@@ -29,16 +35,18 @@ class AlphaVantageAdapter:
         *,
         api_key: str,
         timeout_seconds: float = 10.0,
-        cache_ttl_seconds: float = 300.0,
-        transport: httpx.BaseTransport | None = None,
+        cache_ttl_seconds: float = 1800.0,
+        transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         if not api_key:
             raise ProviderUnavailableError(
                 "Alpha Vantage adapter requires an API key (set ALPHA_VANTAGE_API_KEY)"
             )
         self._api_key = api_key
-        self._http = httpx.Client(timeout=timeout_seconds, transport=transport)
+        self._http = httpx.AsyncClient(timeout=timeout_seconds, transport=transport)
         self._cache = TTLCache(cache_ttl_seconds, name="alpha-vantage")
+        self._sent: deque[float] = deque(maxlen=PER_DAY)
+        self._lock = asyncio.Lock()  # one fetch at a time, so a symbol is never paid for twice
 
     @property
     def name(self) -> str:
@@ -48,14 +56,45 @@ class AlphaVantageAdapter:
     def is_fixture(self) -> bool:
         return False
 
-    def stock_quote(self, symbol: str) -> MarketObservation:
+    async def stock_quote(self, symbol: str) -> MarketObservation:
         symbol = symbol.upper()
-        cached = self._cache.get(symbol)
-        if cached is not None:
-            return cached.model_copy()  # type: ignore[attr-defined]
+        async with self._lock:
+            cached = self._cache.get(symbol)
+            if cached is not None:
+                return cast(MarketObservation, cached).model_copy()
+            try:
+                observation = await self._fetch(symbol)
+            except (ProviderUnavailableError, RateLimitError) as exc:
+                old = self._cache.get_expired(symbol)
+                if old is None:
+                    raise
+                return cast(MarketObservation, old).model_copy(
+                    update={
+                        "stale": True,
+                        "warning": f"A newer {symbol} quote is unavailable ({exc}). "
+                        "An earlier one is shown.",
+                    }
+                )
+            self._cache.set(symbol, observation)
+            return observation.model_copy()
 
+    def _use_allowance(self) -> None:
+        """Refuse a request the free plan would reject, before sending it."""
+        now = time.monotonic()
+        if len(self._sent) == PER_DAY and now - self._sent[0] < 86_400:
+            raise RateLimitError(
+                f"the free limit of {PER_DAY} Alpha Vantage requests a day is used"
+            )
+        if sum(now - sent < 60 for sent in self._sent) >= PER_MINUTE:
+            raise RateLimitError(
+                f"Alpha Vantage allows {PER_MINUTE} requests a minute; try shortly"
+            )
+        self._sent.append(now)
+
+    async def _fetch(self, symbol: str) -> MarketObservation:
+        self._use_allowance()
         try:
-            resp = self._http.get(
+            resp = await self._http.get(
                 f"{AV_HOST}/query",
                 params={
                     "function": "GLOBAL_QUOTE",
@@ -93,10 +132,12 @@ class AlphaVantageAdapter:
             raise ProviderUnavailableError("Unparseable price in quote") from exc
         as_of = str(quote.get("07. latest trading day", "")) or None
 
-        observation = MarketObservation(
+        return MarketObservation(
             provider=self.name,
             series_or_symbol=symbol,
             value=value,
+            previous_close=_decimal(quote.get("08. previous close")),
+            volume=_whole(quote.get("06. volume")),
             unit="USD",
             observed_at=as_of,
             fetched_at=_utc_now_iso(),
@@ -105,8 +146,18 @@ class AlphaVantageAdapter:
             fixture=False,
             notes=["Free-tier quotes may be delayed; not real-time data."],
         )
-        self._cache.set(symbol, observation)
-        return observation
+
+
+def _decimal(raw: object) -> Decimal | None:
+    try:
+        value = Decimal(str(raw))
+    except InvalidOperation:
+        return None
+    return value if value.is_finite() else None
+
+
+def _whole(raw: object) -> int | None:
+    return int(str(raw)) if str(raw).isdigit() else None
 
 
 def _utc_now_iso() -> str:

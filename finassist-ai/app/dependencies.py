@@ -16,14 +16,26 @@ from dataclasses import dataclass, field
 from app.config import Settings, get_settings
 from app.integrations.alpha_vantage import AlphaVantageAdapter
 from app.integrations.base import EconomicDataProvider, StockQuoteProvider
-from app.integrations.fixtures import AlphaVantageFixtureAdapter, FredFixtureAdapter
+from app.integrations.fallback import FallbackNews, FallbackQuotes
+from app.integrations.fixtures import (
+    AlphaVantageFixtureAdapter,
+    FredFixtureAdapter,
+    NewsFixtureAdapter,
+)
 from app.integrations.fred import FredAdapter
+from app.integrations.news import NewsArticle, NewsProvider, SerpApiNews, TavilyNews
 from app.llm.factory import create_llm
 from app.llm.provider import LLMProvider
 from app.models.evidence import MarketObservation
-from app.rag.embeddings import EmbeddingProvider, FixtureEmbeddings, OpenAIEmbeddings
+from app.rag.embeddings import (
+    EmbeddingProvider,
+    FixtureEmbeddings,
+    MiniLMEmbeddings,
+    OpenAIEmbeddings,
+)
+from app.rag.faiss_store import FaissVectorStore
 from app.rag.retriever import KnowledgeRetriever
-from app.rag.vector_store import VectorStore
+from app.rag.vector_store import VectorIndex, VectorStore
 from app.repositories.interfaces import (
     ChatMessageRepository,
     ProfileRepository,
@@ -43,10 +55,11 @@ class AppContainer:
     settings: Settings
     llm: LLMProvider
     embeddings: EmbeddingProvider
-    vector_store: VectorStore
+    vector_store: VectorIndex
     retriever: KnowledgeRetriever
     economic_data: EconomicDataProvider
     stock_quotes: StockQuoteProvider
+    news: NewsProvider
     profiles: ProfileRepository
     sessions: SessionRepository
     chat_history: ChatMessageRepository
@@ -76,12 +89,16 @@ class AppContainer:
                 "provider": self.stock_quotes.name,
                 "fixture": self.stock_quotes.is_fixture,
             },
+            "news": {"provider": self.news.name, "fixture": self.news.is_fixture},
+            "vector_store": {"provider": self.vector_store.name},
         }
 
 
 def create_embeddings_provider(settings: Settings) -> EmbeddingProvider:
     if settings.embedding_provider == "fixture":
         return FixtureEmbeddings(dim=settings.fixture_embedding_dim)
+    if settings.embedding_provider == "sentence-transformers":
+        return MiniLMEmbeddings()
     # openai (live mode; Settings validated the key)
     return OpenAIEmbeddings(
         api_key=settings.openai_api_key,
@@ -108,12 +125,45 @@ def create_economic_provider(settings: Settings) -> EconomicDataProvider:
 def create_quote_provider(settings: Settings) -> StockQuoteProvider:
     if settings.app_mode == "demo":
         return AlphaVantageFixtureAdapter()
-    if not settings.alpha_vantage_api_key:
-        return _UnavailableQuoteAdapter("ALPHA_VANTAGE_API_KEY missing in live mode")
-    return AlphaVantageAdapter(
-        api_key=settings.alpha_vantage_api_key,
-        timeout_seconds=settings.external_api_timeout_seconds,
-        cache_ttl_seconds=settings.external_cache_ttl_seconds,
+    live: StockQuoteProvider | None = None
+    if settings.alpha_vantage_api_key:
+        live = AlphaVantageAdapter(
+            api_key=settings.alpha_vantage_api_key,
+            timeout_seconds=settings.external_api_timeout_seconds,
+            cache_ttl_seconds=settings.external_cache_ttl_seconds,
+        )
+    if settings.mock_data_fallback:
+        return FallbackQuotes(live, AlphaVantageFixtureAdapter())
+    return live or _UnavailableQuoteAdapter("ALPHA_VANTAGE_API_KEY missing in live mode")
+
+
+def create_news_provider(settings: Settings) -> NewsProvider:
+    """Tavily when its key is set, otherwise SerpApi."""
+    if settings.app_mode == "demo":
+        return NewsFixtureAdapter()
+    timeout = settings.external_api_timeout_seconds
+    ttl = settings.external_cache_ttl_seconds
+    live: NewsProvider | None = None
+    if settings.tavily_api_key:
+        live = TavilyNews(
+            api_key=settings.tavily_api_key, timeout_seconds=timeout, cache_ttl_seconds=ttl
+        )
+    elif settings.serpapi_api_key:
+        live = SerpApiNews(
+            api_key=settings.serpapi_api_key, timeout_seconds=timeout, cache_ttl_seconds=ttl
+        )
+    if settings.mock_data_fallback:
+        return FallbackNews(live, NewsFixtureAdapter())
+    return live or _UnavailableNews()
+
+
+def create_vector_store(settings: Settings) -> VectorIndex:
+    if settings.vector_store == "faiss":
+        return FaissVectorStore(base_collection=settings.qdrant_collection)
+    return VectorStore(
+        base_collection=settings.qdrant_collection,
+        url=settings.qdrant_url,
+        api_key=settings.qdrant_api_key,
     )
 
 
@@ -131,7 +181,7 @@ class _UnavailableEconomicAdapter:
     def is_fixture(self) -> bool:
         return False
 
-    def economic_series(self, series_id: str, *, limit: int = 1) -> list[MarketObservation]:
+    async def economic_series(self, series_id: str, *, limit: int = 1) -> list[MarketObservation]:
         from app.integrations.base import ProviderUnavailableError
 
         raise ProviderUnavailableError(self._reason)
@@ -149,21 +199,27 @@ class _UnavailableQuoteAdapter:
     def is_fixture(self) -> bool:
         return False
 
-    def stock_quote(self, symbol: str) -> MarketObservation:
+    async def stock_quote(self, symbol: str) -> MarketObservation:
         from app.integrations.base import ProviderUnavailableError
 
         raise ProviderUnavailableError(self._reason)
+
+
+class _UnavailableNews:
+    name = "unavailable"
+    is_fixture = False
+
+    async def search_news(self, query: str, *, limit: int = 5) -> list[NewsArticle]:
+        from app.integrations.base import ProviderUnavailableError
+
+        raise ProviderUnavailableError("no TAVILY_API_KEY or SERPAPI_API_KEY is set")
 
 
 def build_container(settings: Settings | None = None) -> AppContainer:
     """Build the full service container from settings (fresh each call)."""
     s = settings or get_settings()
     embeddings = create_embeddings_provider(s)
-    store = VectorStore(
-        base_collection=s.qdrant_collection,
-        url=s.qdrant_url,
-        api_key=s.qdrant_api_key,
-    )
+    store = create_vector_store(s)
     retriever = KnowledgeRetriever(store=store, embeddings=embeddings)
     return AppContainer(
         settings=s,
@@ -173,6 +229,7 @@ def build_container(settings: Settings | None = None) -> AppContainer:
         retriever=retriever,
         economic_data=create_economic_provider(s),
         stock_quotes=create_quote_provider(s),
+        news=create_news_provider(s),
         profiles=InMemoryProfileRepository(),
         sessions=InMemorySessionRepository(),
         chat_history=InMemoryChatMessageRepository(),

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 
 import pytest
@@ -13,7 +14,9 @@ from pydantic import ValidationError
 
 def plan_for(question: str, profile: dict | None = None):
     llm = FixtureLLM()
-    return make_supervisor_plan(question=question, profile=profile or {}, history=[], llm=llm)[0]
+    return asyncio.run(
+        make_supervisor_plan(question=question, profile=profile or {}, history=[], llm=llm)
+    )[0]
 
 
 class TestRouting:
@@ -95,7 +98,7 @@ class TestRouting:
 class TestPlanValidation:
     def test_invalid_json_degrades_to_research(self):
         class BrokenLLM(FixtureLLM):
-            def complete(self, **kwargs):
+            async def complete(self, **kwargs):
                 return LLMResponse(
                     text="not json at all",
                     provider="broken",
@@ -103,11 +106,13 @@ class TestPlanValidation:
                     fixture=True,
                 )
 
-        plan, _ = make_supervisor_plan(
-            question="What is compound interest?",
-            profile={},
-            history=[],
-            llm=BrokenLLM(),
+        plan, _ = asyncio.run(
+            make_supervisor_plan(
+                question="What is compound interest?",
+                profile={},
+                history=[],
+                llm=BrokenLLM(),
+            )
         )
         assert plan.reason_code == "degraded"
         assert [t.agent_name for t in plan.tasks] == ["research"]

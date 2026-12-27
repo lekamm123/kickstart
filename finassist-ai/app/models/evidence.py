@@ -69,6 +69,9 @@ class MarketObservation(BaseModel):
     stale: bool = False
     source_url: str = Field(min_length=1)
     fixture: bool = Field(default=False)  # true => labeled fixture value
+    warning: str | None = None  # why sample data replaced a live figure
+    previous_close: Decimal | None = None  # quotes only
+    volume: int | None = Field(default=None, ge=0)  # quotes only
     notes: list[str] = Field(default_factory=list)
 
     @field_validator("value")

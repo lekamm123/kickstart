@@ -16,14 +16,15 @@ flowchart LR
     G --> T[Financial calculators]
     G --> R[Retriever]
     G --> D[Data adapters]
-    R --> Q[(Qdrant)]
+    R --> Q[(FAISS)]
     D --> F[FRED]
     D --> A[Alpha Vantage]
+    D --> N[Tavily or SerpApi]
     I[Ingestion] --> Q
 ```
 
-In demo mode the LLM, embeddings, FRED and Alpha Vantage are replaced by
-deterministic fixtures. LangGraph, Qdrant, the calculators and the guardrails
+In demo mode the LLM, FRED, Alpha Vantage and news search are replaced by
+deterministic fixtures. LangGraph, MiniLM search, FAISS, the calculators and the guardrails
 are the same code in both modes.
 
 ## Workflow
@@ -39,11 +40,19 @@ flowchart TD
     D --> RS[Research]
     D --> INV[Investment]
     D --> DG[Debt and goals]
+    D --> P[Portfolio]
+    D --> M[Market]
+    D --> N[News]
+    D --> TX[Tax]
     B --> D
     RT --> D
     RS --> D
     INV --> D
     DG --> D
+    P --> D
+    M --> D
+    N --> D
+    TX --> D
     D -->|No tasks left, or clarification needed| SYN
     SYN --> C[Compliance check, one repair]
     C --> FIN[Finalize] --> DONE([ChatResponse])
@@ -68,11 +77,21 @@ flowchart TD
 | Compliance | Checks dollar figures, citations and phrasing | Rely on LLM self-review |
 | UI | Calls the API and displays results | Calculate or call providers |
 
+## Async and external services
+
+Agents, model calls, adapters and routes are async. Embedding a question runs in a worker
+thread, so a slow search does not hold up other requests.
+
+Quotes, news and indicators are cached for 30 minutes. The Alpha Vantage adapter stops at
+5 requests a minute and 25 a day. If a quote cannot be refreshed, the earlier one is shown and
+marked. If there is none, sample data is shown with a warning. The daily count starts again
+when the API restarts.
+
 ## Knowledge base
 
 `data/sources.yaml` lists the documents that may be ingested. Each one is split
-into chunks of about 500 tokens (estimated at four characters per token) with an
-80-token overlap, embedded with its title, and stored in Qdrant.
+into chunks of about 180 tokens for MiniLM, or 500 for other models, with a 16%
+overlap. Chunks are embedded with their title and held in a FAISS index in memory, or in Qdrant.
 
 - Chunk IDs are deterministic, so ingesting twice changes nothing.
 - The collection name includes the embedding model and dimension, so fixture
@@ -81,5 +100,5 @@ into chunks of about 500 tokens (estimated at four characters per token) with an
   half the best score, and keeps up to four chunks, two per document.
 - A citation is only valid if its chunk was retrieved for that request.
 
-The corpus is ten short synthetic documents written for this project. They are
-not official publications, and their links are placeholders.
+The corpus is 57 short articles written for this project. They are not official
+publications. Each new article links to an official page for checking.

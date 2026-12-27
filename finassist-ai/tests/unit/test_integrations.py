@@ -7,6 +7,7 @@ Fixture adapters are tested directly. Nothing here calls a real provider.
 
 from __future__ import annotations
 
+import asyncio
 import json
 from decimal import Decimal
 
@@ -18,9 +19,13 @@ from app.integrations.fixtures import AlphaVantageFixtureAdapter, FredFixtureAda
 from app.integrations.fred import FredAdapter
 
 
+async def _no_wait(_seconds):
+    return None
+
+
 class TestFixtureAdapters:
     def test_fred_fixture_labeled(self):
-        obs = FredFixtureAdapter().economic_series("UNRATE", limit=1)
+        obs = asyncio.run(FredFixtureAdapter().economic_series("UNRATE", limit=1))
         assert len(obs) == 1
         assert obs[0].fixture is True
         assert obs[0].provider == "fred-fixture"
@@ -28,20 +33,23 @@ class TestFixtureAdapters:
         assert obs[0].source_url.startswith("https://fred.stlouisfed.org/")
 
     def test_fred_fixture_deterministic(self):
-        a = FredFixtureAdapter().economic_series("CPIAUCSL", limit=3)
-        b = FredFixtureAdapter().economic_series("CPIAUCSL", limit=3)
+        a = asyncio.run(FredFixtureAdapter().economic_series("CPIAUCSL", limit=3))
+        b = asyncio.run(FredFixtureAdapter().economic_series("CPIAUCSL", limit=3))
         assert [o.model_dump() for o in a] == [o.model_dump() for o in b]
 
     def test_fred_fixture_dates_run_back_from_the_latest_month(self):
-        dates = [o.observed_at for o in FredFixtureAdapter().economic_series("UNRATE", limit=12)]
+        dates = [
+            o.observed_at
+            for o in asyncio.run(FredFixtureAdapter().economic_series("UNRATE", limit=12))
+        ]
         assert dates[0] == "2026-11-01"
         assert dates[10:] == ["2026-01-01", "2025-12-01"]
 
     def test_fred_fixture_unknown_series_empty(self):
-        assert FredFixtureAdapter().economic_series("NOT_A_SERIES") == []
+        assert asyncio.run(FredFixtureAdapter().economic_series("NOT_A_SERIES")) == []
 
     def test_quote_fixture_labeled(self):
-        quote = AlphaVantageFixtureAdapter().stock_quote("SPY")
+        quote = asyncio.run(AlphaVantageFixtureAdapter().stock_quote("SPY"))
         assert quote.fixture is True
         assert quote.series_or_symbol == "SPY"
         assert Decimal(quote.value) > 0
@@ -71,7 +79,7 @@ class TestFredLiveAdapter:
             return httpx.Response(200, json=body)
 
         adapter = self._adapter(httpx.MockTransport(handler))
-        obs = adapter.economic_series("UNRATE", limit=2)
+        obs = asyncio.run(adapter.economic_series("UNRATE", limit=2))
         assert len(obs) == 2
         assert obs[0].value == Decimal("4.1")
         assert obs[0].observed_at == "2026-10-01"
@@ -83,7 +91,7 @@ class TestFredLiveAdapter:
 
         adapter = self._adapter(httpx.MockTransport(handler))
         with pytest.raises(ProviderUnavailableError):
-            adapter.economic_series("UNRATE")
+            asyncio.run(adapter.economic_series("UNRATE"))
 
     def test_missing_value_sentinel_skipped(self):
         body = {"observations": [{"date": "2026-10-01", "value": "."}]}
@@ -92,7 +100,7 @@ class TestFredLiveAdapter:
             return httpx.Response(200, json=body)
 
         adapter = self._adapter(httpx.MockTransport(handler))
-        assert adapter.economic_series("UNRATE") == []
+        assert asyncio.run(adapter.economic_series("UNRATE")) == []
 
     def test_429_raises_rate_limit(self):
         def handler(_: httpx.Request) -> httpx.Response:
@@ -100,7 +108,7 @@ class TestFredLiveAdapter:
 
         adapter = self._adapter(httpx.MockTransport(handler))
         with pytest.raises(RateLimitError) as exc:
-            adapter.economic_series("UNRATE")
+            asyncio.run(adapter.economic_series("UNRATE"))
         assert exc.value.retry_after_seconds == 3.0
 
     def test_400_not_retried(self):
@@ -112,7 +120,7 @@ class TestFredLiveAdapter:
 
         adapter = self._adapter(httpx.MockTransport(handler))
         with pytest.raises(ProviderUnavailableError):
-            adapter.economic_series("UNRATE")
+            asyncio.run(adapter.economic_series("UNRATE"))
         assert calls["n"] == 1  # no retry on client errors
 
     def test_500_retried_then_raises(self):
@@ -124,7 +132,7 @@ class TestFredLiveAdapter:
 
         adapter = self._adapter(httpx.MockTransport(handler))
         with pytest.raises(ProviderUnavailableError):
-            adapter.economic_series("UNRATE")
+            asyncio.run(adapter.economic_series("UNRATE"))
         assert calls["n"] == 3  # initial + 2 retries
 
     def test_timeout_raises_unavailable(self):
@@ -133,7 +141,7 @@ class TestFredLiveAdapter:
 
         adapter = self._adapter(httpx.MockTransport(handler))
         with pytest.raises(ProviderUnavailableError):
-            adapter.economic_series("UNRATE")
+            asyncio.run(adapter.economic_series("UNRATE"))
 
     def test_no_api_key_raises(self):
         with pytest.raises(ProviderUnavailableError):
@@ -149,9 +157,9 @@ class TestFredLiveAdapter:
             )
 
         adapter = self._adapter(httpx.MockTransport(handler), ttl=60)
-        adapter.economic_series("UNRATE")
+        asyncio.run(adapter.economic_series("UNRATE"))
         after_first = calls["n"]
-        adapter.economic_series("UNRATE")
+        asyncio.run(adapter.economic_series("UNRATE"))
         assert calls["n"] == after_first  # second call served from cache
 
     @pytest.mark.parametrize(
@@ -167,7 +175,7 @@ class TestFredLiveAdapter:
         ],
     )
     def test_unit_is_looked_up_but_never_costs_the_figure(self, metadata, unit, monkeypatch):
-        monkeypatch.setattr("app.integrations.fred.time.sleep", lambda _seconds: None)
+        monkeypatch.setattr("app.integrations.fred.asyncio.sleep", _no_wait)
 
         def handler(request: httpx.Request) -> httpx.Response:
             if request.url.path.endswith("/observations"):
@@ -176,7 +184,9 @@ class TestFredLiveAdapter:
                 )
             return metadata
 
-        observation = self._adapter(httpx.MockTransport(handler)).economic_series("UNRATE")[0]
+        observation = asyncio.run(
+            self._adapter(httpx.MockTransport(handler)).economic_series("UNRATE")
+        )[0]
         assert observation.value == Decimal("4.1")
         assert observation.unit == unit
 
@@ -185,10 +195,10 @@ def test_fred_network_error_hides_the_key(monkeypatch):
     def handler(request):
         raise httpx.ReadTimeout(f"timed out: {request.url}", request=request)
 
-    monkeypatch.setattr("app.integrations.fred.time.sleep", lambda _seconds: None)
+    monkeypatch.setattr("app.integrations.fred.asyncio.sleep", _no_wait)
     adapter = FredAdapter(api_key="secret-key", transport=httpx.MockTransport(handler))
     with pytest.raises(ProviderUnavailableError) as caught:
-        adapter.economic_series("UNRATE")
+        asyncio.run(adapter.economic_series("UNRATE"))
     assert "secret-key" not in str(caught.value)
 
 
@@ -206,8 +216,8 @@ class TestAlphaVantageLiveAdapter:
             return httpx.Response(200, json=self.QUOTE)
 
         adapter = self._adapter(handler)
-        quote = adapter.stock_quote("spy")
-        adapter.stock_quote("SPY")
+        quote = asyncio.run(adapter.stock_quote("spy"))
+        asyncio.run(adapter.stock_quote("SPY"))
         assert quote.value == Decimal("101.25")
         assert quote.observed_at == "2026-11-02"
         assert quote.fixture is False
@@ -226,14 +236,14 @@ class TestAlphaVantageLiveAdapter:
     )
     def test_bad_responses_raise_typed_errors(self, response, error):
         with pytest.raises(error):
-            self._adapter(lambda _request: response).stock_quote("SPY")
+            asyncio.run(self._adapter(lambda _request: response).stock_quote("SPY"))
 
     def test_timeout_is_unavailable_and_hides_the_key(self):
         def handler(request):
             raise httpx.ReadTimeout(f"timed out: {request.url}", request=request)
 
         with pytest.raises(ProviderUnavailableError) as caught:
-            self._adapter(handler).stock_quote("SPY")
+            asyncio.run(self._adapter(handler).stock_quote("SPY"))
         assert "secret-key" not in str(caught.value)
 
 
@@ -262,5 +272,5 @@ class TestTTLCache:
 
 # Alpha Vantage error-body shapes (JSON helpers)
 def test_fred_payload_is_json_serializable():
-    obs = FredFixtureAdapter().economic_series("FEDFUNDS", limit=1)[0]
+    obs = asyncio.run(FredFixtureAdapter().economic_series("FEDFUNDS", limit=1))[0]
     assert json.loads(obs.model_dump_json())  # round-trips cleanly

@@ -10,9 +10,11 @@ Structured output only: return a single JSON object and nothing else.
 
 ## Output schema (must validate against RoutePlan)
 {
-  "intents": ["budget" | "retirement" | "research" | "investment" | "debt" | "goals" | "market_data"],  // >= 1
+  "intents": ["budget" | "retirement" | "research" | "investment" | "debt" | "goals" | "market_data"
+              | "portfolio" | "quote" | "news" | "tax"],  // >= 1
   "tasks": [  // ordered specialist tasks, max 4, no duplicate agents
-    {"task_id": "t1", "agent_name": "budget"|"retirement"|"research"|"investment"|"debt_goals",
+    {"task_id": "t1", "agent_name": "budget"|"retirement"|"research"|"investment"|"debt_goals"
+                                 |"portfolio"|"market"|"news"|"tax",
      "purpose": "short description", "parameters": {"...": "..."}}
   ],
   "missing_inputs": ["..."],   // facts the user must still supply (max 10)
@@ -36,6 +38,18 @@ Structured output only: return a single JSON object and nothing else.
   a "research" task with parameters {"use_market_data": true}.
 - Investment concept or risk questions -> an "investment" task (optionally
   also a "research" task when broad educational sources would help).
+- Questions about the user's own holdings ("is my portfolio diversified?", "I own
+  60% AAPL and 40% VTI", "how risky are my holdings?") -> a "portfolio" task with
+  empty parameters. The application reads the holdings itself, and asks for them
+  when there are none, so never ask and never list them. A general question about
+  diversification with no holdings stays an "investment" task.
+- The price or quote of a named stock or fund, or how it moved -> a "market" task
+  with {"symbols": ["AAPL"]}, using ticker symbols, at most 3.
+- News, headlines or "what is happening with ..." -> a "news" task with
+  {"topic": "two to six search words"}. Leave personal details out of the topic.
+- Tax concepts, or comparing 401(k), traditional IRA and Roth accounts -> a "tax"
+  task with empty parameters. "I earn $5,000 after tax" is a budget figure, not a
+  tax question.
 - Debt payoff language with amounts -> a "debt_goals" task with balance,
   monthly_payment, apr (decimal).
 - What the user wants to find decides between the two savings calculations.

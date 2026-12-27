@@ -10,7 +10,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Protocol
 
 from qdrant_client import QdrantClient, models
 
@@ -24,6 +24,37 @@ def collection_name(base: str, embedding_model: str, dim: int) -> str:
     return f"{base}__{embedding_model.replace('/', '_')}__d{dim}"
 
 
+class VectorIndex(Protocol):
+    """What ingestion, retrieval and health checks need from a vector database."""
+
+    @property
+    def name(self) -> str: ...
+
+    def count(self, *, embedding_model: str, dim: int) -> int: ...
+
+    def upsert(
+        self,
+        *,
+        embedding_model: str,
+        dim: int,
+        points: list[tuple[str, list[float], PointPayload]],
+    ) -> None: ...
+
+    def search(
+        self,
+        *,
+        embedding_model: str,
+        dim: int,
+        query_vector: list[float],
+        top_k: int,
+        filters: dict[str, str] | None = None,
+    ) -> list[tuple[str, float, PointPayload]]: ...
+
+    def delete_document_chunks(
+        self, *, embedding_model: str, dim: int, document_id: str, keep_chunk_ids: set[str]
+    ) -> int: ...
+
+
 class VectorStore:
     """Thin, typed wrapper over Qdrant client operations used by this app."""
 
@@ -33,6 +64,10 @@ class VectorStore:
         else:
             self._client = QdrantClient(":memory:")
         self._base = base_collection
+
+    @property
+    def name(self) -> str:
+        return "qdrant"
 
     @property
     def client(self) -> QdrantClient:

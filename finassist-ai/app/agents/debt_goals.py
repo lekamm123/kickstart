@@ -76,7 +76,7 @@ def _goal_calc(inputs: GoalContributionInput, result: GoalContributionResult) ->
     )
 
 
-def run_debt_goals(
+async def run_debt_goals(
     *,
     question: str,
     parameters: dict[str, Any],
@@ -167,7 +167,7 @@ def run_debt_goals(
     prompt = build_evidence_prompt(role="debt_goals", question=question, evidence=evidence)
     from app.prompts import load_prompt
 
-    response = llm.complete(role="debt_goals", system=load_prompt("debt_goals"), user=prompt)
+    response = await llm.complete(role="debt_goals", system=load_prompt("debt_goals"), user=prompt)
 
     return AgentResult(
         agent_name="debt_goals",

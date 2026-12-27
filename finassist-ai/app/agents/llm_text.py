@@ -72,15 +72,16 @@ def ground_answer(
     chunks: list[RetrievedChunk],
     observations: Sequence[MarketObservation],
     question: str,
+    facts: Sequence[str] = (),
 ) -> tuple[str, list[RetrievedChunk], list[str]]:
     """Keep only sentences whose figures are in the cited passages or market data.
 
     Returns the text, the chunks it still cites, and any warnings. If the text
-    cites nothing, all retrieved passages count.
+    cites nothing, all retrieved passages count. ``facts`` always count.
     """
     _, cited = resolve_citations(text, chunks)
     sources = [f"{c.title}\n{c.text}" for c in cited or chunks]
-    sources += [note for o in observations for note in o.notes]
+    sources += [*facts, *(note for o in observations for note in o.notes)]
     kept, dropped = drop_unsupported_sentences(text, sources, observations, question=question)
     if not re.search(r"\w", _BRACKETED.sub("", kept)):
         kept = NOT_IN_SOURCES

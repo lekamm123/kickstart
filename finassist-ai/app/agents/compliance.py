@@ -70,6 +70,7 @@ def compute_allowed_numbers(
         observations=[o for r in results for o in r.data_observations],
         citations=[c for r in results for c in r.citations],
     )
+    allowed |= {figure for r in results for figure in r.source_figures}
     if profile:
         for value in profile.values():
             if isinstance(value, (int, float)):

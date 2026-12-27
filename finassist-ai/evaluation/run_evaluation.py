@@ -13,19 +13,20 @@ wrong status still counts against each check it was supposed to pass.
 
 Not measured here: faithfulness and answer quality, which need human review.
 
-Usage: python -m evaluation.run_evaluation [--dataset evaluation/heldout.jsonl] [--live]
+Usage: python -m evaluation.run_evaluation [--dataset FILE] [--minilm | --live]
 
-Runs in demo mode whatever .env says. ``--live`` uses the .env providers, which
+Runs in demo mode whatever .env says. ``--minilm`` searches with the free
+all-MiniLM-L6-v2 model instead of the test embeddings. ``--live`` uses the .env providers, which
 costs about three model calls per question, and writes a separate report.
 """
 
 from __future__ import annotations
 
 import argparse
+import asyncio
 import json
 import logging
 import time
-from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -53,6 +54,10 @@ INTENT_AGENTS = {
     "debt": "debt_goals",
     "goals": "debt_goals",
     "market_data": "research",
+    "portfolio": "portfolio",
+    "quote": "market",
+    "news": "news",
+    "tax": "tax",
 }
 SPECIALISTS = set(INTENT_AGENTS.values())
 TARGETS = {
@@ -144,7 +149,7 @@ def _retriever_for_recall(container: AppContainer) -> KnowledgeRetriever:
     )
 
 
-def evaluate(dataset: Path, settings: Settings) -> dict[str, Any]:
+async def evaluate(dataset: Path, settings: Settings) -> dict[str, Any]:
     container = build_container(settings)
     service = ChatService(container)
     summary = ingest_manifest(
@@ -156,19 +161,22 @@ def evaluate(dataset: Path, settings: Settings) -> dict[str, Any]:
     failures: list[dict[str, Any]] = []
     per_case: list[dict[str, Any]] = []
 
-    def ask(case: dict[str, Any]) -> tuple[dict[str, Any], str | None, float]:
-        started = time.perf_counter()
-        response, error = {}, None
-        try:
-            response = service.handle(ChatRequest(question=case["question"])).model_dump()
-        except Exception as exc:
-            error = f"{type(exc).__name__}: {exc}"
-        return response, error, (time.perf_counter() - started) * 1000
+    # Live answers mostly wait on the network, so several are asked at once.
+    slots = asyncio.Semaphore(LIVE_WORKERS if container.llm.name != "fixture" else 1)
+
+    async def ask(case: dict[str, Any]) -> tuple[dict[str, Any], str | None, float]:
+        async with slots:
+            started = time.perf_counter()
+            response, error = {}, None
+            try:
+                answer = await service.handle(ChatRequest(question=case["question"]))
+                response = answer.model_dump()
+            except Exception as exc:
+                error = f"{type(exc).__name__}: {exc}"
+            return response, error, (time.perf_counter() - started) * 1000
 
     cases = load_cases(dataset)
-    # Live answers mostly wait on the network, so several are asked at once.
-    with ThreadPoolExecutor(LIVE_WORKERS if container.llm.name != "fixture" else 1) as pool:
-        answers = list(pool.map(ask, cases))
+    answers = await asyncio.gather(*map(ask, cases))
 
     for case, (response, error, latency_ms) in zip(cases, answers, strict=True):
         status = response.get("status", "error")
@@ -241,7 +249,7 @@ def _percent(rate: float | None) -> str:
 
 
 def render_markdown(report: dict[str, Any]) -> str:
-    source = "fixture" if report["fixture_embeddings"] else "live"
+    source = "fixture" if report["fixture_embeddings"] else "real"
     lines = [
         f"# FinAssist AI evaluation: {report['dataset']}",
         "",
@@ -285,7 +293,9 @@ def render_markdown(report: dict[str, Any]) -> str:
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Score the assistant on labeled questions.")
     parser.add_argument("--dataset", type=Path, default=HERE / "dataset.jsonl")
-    parser.add_argument("--live", action="store_true", help="use .env providers (billed)")
+    choice = parser.add_mutually_exclusive_group()
+    choice.add_argument("--live", action="store_true", help="use .env providers (billed)")
+    choice.add_argument("--minilm", action="store_true", help="search with all-MiniLM-L6-v2")
     args = parser.parse_args(argv)
     if args.live:
         settings = get_settings()
@@ -296,15 +306,17 @@ def main(argv: list[str] | None = None) -> None:
             _env_file=None,
             app_mode="demo",
             llm_provider="fixture",
-            embedding_provider="fixture",
+            embedding_provider="sentence-transformers" if args.minilm else "fixture",
         )
 
     logging.disable(logging.CRITICAL)
-    report = evaluate(args.dataset, settings)
+    report = asyncio.run(evaluate(args.dataset, settings))
     RESULTS_DIR.mkdir(exist_ok=True)
     name = "report" if args.dataset.stem == "dataset" else f"report_{args.dataset.stem}"
     if args.live:
         name += "_live"
+    if args.minilm:
+        name += "_minilm"
     (RESULTS_DIR / f"{name}.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     (RESULTS_DIR / f"{name}.md").write_text(render_markdown(report), encoding="utf-8")
     print(f"Report written to {RESULTS_DIR / name}.md")

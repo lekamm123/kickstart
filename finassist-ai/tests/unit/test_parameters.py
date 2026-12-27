@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 from decimal import Decimal
 
@@ -116,7 +117,7 @@ def test_stated_rate_is_used_end_to_end():
     """The live model answered a 6% question with 4%, 7% and 10%."""
 
     class LooseLLM(FixtureLLM):
-        def complete(self, **_):
+        async def complete(self, **_):
             task = {
                 "task_id": "t1",
                 "agent_name": "retirement",
@@ -132,9 +133,13 @@ def test_stated_rate_is_used_end_to_end():
             return LLMResponse(text=text, provider="x", model="x", fixture=True)
 
     question = "What is $1,000 worth in 1 year at 12%?"
-    plan, _ = make_supervisor_plan(question=question, profile={}, history=[], llm=LooseLLM())
-    result = run_retirement(
-        question=question, parameters=plan.tasks[0].parameters, profile={}, llm=FixtureLLM()
+    plan, _ = asyncio.run(
+        make_supervisor_plan(question=question, profile={}, history=[], llm=LooseLLM())
+    )
+    result = asyncio.run(
+        run_retirement(
+            question=question, parameters=plan.tasks[0].parameters, profile={}, llm=FixtureLLM()
+        )
     )
     balances = [Decimal(c.outputs["projected_balance"]) for c in result.calculations]
     assert balances == [Decimal("1126.83")]  # 1000 * 1.01^12

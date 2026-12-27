@@ -13,6 +13,7 @@ uv run ruff check .
 uv run ruff format --check .
 uv run mypy app
 uv run python -m evaluation.run_evaluation
+uv run python -m evaluation.run_evaluation --dataset evaluation/agents.jsonl --minilm
 ```
 
 `tests/unit`, `tests/integration` and `tests/e2e` are independent and can run at
@@ -22,10 +23,13 @@ summary line.
 ## Rules
 
 - All arithmetic lives in `app/tools`, uses `Decimal`, and never involves an LLM.
+- Adapters, agents and routes are async. Run slow or blocking work in a thread.
+- Send a news service only a short topic, never the user's question.
 - Agents return typed results. Do not put clients or secrets in graph state.
 - A blocked request must never reach the supervisor.
 - Leave a figure out when its meaning is unclear. Never assume zero.
-- Label fixture data everywhere it appears. Live mode must not fall back to it.
+- Label fixture data everywhere it appears. In live mode only quotes and news may
+  fall back to it, always with a visible warning (`MOCK_DATA_FALLBACK`).
 - Tests run offline. Use synthetic data only. Never run `-m live` or `--live`
   without the owner's permission: they spend money.
 - Do not change a benchmark label to make a case pass.

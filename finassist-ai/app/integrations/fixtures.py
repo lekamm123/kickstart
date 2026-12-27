@@ -8,6 +8,7 @@ about what it serves.
 
 from __future__ import annotations
 
+import re
 from datetime import date
 from decimal import Decimal
 
@@ -16,6 +17,7 @@ from app.integrations.base import (
     ProviderUnavailableError,
     StockQuoteProvider,
 )
+from app.integrations.news import NewsArticle
 from app.models.evidence import MarketObservation
 
 # Fixture observation dates are pinned so tests are deterministic. The values
@@ -56,11 +58,23 @@ _FRED_FIXTURES: dict[str, dict[str, str]] = {
     },
 }
 
-_QUOTE_FIXTURES: dict[str, dict[str, str]] = {
-    "SPY": {"value": "590.10", "unit": "USD"},
-    "AAPL": {"value": "235.40", "unit": "USD"},
-    "MSFT": {"value": "428.90", "unit": "USD"},
-    "VTI": {"value": "289.70", "unit": "USD"},
+# symbol -> (price, previous close, volume). Invented, not market history.
+_QUOTE_FIXTURES: dict[str, tuple[str, str, int]] = {
+    "SPY": ("590.10", "586.40", 61_200_000),
+    "VTI": ("289.70", "288.10", 3_400_000),
+    "VOO": ("542.30", "539.00", 5_200_000),
+    "QQQ": ("498.60", "501.10", 38_900_000),
+    "BND": ("73.20", "73.35", 6_100_000),
+    "VXUS": ("62.10", "61.80", 3_900_000),
+    "AAPL": ("235.40", "232.60", 48_300_000),
+    "MSFT": ("428.90", "431.20", 21_700_000),
+    "GOOGL": ("172.50", "170.90", 24_500_000),
+    "AMZN": ("205.80", "203.10", 37_400_000),
+    "NVDA": ("138.20", "141.50", 210_500_000),
+    "TSLA": ("321.40", "314.60", 92_300_000),
+    "JNJ": ("154.30", "154.90", 7_100_000),
+    "KO": ("63.80", "63.50", 13_800_000),
+    "JPM": ("243.70", "241.20", 9_600_000),
 }
 
 
@@ -75,7 +89,7 @@ class FredFixtureAdapter(EconomicDataProvider):
     def is_fixture(self) -> bool:
         return True
 
-    def economic_series(self, series_id: str, *, limit: int = 1) -> list[MarketObservation]:
+    async def economic_series(self, series_id: str, *, limit: int = 1) -> list[MarketObservation]:
         series_id = series_id.upper()
         meta = _FRED_FIXTURES.get(series_id)
         if meta is None:
@@ -117,7 +131,7 @@ class AlphaVantageFixtureAdapter(StockQuoteProvider):
     def is_fixture(self) -> bool:
         return True
 
-    def stock_quote(self, symbol: str) -> MarketObservation:
+    async def stock_quote(self, symbol: str) -> MarketObservation:
         symbol = symbol.upper()
         meta = _QUOTE_FIXTURES.get(symbol)
         if meta is None:
@@ -125,8 +139,10 @@ class AlphaVantageFixtureAdapter(StockQuoteProvider):
         return MarketObservation(
             provider=self.name,
             series_or_symbol=symbol,
-            value=Decimal(meta["value"]),
-            unit=meta["unit"],
+            value=Decimal(meta[0]),
+            previous_close=Decimal(meta[1]),
+            volume=meta[2],
+            unit="USD",
             observed_at=FIXTURE_AS_OF,
             fetched_at=FIXTURE_FETCHED_AT,
             stale=False,
@@ -134,3 +150,78 @@ class AlphaVantageFixtureAdapter(StockQuoteProvider):
             fixture=True,
             notes=[f"Fixture quote for {symbol}; 15+ min delayed data typical of free tiers."],
         )
+
+
+# (title, text, topic words). Generic on purpose, so nobody takes them for real events.
+_NEWS_FIXTURES = [
+    (
+        "[Sample] Stock indexes end the week slightly higher",
+        "Sample article: broad stock indexes rose modestly while trading volume was light. "
+        "Analysts pointed to company earnings and interest-rate expectations.",
+        "stock stocks market markets index indexes shares earnings investing",
+    ),
+    (
+        "[Sample] Central bank leaves its policy rate unchanged",
+        "Sample article: policymakers kept the benchmark interest rate where it was and said "
+        "future decisions depend on inflation and employment data.",
+        "interest rate rates fed federal reserve central bank inflation economy",
+    ),
+    (
+        "[Sample] Inflation report shows slower price growth",
+        "Sample article: consumer prices grew more slowly than a month earlier, with energy "
+        "falling and housing costs still rising.",
+        "inflation prices cpi consumer cost economy housing",
+    ),
+    (
+        "[Sample] Bond yields drift lower as investors seek stability",
+        "Sample article: yields on government bonds slipped. Bond prices move in the opposite "
+        "direction to yields, so existing bonds gained value.",
+        "bond bonds yield yields treasury rates",
+    ),
+    (
+        "[Sample] Technology companies report mixed results",
+        "Sample article: some large technology companies beat revenue expectations and others "
+        "missed them, leaving the sector little changed.",
+        "technology tech apple microsoft nvidia amazon google earnings companies",
+    ),
+    (
+        "[Sample] Savers compare accounts as deposit rates change",
+        "Sample article: banks adjusted the rates paid on savings accounts, and consumer groups "
+        "suggested comparing fees as well as rates.",
+        "savings bank banks deposit saver consumer accounts",
+    ),
+]
+
+
+class NewsFixtureAdapter:
+    """Offline stand-in for the news services. Every article is labeled."""
+
+    @property
+    def name(self) -> str:
+        return "news-fixture"
+
+    @property
+    def is_fixture(self) -> bool:
+        return True
+
+    async def search_news(self, query: str, *, limit: int = 5) -> list[NewsArticle]:
+        asked = set(re.findall(r"[a-z]+", query.lower()))
+        scored = [
+            (len(asked & set(topics.split())), number, title, text)
+            for number, (title, text, topics) in enumerate(_NEWS_FIXTURES, start=1)
+        ]
+        # A general request ("today's news") matches nothing and gets the first few.
+        matching = [s for s in scored if s[0]] or scored
+        return [
+            NewsArticle(
+                title=title,
+                url=f"https://finassist-ai.example/sample-news/{number}",
+                source="FinAssist sample data",
+                published_at=FIXTURE_AS_OF,
+                snippet=text,
+                provider=self.name,
+                fetched_at=FIXTURE_FETCHED_AT,
+                fixture=True,
+            )
+            for _, number, title, text in sorted(matching, key=lambda s: -s[0])[:limit]
+        ]

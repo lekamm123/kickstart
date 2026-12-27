@@ -15,10 +15,26 @@ AgentName = Literal[
     "research",
     "investment",
     "debt_goals",
+    "portfolio",
+    "market",
+    "news",
+    "tax",
     "synthesis",
     "compliance",
 ]
-Intent = Literal["budget", "retirement", "research", "investment", "debt", "goals", "market_data"]
+Intent = Literal[
+    "budget",
+    "retirement",
+    "research",
+    "investment",
+    "debt",
+    "goals",
+    "market_data",
+    "portfolio",
+    "quote",
+    "news",
+    "tax",
+]
 ReasonCode = Literal[
     "routed",
     "clarification_needed",
@@ -85,6 +101,8 @@ class AgentResult(BaseModel):
     data_observations: list[MarketObservation] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)
     missing_inputs: list[str] = Field(default_factory=list)
+    # Dollar amounts in the cited passages, which are longer than the excerpts shown
+    source_figures: list[str] = Field(default_factory=list)
 
 
 class ComplianceResult(BaseModel):

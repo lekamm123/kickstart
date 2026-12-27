@@ -49,7 +49,7 @@ _ALIASES: dict[str, dict[str, tuple[str, ...]]] = {
     },
 }
 _RATE_FIELDS = {"annual_returns", "annual_return", "apr", "inflation_rate"}
-_TEXT_FIELDS = {"symbol"}
+_TEXT_FIELDS = {"symbol", "symbols", "topic"}
 
 _NUMBER = re.compile(r"^\$?\s*(-?[\d,]*\.?\d+)\s*(%|percent)?$", _I)
 _PERCENT = re.compile(r"(\d+(?:\.\d+)?)\s*(?:%|percent\b)", _I)

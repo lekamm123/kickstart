@@ -21,7 +21,7 @@ def missing_inputs_question(results: list[AgentResult]) -> str:
     return f"I need a little more information to calculate this: {listed}. Could you share that?"
 
 
-def build_draft(
+async def build_draft(
     *,
     results: list[AgentResult],
     clarification_question: str | None,
@@ -81,7 +81,7 @@ def build_draft(
     from app.prompts import load_prompt
 
     prompt = build_evidence_prompt(role="synthesis", question="", evidence=evidence)
-    response = llm.complete(role="synthesis", system=load_prompt("synthesis"), user=prompt)
+    response = await llm.complete(role="synthesis", system=load_prompt("synthesis"), user=prompt)
 
     log_event(
         "synthesis",

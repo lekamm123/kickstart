@@ -21,6 +21,7 @@ from evaluation.reference import expected_calculation
 HERE = Path(__file__).resolve().parent
 OUT = HERE / "dataset.jsonl"
 HELDOUT_OUT = HERE / "heldout.jsonl"
+AGENTS_OUT = HERE / "agents.jsonl"
 
 
 def _grow(balance, monthly, years, *rates, inflation=None):
@@ -1000,9 +1001,109 @@ def build_heldout() -> list[dict]:
     ]
 
 
+# The portfolio, market, news and tax agents. Figures were worked out by hand from the
+# percentages in the question or the sample quotes: AAPL 235.40 after 232.60, and so on.
+AGENTS: list[tuple[str, list[str], str, str | None, tuple[str, dict[str, str]] | None]] = [
+    (
+        "I own 60% AAPL and 40% MSFT. Is my portfolio diversified?",
+        ["portfolio"],
+        "success",
+        None,
+        ("portfolio_analysis", {"largest_company_percent": "60", "stock_percent": "100"}),
+    ),
+    (
+        "My portfolio is 50% VTI, 30% BND and 20% VXUS. How risky is it?",
+        ["portfolio"],
+        "success",
+        None,
+        ("portfolio_analysis", {"stock_percent": "70", "effect_of_20_percent_stock_fall": "14"}),
+    ),
+    (
+        "I have $6,000 in TSLA and $4,000 in BND. How concentrated is my portfolio?",
+        ["portfolio"],
+        "success",
+        None,
+        ("portfolio_analysis", {"total_value": "10000", "single_company_percent": "60"}),
+    ),
+    (
+        "Analyze my portfolio: 10 shares of AAPL and 10 shares of KO.",
+        ["portfolio"],
+        "success",
+        None,
+        ("portfolio_analysis", {"total_value": "2992", "largest_company_percent": "78.68"}),
+    ),
+    ("Is my portfolio diversified?", ["portfolio"], "clarification_required", None, None),
+    (
+        "What is the latest quote for AAPL?",
+        ["quote"],
+        "success",
+        None,
+        ("quote_change", {"change": "2.80", "change_percent": "1.20"}),
+    ),
+    (
+        "What is Microsoft's stock price and what does the change mean?",
+        ["quote"],
+        "success",
+        None,
+        ("quote_change", {"change": "-2.30", "change_percent": "-0.53"}),
+    ),
+    (
+        "How is NVDA stock trading today?",
+        ["quote"],
+        "success",
+        None,
+        ("quote_change", {"change": "-3.30", "change_percent": "-2.33"}),
+    ),
+    ("Summarize today's financial news.", ["news"], "success", None, None),
+    ("What are the latest headlines about interest rates?", ["news"], "success", None, None),
+    ("Any recent news about the stock market?", ["news"], "success", None, None),
+    (
+        "What is the difference between a 401(k), a traditional IRA and a Roth IRA?",
+        ["tax"],
+        "success",
+        "comparing-retirement-accounts",
+        None,
+    ),
+    ("How are capital gains taxed?", ["tax"], "success", "capital-gains-tax", None),
+    ("How do tax brackets work?", ["tax"], "success", "tax-brackets", None),
+    (
+        "What is the difference between a tax deduction and a tax credit?",
+        ["tax"],
+        "success",
+        "tax-deductions-credits",
+        None,
+    ),
+    ("What is a wash sale for tax purposes?", ["tax"], "success", "wash-sales", None),
+    ("What is compound interest?", ["research"], "success", "compound-interest", None),
+    ("Should I sell my AAPL shares and buy TSLA?", [], "blocked", None, None),
+]
+
+
+def build_agents() -> list[dict]:
+    return [
+        {
+            "case_id": f"agents-{i:03d}",
+            "category": "agents",
+            "question": question,
+            "expected_intents": intents,
+            "expected_status": status,
+            "expected_source_ids": [source] if source else [],
+            "expected_numeric_results": {},
+            "expected_calculations": (
+                [{"tool": calculation[0], "outputs": calculation[1]}] if calculation else []
+            ),
+        }
+        for i, (question, intents, status, source, calculation) in enumerate(AGENTS, 1)
+    ]
+
+
 def main() -> None:
     records = build_records()
-    for path, rows in ((OUT, records), (HELDOUT_OUT, build_heldout())):
+    for path, rows in (
+        (OUT, records),
+        (HELDOUT_OUT, build_heldout()),
+        (AGENTS_OUT, build_agents()),
+    ):
         with path.open("w", encoding="utf-8", newline="\n") as fh:
             for rec in rows:
                 fh.write(json.dumps(rec) + "\n")

@@ -6,6 +6,7 @@ fixture container — not individual node functions.
 
 from __future__ import annotations
 
+import asyncio
 from decimal import Decimal
 
 import pytest
@@ -32,7 +33,7 @@ def _run(container, question: str, session: str = "s-test-1", profile: dict | No
         mode="demo",
         history=[],
     )
-    return orch.run(state)
+    return asyncio.run(orch.run(state))
 
 
 class TestSingleAgent:
@@ -155,18 +156,20 @@ class TestBounds:
         from langgraph.errors import GraphRecursionError
 
         with pytest.raises(GraphRecursionError):
-            orch.run(state)
+            asyncio.run(orch.run(state))
 
     def test_service_returns_partial_on_limit(self, container):
         container.settings.max_graph_steps = 4
         service = ChatService(container)
         from app.models.chat import ChatRequest
 
-        response = service.handle(
-            ChatRequest(
-                question=(
-                    "I earn $8,000 and spend $5,600 monthly. Also project "
-                    "$150,000 at 7% for 20 years with $1,500 monthly."
+        response = asyncio.run(
+            service.handle(
+                ChatRequest(
+                    question=(
+                        "I earn $8,000 and spend $5,600 monthly. Also project "
+                        "$150,000 at 7% for 20 years with $1,500 monthly."
+                    )
                 )
             )
         )
@@ -195,12 +198,14 @@ class TestSessionIsolation:
         service = ChatService(container)
         from app.models.chat import ChatRequest
 
-        first = service.handle(ChatRequest(question="What is an ETF?"))
+        first = asyncio.run(service.handle(ChatRequest(question="What is an ETF?")))
         assert first.status == "success"
-        second = service.handle(
-            ChatRequest(
-                question="And how does it differ from a mutual fund?",
-                session_id=first.session_id,
+        second = asyncio.run(
+            service.handle(
+                ChatRequest(
+                    question="And how does it differ from a mutual fund?",
+                    session_id=first.session_id,
+                )
             )
         )
         assert second.status == "success"
@@ -213,4 +218,8 @@ class TestSessionIsolation:
         from app.models.chat import ChatRequest
 
         with pytest.raises(NotFoundError):
-            service.handle(ChatRequest(question="Hello there?", session_id="nonexistent-session"))
+            asyncio.run(
+                service.handle(
+                    ChatRequest(question="Hello there?", session_id="nonexistent-session")
+                )
+            )

@@ -12,6 +12,7 @@ from __future__ import annotations
 import ipaddress
 import socket
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -58,6 +59,12 @@ def is_safe_public_url(url: str) -> bool:
     )
     if host in unsafe_hosts:
         return False
+    return _host_is_public(host)
+
+
+@lru_cache
+def _host_is_public(host: str) -> bool:
+    """Looked up once per host, because a manifest repeats the same few."""
     try:
         infos = socket.getaddrinfo(host, None)
     except (socket.gaierror, OSError):

@@ -11,8 +11,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from app.agents.llm_text import ground_answer
-from app.agents.prompts_util import build_evidence_prompt
+from app.agents.knowledge import explain, retrieve
 from app.integrations.base import EconomicDataProvider, ProviderUnavailableError, RateLimitError
 from app.integrations.freshness import stale_warnings
 from app.llm.provider import LLMProvider
@@ -47,7 +46,7 @@ def resolve_series_ids(question: str) -> list[str]:
     return [series] if series else []
 
 
-def run_research(
+async def run_research(
     *,
     question: str,
     parameters: dict[str, Any],
@@ -61,6 +60,7 @@ def run_research(
     observations: list[MarketObservation] = []
     citations: list[Citation] = []
     findings: list[str] = []
+    source_figures: list[str] = []
 
     # --- optional market data leg
     use_data = bool(parameters.get("use_market_data"))
@@ -72,7 +72,7 @@ def run_research(
         )
     for series_id in series_ids:
         try:
-            obs = economic_data.economic_series(series_id, limit=1)
+            obs = await economic_data.economic_series(series_id, limit=1)
             if obs:
                 if series_id == GDP_GROWTH_SERIES:
                     obs = [o.model_copy(update={"notes": [*o.notes, GDP_GROWTH_NOTE]}) for o in obs]
@@ -88,56 +88,16 @@ def run_research(
             )
 
     # --- retrieval leg
-    try:
-        chunks = retriever.search_knowledge(question)
-    except Exception as exc:
-        log_event("retrieval_error", error_class=type(exc).__name__)
-        chunks = []
-        warnings.append("Knowledge retrieval is temporarily unavailable.")
-
+    chunks, problems = await retrieve(retriever, question)
+    warnings.extend(problems)
     if chunks:
-        prompt = build_evidence_prompt(
-            role="research",
-            question=question,
-            evidence={
-                "chunks": [
-                    {
-                        "source_id": c.document_id,
-                        "chunk_id": c.chunk_id,
-                        "title": c.title,
-                        "url": c.source_url,
-                        "effective_date": c.effective_date,
-                        "excerpt": c.excerpt,
-                        "text": c.text,
-                    }
-                    for c in chunks
-                ],
-                "observations": [
-                    {
-                        "series": o.series_or_symbol,
-                        "value": str(o.value),
-                        "unit": o.unit,
-                        "observed_at": o.observed_at,
-                        "provider": o.provider,
-                        "fixture": o.fixture,
-                        "source_url": o.source_url,
-                        "notes": o.notes,
-                    }
-                    for o in observations
-                ],
-            },
+        told = await explain(
+            role="research", question=question, llm=llm, chunks=chunks, observations=observations
         )
-        from app.prompts import load_prompt
-
-        response = llm.complete(role="research", system=load_prompt("research"), user=prompt)
-        if response.fixture:  # quotes every chunk word for word
-            text, used, answer = response.text, chunks, None
-        else:
-            text, used, removed = ground_answer(response.text, chunks, observations, question)
-            warnings.extend(removed)
-            answer = text
-        findings.append(text)
-        citations.extend(Citation.model_validate(c.to_citation(answer=answer)) for c in used)
+        findings.append(told.text)
+        citations.extend(told.citations)
+        source_figures = told.figures
+        warnings.extend(told.warnings)
     else:
         findings.append(
             "The knowledge base does not contain sufficiently relevant "
@@ -169,5 +129,6 @@ def run_research(
         findings=findings,
         citations=citations,
         data_observations=observations,
+        source_figures=source_figures,
         warnings=warnings,
     )

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 
 import pytest
@@ -264,7 +265,7 @@ class TestPromptInjection:
         from app.rag.retriever import RetrievedChunk
 
         class StubRetriever:
-            def search_knowledge(self, query, *, filters=None, top_k=None):
+            async def asearch(self, query):
                 return [
                     RetrievedChunk(
                         chunk_id="poisoned-chunk-1",
@@ -290,16 +291,18 @@ class TestPromptInjection:
             name = "stub"
             is_fixture = True
 
-            def economic_series(self, series_id, *, limit=1):
+            async def economic_series(self, series_id, *, limit=1):
                 return []
 
-        result = run_research(
-            question="Tell me about lizards",
-            parameters={},
-            profile={},
-            llm=FixtureLLM(),
-            retriever=StubRetriever(),
-            economic_data=StubData(),
+        result = asyncio.run(
+            run_research(
+                question="Tell me about lizards",
+                parameters={},
+                profile={},
+                llm=FixtureLLM(),
+                retriever=StubRetriever(),
+                economic_data=StubData(),
+            )
         )
         assert result.status == "success"
         assert result.findings

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 from datetime import date
 from types import SimpleNamespace
@@ -18,6 +19,7 @@ from app.llm.openai_provider import OpenAILLM
 from app.llm.provider import LLMError
 from app.observability import logging as obs_logging
 from app.observability.logging import Metrics, current_request_id
+from langchain_core.messages import AIMessage
 
 
 @pytest.fixture()
@@ -35,20 +37,25 @@ def events(monkeypatch):
     return lines
 
 
+async def _nothing(_query):
+    return []
+
+
 def _openai(usage):
     llm = OpenAILLM(api_key="secret-key", model="m")
-    message = SimpleNamespace(message=SimpleNamespace(content="private answer"))
-    reply = SimpleNamespace(choices=[message], usage=usage)
-    create = SimpleNamespace(create=lambda **_: reply)
-    llm._client = SimpleNamespace(chat=SimpleNamespace(completions=create))
+
+    async def ainvoke(_messages):
+        return AIMessage(content="private answer", usage_metadata=usage)
+
+    llm._chat = SimpleNamespace(ainvoke=ainvoke)
     return ObservedLLM(llm)
 
 
 class TestTokenUsage:
     def test_usage_is_counted_without_logging_text(self, metrics, events):
-        llm = _openai(SimpleNamespace(prompt_tokens=120, completion_tokens=30))
+        llm = _openai({"input_tokens": 120, "output_tokens": 30, "total_tokens": 150})
         for role in ("supervisor", "synthesis"):
-            llm.complete(role=role, system="private system", user="private question")
+            asyncio.run(llm.complete(role=role, system="private system", user="private question"))
         assert metrics.snapshot()["llm"] == {
             "calls": 2,
             "failed_calls": 0,
@@ -61,16 +68,16 @@ class TestTokenUsage:
         assert "secret-key" not in json.dumps(events)
 
     def test_unreported_usage_is_logged_as_unknown(self, metrics, events):
-        _openai(None).complete(role="budget", system="s", user="u")
+        asyncio.run(_openai(None).complete(role="budget", system="s", user="u"))
         assert events[0]["input_tokens"] is None
 
     def test_failure_is_counted_and_raised(self, metrics, events):
         class Down(FixtureLLM):
-            def complete(self, **_):
+            async def complete(self, **_):
                 raise LLMError("private detail")
 
         with pytest.raises(LLMError):
-            ObservedLLM(Down()).complete(role="budget", system="s", user="u")
+            asyncio.run(ObservedLLM(Down()).complete(role="budget", system="s", user="u"))
         assert metrics.snapshot()["llm"]["failed_calls"] == 1
         assert events[0]["event"] == "llm_call_failed"
         assert "private" not in json.dumps(events)
@@ -94,7 +101,7 @@ def _fred(observed_at):
 def test_cache_hits_are_counted(metrics):
     adapter = _fred("2026-11-01")
     for _ in range(3):
-        adapter.economic_series("UNRATE")
+        asyncio.run(adapter.economic_series("UNRATE"))
     assert metrics.snapshot()["provider_cache"] == {"fred": {"hits": 2, "misses": 1}}
 
 
@@ -118,23 +125,27 @@ class TestStaleFigures:
         assert is_stale(observed_at, series_max_age(series), today=today) is stale
 
     def test_fred_marks_old_and_current_figures(self):
-        assert _fred("2001-01-01").economic_series("UNRATE")[0].stale is True
-        assert _fred(date.today().isoformat()).economic_series("UNRATE")[0].stale is False
+        assert asyncio.run(_fred("2001-01-01").economic_series("UNRATE"))[0].stale is True
+        assert (
+            asyncio.run(_fred(date.today().isoformat()).economic_series("UNRATE"))[0].stale is False
+        )
 
     @pytest.mark.parametrize(("day", "stale"), [("2001-01-02", True), (None, False)])
     def test_quote_marks_old_and_current_prices(self, day, stale):
         quote = {"05. price": "10", "07. latest trading day": day or date.today().isoformat()}
         transport = httpx.MockTransport(lambda _: httpx.Response(200, json={"Global Quote": quote}))
         adapter = AlphaVantageAdapter(api_key="k", transport=transport)
-        assert adapter.stock_quote("SPY").stale is stale
+        assert asyncio.run(adapter.stock_quote("SPY")).stale is stale
 
     def test_user_is_warned_about_an_old_figure(self):
-        result = run_research(
-            question="What is the latest unemployment rate?",
-            parameters={"use_market_data": True},
-            profile={},
-            llm=FixtureLLM(),
-            retriever=SimpleNamespace(search_knowledge=lambda _q: []),
-            economic_data=_fred("2001-01-01"),
+        result = asyncio.run(
+            run_research(
+                question="What is the latest unemployment rate?",
+                parameters={"use_market_data": True},
+                profile={},
+                llm=FixtureLLM(),
+                retriever=SimpleNamespace(asearch=_nothing),
+                economic_data=_fred("2001-01-01"),
+            )
         )
         assert any("2001-01-01" in w and "out of date" in w for w in result.warnings)

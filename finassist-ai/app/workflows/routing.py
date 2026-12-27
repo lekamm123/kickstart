@@ -11,7 +11,17 @@ from typing import Any
 
 from app.workflows.state import FinanceState
 
-SPECIALIST_NODES = ("budget", "retirement", "research", "investment", "debt_goals")
+SPECIALIST_NODES = (
+    "budget",
+    "retirement",
+    "research",
+    "investment",
+    "debt_goals",
+    "portfolio",
+    "market",
+    "news",
+    "tax",
+)
 
 
 def after_validate(state: FinanceState) -> str:
@@ -53,6 +63,7 @@ def initial_state(
     scenario_overrides: dict[str, Any],
     mode: str,
     history: list[dict[str, Any]],
+    holdings: list[dict[str, Any]] | None = None,
 ) -> FinanceState:
     """Build the graph entry state from a chat request (JSON-compatible only)."""
     state: FinanceState = {
@@ -63,6 +74,7 @@ def initial_state(
         "user_profile": profile,
         "scenario_overrides": scenario_overrides,
         "history": history,
+        "holdings": holdings or [],
         "completed_tasks": [],
         "task_history": [],
         "agent_results": [],

@@ -134,20 +134,23 @@ def fill_from_profile(plan: RoutePlan, profile: dict[str, Any]) -> RoutePlan:
     return plan.model_copy(update={"tasks": new_tasks})
 
 
-def make_supervisor_plan(
+async def make_supervisor_plan(
     *,
     question: str,
     profile: dict[str, Any],
     history: list[dict[str, str]],
     llm: LLMProvider,
+    has_portfolio: bool = False,
 ) -> tuple[RoutePlan, dict[str, Any]]:
     """Produce the final validated plan + metadata for observability."""
     from app.prompts import load_prompt
 
     system = load_prompt("supervisor")
-    user_prompt = build_supervisor_user_prompt(question, profile, history)
+    user_prompt = build_supervisor_user_prompt(
+        question, profile, history, has_portfolio=has_portfolio
+    )
 
-    raw = llm.complete(role="supervisor", system=system, user=user_prompt)
+    raw = await llm.complete(role="supervisor", system=system, user=user_prompt)
     meta: dict[str, Any] = {"llm_provider": raw.provider, "fixture": raw.fixture}
 
     try:
@@ -158,7 +161,7 @@ def make_supervisor_plan(
             f"{user_prompt}\n\nYour previous output was invalid: {first_err}. "
             "Return ONLY a valid JSON object matching the schema, nothing else."
         )
-        raw2 = llm.complete(role="supervisor", system=system, user=retry_prompt)
+        raw2 = await llm.complete(role="supervisor", system=system, user=retry_prompt)
         try:
             plan = parse_plan(raw2.text)
             meta["retried"] = True

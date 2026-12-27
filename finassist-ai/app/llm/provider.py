@@ -39,14 +39,7 @@ class LLMResponse(BaseModel):
 class LLMProvider(Protocol):
     """Minimal chat-completion interface used by all agents."""
 
-    def complete(
-        self,
-        *,
-        role: Role,
-        system: str,
-        user: str,
-        temperature: float = 0.0,
-    ) -> LLMResponse:
+    async def complete(self, *, role: Role, system: str, user: str) -> LLMResponse:
         """Return the assistant text for the given role and prompt."""
         ...
 

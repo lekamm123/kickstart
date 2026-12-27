@@ -2,22 +2,38 @@
 
 A multi-agent personal finance **education** assistant built as a capstone project.
 It interprets user questions, retrieves financial education material (RAG),
-integrates external economic/market data, runs deterministic financial calculations,
-and produces personalized, source-grounded explanations.
+analyzes portfolios, looks up quotes, economic data and news, runs deterministic
+financial calculations, and produces personalized, source-grounded explanations.
 
 > **Disclaimer:** FinAssist AI is an educational demonstration, not a financial
 > advisor. It does not execute trades, recommend specific securities, or replace
 > a licensed financial professional. All demo profiles and data are synthetic.
 
+## The six agents
+
+One chat box serves all of them. A LangGraph supervisor picks the agents a question needs.
+
+| Agent | Handles | Code |
+|---|---|---|
+| Finance Q&A | Concepts such as compound interest, or ETFs versus mutual funds | `research.py`, `investment.py` |
+| Portfolio analysis | Diversification, concentration and risk of uploaded holdings | `portfolio.py` |
+| Market analysis | Stock and fund quotes, and what the numbers mean | `market.py` |
+| Goal planning | Monthly saving for a target, and debt payoff | `debt_goals.py` |
+| News synthesizer | Recent financial news with links | `news.py` |
+| Tax education | 401(k), IRA and Roth accounts, capital gains. Never tax advice. | `tax.py` |
+
+Budget and retirement projection agents are included too. The web page has five tabs:
+**Chat, Portfolio, Markets, Goals** and **Knowledge**. Every answer ends with a disclaimer.
+
 ## The three core capstone requirements
 
 | Requirement | Implementation |
 |---|---|
-| Multi-agent architecture (LangGraph) | `app/workflows/graph.py` — a real `StateGraph`: supervisor routes to budget / retirement / research / investment / debt-goals specialists, then synthesis and compliance nodes |
-| RAG with a vector database (Qdrant) | `app/rag/` — ingestion CLI, overlapping chunks, embedding adapters, Qdrant collection, citation-grounded retrieval |
-| External API integration | `app/integrations/` — FRED (P0) and Alpha Vantage (P1) adapters with typed errors, caching, rate-limit handling, and labeled offline fixtures |
+| Multi-agent architecture (LangGraph) | `app/workflows/graph.py` — a real `StateGraph`: supervisor routes to nine specialists, then synthesis and compliance nodes |
+| RAG with a vector database (FAISS) | `app/rag/` — 57 articles, overlapping chunks, `all-MiniLM-L6-v2` embeddings, FAISS index, citation-grounded retrieval. Qdrant is an option. |
+| External API integration | `app/integrations/` — FRED, Alpha Vantage, and Tavily or SerpApi adapters with typed errors, caching, rate-limit handling, and labeled offline fixtures |
 
-## Quick start (demo mode, fully offline, no credentials)
+## Quick start (demo mode, no credentials)
 
 Requires: Python 3.12 and [uv](https://docs.astral.sh/uv/). Docker is optional
 (see *Deployment* below).
@@ -35,7 +51,9 @@ separate ingestion step here.
 Then open http://127.0.0.1:8000/docs for the interactive API docs, or
 http://localhost:8501 for the Streamlit UI.
 
-Demo mode uses **deterministic fixtures** for the LLM, embeddings and external
+The first start downloads the search model (about 90 MB). Later starts work offline.
+
+Demo mode uses **deterministic fixtures** for the LLM and external
 data — clearly labeled as such everywhere in the UI and API responses.
 
 ### Example request
@@ -62,9 +80,9 @@ Expected: a `ChatResponse` with `status: "success"`, a
 | Format check | `uv run ruff format --check .` |
 | Type check | `uv run mypy app` |
 | Coverage | `uv run pytest --cov=app --cov-report=term-missing` |
-| Re-ingest the knowledge base (Compose) | `docker compose exec api python -m scripts.ingest_knowledge --manifest data/sources.yaml` |
 | Run evaluation benchmark | `uv run python -m evaluation.run_evaluation` |
 | Run held-out questions | `uv run python -m evaluation.run_evaluation --dataset evaluation/heldout.jsonl` |
+| Score the new agents | `uv run python -m evaluation.run_evaluation --dataset evaluation/agents.jsonl --minilm` |
 | Build & launch all services | `docker compose up --build -d --wait` |
 | Smoke test a running stack | `uv run python scripts/smoke_test.py` |
 
@@ -76,14 +94,13 @@ Expected: a `ChatResponse` with `status: "success"`, a
 - **API** (`app/api/`): FastAPI + Pydantic v2, `/api/v1` routes, OpenAPI docs.
 - **Orchestrator** (`app/workflows/`): LangGraph `StateGraph` with conditional
   edges, bounded steps, and per-session checkpoints.
-- **Agents** (`app/agents/`): supervisor, budget, retirement, research,
-  investment, debt & goals, synthesis, compliance — each with its own prompt,
+- **Agents** (`app/agents/`): supervisor, nine specialists, synthesis, compliance — each with its own prompt,
   tools and typed outputs.
 - **Tools** (`app/tools/`): pure Decimal financial calculators (no LLM math).
 - **RAG** (`app/rag/`): allowlisted source manifest, chunker, embeddings,
-  Qdrant vector store, retrieval with provenance.
-- **Integrations** (`app/integrations/`): FRED / Alpha Vantage adapters +
-  deterministic fixtures for offline demo.
+  FAISS index (or Qdrant), retrieval with provenance.
+- **Integrations** (`app/integrations/`): async FRED, Alpha Vantage, Tavily and
+  SerpApi adapters, plus labeled sample data.
 - **Persistence** (`app/repositories/`): in-memory repositories (P0);
   PostgreSQL backend is a documented deferred item.
 
@@ -98,24 +115,28 @@ Copy `.env.example` to `.env`. Key settings:
 |---|---|
 | `APP_MODE` | `demo` (offline fixtures, default) or `live` (real providers; requires keys) |
 | `LLM_PROVIDER` | `fixture` (deterministic) or `openai` |
-| `EMBEDDING_PROVIDER` | `fixture` (deterministic hash embeddings) or `openai` |
-| `QDRANT_URL` | empty = embedded in-process Qdrant; `http://localhost:6333` for the Compose service |
+| `EMBEDDING_PROVIDER` | `sentence-transformers` (free, local `all-MiniLM-L6-v2`), `fixture` (word matching, for tests) or `openai` |
+| `VECTOR_STORE` | `faiss` (default) or `qdrant`. Qdrant runs in-process unless `QDRANT_URL` is set. |
 | `FRED_API_KEY` / `ALPHA_VANTAGE_API_KEY` | only used in live mode; free to obtain |
+| `TAVILY_API_KEY` or `SERPAPI_API_KEY` | news search in live mode; Tavily is used when both are set |
+| `MOCK_DATA_FALLBACK` | `true` = show sample quotes and news, with a warning, when a service fails |
+| `EXTERNAL_CACHE_TTL_SECONDS` | how long quotes, news and indicators are kept, default 1800 (30 minutes) |
 | `RATE_LIMIT_PER_MINUTE` | requests per client address per minute, default 60; 0 = off |
 | `MAX_CONCURRENT_CHATS` | chats answered at once, default 4; 0 = off |
 | `REPOSITORY_BACKEND` | `memory` (P0; PostgreSQL deferred) |
 
 Demo/live mode is validated at startup: live mode never silently falls back to
-fixtures, and demo mode never calls a paid service. Provider status is exposed
+fixtures (sample quotes and news always carry a warning), and demo mode never calls a paid service. Provider status is exposed
 at `GET /api/v1/health/ready`.
 
 ## Live mode (optional, needs API keys)
 
 1. Get a free FRED key at <https://fred.stlouisfed.org/docs/api/api_key.html>
-   (and optionally Alpha Vantage at <https://www.alphavantage.co/support/#api-key>).
+   Also optional: Alpha Vantage at <https://www.alphavantage.co/support/#api-key>, and
+   Tavily at <https://tavily.com> or SerpApi at <https://serpapi.com> for news.
 2. Set `APP_MODE=live`, `FRED_API_KEY=...`, and optionally
-   `LLM_PROVIDER=openai` + `OPENAI_API_KEY` + `OPENAI_MODEL`, and
-   `EMBEDDING_PROVIDER=openai` + `EMBEDDING_MODEL`.
+   `LLM_PROVIDER=openai` + `OPENAI_API_KEY` + `OPENAI_MODEL`. Search can stay on the
+   free local model.
 3. Restart the API. Check `GET /api/v1/health/ready` to see which providers are
    live.
 
@@ -123,10 +144,12 @@ Live mode was tried with `gpt-4.1-mini` on 2026-12-23: five questions,
 then the 30 held-out questions four times: 70.0% task success, 83.3% after fixes,
 and 90.0% twice with OpenAI embeddings. The target is 90%, but these questions guided the
 fixes, so expect less on new ones. See `BUILD_STATUS.md` for the causes and known
-faults. FRED has passed its live test. Alpha Vantage has only been tested with
-simulated responses.
+faults. **Those scores predate the new agents, the larger knowledge base and
+MiniLM search, and have not been repeated.** FRED has passed its live test. Alpha Vantage,
+Tavily and SerpApi have only been tested with simulated responses.
 
-For search by meaning, use `EMBEDDING_MODEL=text-embedding-3-small`. A model needs
+The free Alpha Vantage plan allows 25 requests a day and 5 a minute. The app counts its
+own requests, keeps quotes for 30 minutes, and stops before the limit. A search model needs
 a measured cut-off in `MIN_SCORES` (`app/rag/retriever.py`) before it can be used.
 
 Each answered question makes about three billed model calls. Token counts are
@@ -135,7 +158,7 @@ logged per call and totalled at `GET /api/v1/health/ready`.
 ## Testing
 
 ```bash
-uv run pytest                    # everything, offline, with embedded Qdrant
+uv run pytest                    # everything, offline
 uv run pytest tests/unit         # or one group at a time
 ```
 
@@ -156,8 +179,12 @@ Results with the rule-based fixture LLM, except where noted:
 
 | Question set | Task success | Report |
 |---|---|---|
-| Main benchmark, 100 questions | 97.0% | `evaluation/results/report.md` |
-| New questions, 30, first run | 66.7% | `evaluation/results/heldout_first_run.md` |
+| Main benchmark, 100 questions, MiniLM search | 95.0% | `evaluation/results/report_minilm.md` |
+| Main benchmark, word-matching search | 95.0% | `evaluation/results/report.md` |
+| New agents, 18 questions, MiniLM search, first run | 94.4% | see `BUILD_STATUS.md` |
+| Same 18 after fixing the one miss | 100% | `evaluation/results/report_agents_minilm.md` |
+| 30 held-out questions, MiniLM search | 100% | `evaluation/results/report_heldout_minilm.md` |
+| 30 held-out questions, first run | 66.7% | `evaluation/results/heldout_first_run.md` |
 | Same 30 after fixing the misses and adding facts | 96.7% | `evaluation/results/report_heldout.md` |
 | Same 30 with `gpt-4.1-mini` and live FRED data, first run | 70.0% | `evaluation/results/heldout_live_first_run.md` |
 | The same live test after fixes | 83.3% | `evaluation/results/heldout_live_word_search.md` |
@@ -165,7 +192,7 @@ Results with the rule-based fixture LLM, except where noted:
 | The same live test after the answer repair fix | 90.0% | `evaluation/results/report_heldout_live.md` |
 
 The first run on new questions is the fairest estimate for unfamiliar phrasing.
-The first three rows describe the offline stand-in, not a real language model. The
+The rows without a model name describe the offline stand-in, not a real language model. The
 evaluator stays in demo mode unless given `--live`, which makes about three
 billed calls per question.
 
@@ -175,8 +202,8 @@ billed calls per question.
 app/            API, agents, workflows (LangGraph), tools, RAG, integrations
 frontend/       Streamlit UI
 scripts/        ingestion CLI, smoke tests
-data/           source manifest, synthetic corpus, fixtures, sample CSV
-evaluation/     benchmark, held-out set, reference calculator, runner
+data/           source manifest, synthetic corpus, fixtures, sample CSVs
+evaluation/     benchmarks, held-out set, reference calculator, runner
 tests/          unit / integration / e2e / live (opt-in)
 docs/           architecture, decisions, api, demo, security
 ```
@@ -184,8 +211,11 @@ docs/           architecture, decisions, api, demo, security
 ## Known limitations
 
 - Demo mode routes by rules, so unusual phrasing can be misread.
-- Demo retrieval matches words, not meaning: a question about a "scam" misses the
-  passage on "fraud".
+- The knowledge articles were written for this project. Key figures were checked against
+  official pages, but no finance professional has reviewed them.
+- Portfolio risk labels are simple teaching rules. Only about 30 common tickers are
+  recognized; others are reported as unclassified.
+- `docs/architecture.pdf` is current, but the demo video shows the earlier version.
 - Profiles and sessions are held in memory and lost on restart.
 - There is no authentication. Run it locally only.
 - Content covers the United States and US dollars only.

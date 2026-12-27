@@ -25,7 +25,7 @@ def _dec(value: Any) -> Decimal | None:
     return d if d.is_finite() and d >= 0 else None
 
 
-def run_budget(
+async def run_budget(
     *,
     question: str,
     parameters: dict[str, Any],
@@ -109,7 +109,7 @@ def run_budget(
     )
     from app.prompts import load_prompt
 
-    response = llm.complete(role="budget", system=load_prompt("budget"), user=prompt)
+    response = await llm.complete(role="budget", system=load_prompt("budget"), user=prompt)
 
     return AgentResult(
         agent_name="budget",

@@ -36,20 +36,15 @@ class FixtureLLM(BaseLLM):
     def __init__(self) -> None:
         super().__init__(name="fixture")
 
-    def complete(
-        self,
-        *,
-        role: str,
-        system: str,
-        user: str,
-        temperature: float = 0.0,
-    ) -> LLMResponse:
+    async def complete(self, *, role: str, system: str, user: str) -> LLMResponse:
         if role == "supervisor":
             text = self._supervisor(user)
         elif role in ("budget", "retirement", "investment", "debt_goals"):
             text = self._specialist_findings(role, user)
-        elif role == "research":
+        elif role in ("research", "tax"):
             text = self._research_answer(user)
+        elif role in ("portfolio", "market", "news"):
+            text = self._templated(role, user)
         elif role == "synthesis":
             text = self._synthesis(user)
         else:
@@ -117,6 +112,24 @@ class FixtureLLM(BaseLLM):
             "Based on the retrieved educational sources: "
             + " ".join(parts)
             + " This is general educational information, not personalized advice."
+        )
+
+    def _templated(self, role: str, user: str) -> str:
+        """Fixed wording around the evidence, with a marker for every source."""
+        data = _extract_json_block(user) or {}
+        chunks = data.get("chunks", [])
+        if role == "news":
+            items = " ".join(f"{c['title']}: {c['excerpt']} [{c['source_id']}]" for c in chunks)
+            return f"Recent news on this topic. {items}"
+        sources = " ".join(dict.fromkeys(f"[{c['source_id']}]" for c in chunks))
+        reading = f" Background reading: {sources}." if sources else ""
+        if role == "portfolio":
+            return f"{data.get('summary', '')}{reading}"
+        return (
+            "The previous close is the last price of the trading day before, and the change "
+            "compares today's price with it. Volume counts the shares traded, so it shows how "
+            "active trading was, not whether the price is fair. One day's move says little about "
+            f"a company's long-term value.{reading}"
         )
 
     def _synthesis(self, user: str) -> str:

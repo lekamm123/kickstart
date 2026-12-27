@@ -10,6 +10,9 @@ from collections.abc import Mapping
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
+from app.models.evidence import CalculationResult, MarketObservation
+from app.tools.portfolio import ASSET_CLASS_NAMES
+
 
 def money(value: Any) -> str:
     """Format a tool value as dollars: -400 becomes -$400.00."""
@@ -73,7 +76,71 @@ def describe_goal(outputs: Mapping[str, Any]) -> str:
     return f"Reaching the savings target requires about {money(required)} per month."
 
 
+def _share(value: Any) -> str:
+    try:
+        return f"{Decimal(str(value)).normalize():f}%"
+    except InvalidOperation:
+        return "an unknown share"
+
+
+def describe_portfolio(outputs: Mapping[str, Any]) -> str:
+    mix = sorted(outputs["asset_classes"].items(), key=lambda kv: -Decimal(str(kv[1])))
+    parts = ", ".join(f"{_share(v)} {ASSET_CLASS_NAMES.get(k, k)}" for k, v in mix)
+    total = outputs.get("total_value")
+    text = f"Your {outputs['holding_count']} holding(s) "
+    text += f"are worth {money(total)} in total. " if total is not None else "were analyzed. "
+    text += (
+        f"The mix is {parts}. The largest position is {outputs['largest_symbol']} at "
+        f"{_share(outputs['largest_weight_percent'])}. "
+    )
+    company = outputs.get("largest_company_symbol")
+    concentration = {
+        "high": f"Concentration is high: a large part depends on one company, {company}.",
+        "moderate": f"Concentration is moderate: {company} is the largest single company.",
+        "low": "Concentration in any single company is low.",
+        "unknown": "Concentration is unknown, because some holdings are not recognized.",
+    }[outputs["concentration"]]
+    fall = _share(outputs["effect_of_20_percent_stock_fall"])
+    risk = {
+        "higher": "The risk level is higher, because most of it is in stocks.",
+        "moderate": "The risk level is moderate, with a balance of stocks and other assets.",
+        "lower": "The risk level is lower, because less than 40% is in stocks.",
+        "unknown": "The risk level is unknown, because some holdings are not recognized.",
+    }[outputs["risk_level"]]
+    return (
+        f"{text}{concentration} {risk} As an illustration, if every stock fell 20% and nothing "
+        f"else changed, the whole portfolio would fall about {fall}."
+    )
+
+
+def describe_quote(quote: MarketObservation, change: CalculationResult | None) -> str:
+    kind = "SAMPLE quote, not real" if quote.fixture else "quote, may be delayed"
+    text = (
+        f"{quote.series_or_symbol} was at {money(quote.value)} per share as of "
+        f"{quote.observed_at or 'an unknown date'} ({quote.provider}, {kind})."
+    )
+    if change:
+        text += " " + describe_quote_change({**change.validated_inputs, **change.outputs})
+    if quote.volume is not None:
+        text += f" {quote.volume:,} shares were traded that day."
+    return text
+
+
+def describe_quote_change(figures: Mapping[str, Any]) -> str:
+    change = Decimal(str(figures["change"]))
+    if change == 0:
+        move = "unchanged from"
+    else:
+        size = f"{money(abs(change))} ({_share(abs(Decimal(str(figures['change_percent']))))})"
+        move = f"{'up' if change > 0 else 'down'} {size} from"
+    return (
+        f"{figures['symbol']} is {move} its previous close of {money(figures['previous_close'])}."
+    )
+
+
 _DESCRIBE = {
+    "portfolio_analysis": describe_portfolio,
+    "quote_change": describe_quote_change,
     "budget_summary": describe_budget,
     "retirement_projection": describe_projection,
     "debt_payoff": describe_debt_payoff,

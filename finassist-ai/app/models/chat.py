@@ -9,6 +9,12 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.models.agent import AgentName
 from app.models.evidence import CalculationResult, Citation, MarketObservation
+from app.tools.portfolio import MAX_HOLDINGS, Holding
+
+DISCLAIMER = (
+    "Education only, not financial, investment or tax advice. "
+    "Consider asking a licensed professional before you decide."
+)
 
 ChatStatus = Literal["success", "clarification_required", "partial", "blocked", "error"]
 
@@ -32,6 +38,8 @@ class ChatRequest(BaseModel):
     session_id: str | None = Field(default=None, min_length=8, max_length=64)
     profile_id: str | None = Field(default=None, min_length=8, max_length=64)
     scenario_overrides: ScenarioOverrides | None = None
+    # Holdings from the Portfolio tab. Used for this question only, and not stored.
+    holdings: list[Holding] = Field(default_factory=list, max_length=MAX_HOLDINGS)
 
     @field_validator("question")
     @classmethod
@@ -60,6 +68,7 @@ class ChatResponse(BaseModel):
     missing_inputs: list[str] = Field(default_factory=list)
     clarification_question: str | None = None
     mode: Literal["demo", "live"] = "demo"
+    disclaimer: str = DISCLAIMER
 
 
 class ApiError(BaseModel):

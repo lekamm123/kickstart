@@ -3,7 +3,8 @@
 All runtime settings come from environment variables (12-factor style).
 Provider combinations are validated at startup so that:
 - ``demo`` mode never silently calls a paid service, and
-- ``live`` mode never silently falls back to fixtures.
+- ``live`` mode never silently falls back to fixtures. Quotes and news may show
+  sample data when a service fails, always with a warning.
 """
 
 from __future__ import annotations
@@ -16,7 +17,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 Mode = Literal["demo", "live"]
 LlmProviderName = Literal["fixture", "openai"]
-EmbeddingProviderName = Literal["fixture", "openai"]
+EmbeddingProviderName = Literal["fixture", "sentence-transformers", "openai"]
+VectorStoreName = Literal["faiss", "qdrant"]
 RepositoryBackendName = Literal["memory"]
 
 
@@ -47,7 +49,8 @@ class Settings(BaseSettings):
     embedding_model: str = ""
     fixture_embedding_dim: int = Field(default=1024, ge=32, le=4096)
 
-    # Vector store (empty URL => embedded in-process Qdrant)
+    # Vector store (qdrant with an empty URL runs in-process)
+    vector_store: VectorStoreName = "faiss"
     qdrant_url: str = ""
     qdrant_api_key: str = ""
     qdrant_collection: str = "finance_knowledge_v1"
@@ -55,6 +58,10 @@ class Settings(BaseSettings):
     # External data providers
     fred_api_key: str = ""
     alpha_vantage_api_key: str = ""
+    tavily_api_key: str = ""
+    serpapi_api_key: str = ""
+    # Live quotes and news only: show labeled sample data when a service fails
+    mock_data_fallback: bool = True
 
     # Persistence
     database_url: str = ""
@@ -68,7 +75,7 @@ class Settings(BaseSettings):
     # Safety limits
     max_graph_steps: int = Field(default=16, ge=4, le=64)
     external_api_timeout_seconds: float = Field(default=10.0, gt=0, le=120)
-    external_cache_ttl_seconds: float = Field(default=300.0, ge=0, le=86_400)
+    external_cache_ttl_seconds: float = Field(default=1800.0, ge=0, le=86_400)
     max_csv_rows: int = Field(default=1000, ge=10)
     # 0 turns a limit off
     rate_limit_per_minute: int = Field(default=60, ge=0)

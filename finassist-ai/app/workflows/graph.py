@@ -2,8 +2,8 @@
 
 A real ``StateGraph`` with conditional edges:
 
-    START -> validate -> supervisor -> dispatch --(budget|retirement|research|
-    investment|debt_goals)* -> synthesis -> compliance -> finalize -> END
+    START -> validate -> supervisor -> dispatch --(one of nine
+    specialists)* -> synthesis -> compliance -> finalize -> END
 
 - a request blocked by validate skips the supervisor and every specialist, so
   no later node can turn it back into an answer
@@ -30,15 +30,19 @@ from app.agents.budget import run_budget
 from app.agents.compliance import compute_allowed_numbers, run_compliance
 from app.agents.debt_goals import run_debt_goals
 from app.agents.investment import run_investment
+from app.agents.market import run_market
+from app.agents.news import run_news
+from app.agents.portfolio import run_portfolio
 from app.agents.research import run_research
 from app.agents.retirement import run_retirement
 from app.agents.supervisor import make_supervisor_plan
 from app.agents.synthesis import build_draft, missing_inputs_question
+from app.agents.tax import run_tax
 from app.dependencies import AppContainer
 from app.guardrails.input import BLOCKED_EXPLANATION, screen_question
 from app.models.agent import AgentName, AgentResult, DraftResponse
 from app.observability.logging import log_event
-from app.workflows.routing import after_validate, next_node
+from app.workflows.routing import SPECIALIST_NODES, after_validate, next_node
 from app.workflows.state import FinanceState
 
 # Node names
@@ -48,8 +52,6 @@ DISPATCH = "dispatch"
 SYNTHESIS = "synthesis"
 COMPLIANCE = "compliance"
 FINALIZE = "finalize"
-
-SPECIALIST_NODES = ("budget", "retirement", "research", "investment", "debt_goals")
 
 # Module-level checkpointer: in-memory, per-process, thread-safe. Session ids
 # are server-generated UUIDs; the chat service checks ownership before any
@@ -64,10 +66,11 @@ def build_graph(container: AppContainer):
     retriever = container.retriever
     economic_data = container.economic_data
     stock_quotes = container.stock_quotes
+    news = container.news
 
     # ------------------------------------------------------------- nodes
 
-    def validate_node(state: FinanceState) -> dict[str, Any]:
+    async def validate_node(state: FinanceState) -> dict[str, Any]:
         """Deterministic input screen before anything else runs."""
         screen = screen_question(state["question"])
         if not screen.allowed:
@@ -79,13 +82,14 @@ def build_graph(container: AppContainer):
             }
         return {"question": screen.sanitized_question, "status": "success"}
 
-    def supervisor_node(state: FinanceState) -> dict[str, Any]:
+    async def supervisor_node(state: FinanceState) -> dict[str, Any]:
         """Classify intent and plan tasks; never invents numbers."""
-        plan, _meta = make_supervisor_plan(
+        plan, _meta = await make_supervisor_plan(
             question=state["question"],
             profile=state.get("user_profile", {}),
             history=state.get("history", []),
             llm=llm,
+            has_portfolio=bool(state.get("holdings")),
         )
         return {
             "plan": plan.model_dump(),
@@ -108,7 +112,7 @@ def build_graph(container: AppContainer):
                 return task
         return {}
 
-    def _run_specialist(state: FinanceState, agent_name: str) -> dict[str, Any]:
+    async def _run_specialist(state: FinanceState, agent_name: str) -> dict[str, Any]:
         """Execute one specialist; append its typed AgentResult; mark completed."""
         task = _pop_current_task(state)
         if not task:
@@ -117,12 +121,13 @@ def build_graph(container: AppContainer):
         profile = state.get("user_profile", {})
         question = state["question"]
 
+        result: AgentResult
         if agent_name == "budget":
-            result: AgentResult = run_budget(
+            result = await run_budget(
                 question=question, parameters=parameters, profile=profile, llm=llm
             )
         elif agent_name == "retirement":
-            result = run_retirement(
+            result = await run_retirement(
                 question=question,
                 parameters=parameters,
                 profile=profile,
@@ -130,7 +135,7 @@ def build_graph(container: AppContainer):
                 scenario_overrides=state.get("scenario_overrides"),
             )
         elif agent_name == "research":
-            result = run_research(
+            result = await run_research(
                 question=question,
                 parameters=parameters,
                 profile=profile,
@@ -139,18 +144,31 @@ def build_graph(container: AppContainer):
                 economic_data=economic_data,
             )
         elif agent_name == "investment":
-            result = run_investment(
+            result = await run_investment(question=question, llm=llm, retriever=retriever)
+        elif agent_name == "debt_goals":
+            result = await run_debt_goals(
+                question=question, parameters=parameters, profile=profile, llm=llm
+            )
+        elif agent_name == "portfolio":
+            result = await run_portfolio(
                 question=question,
-                parameters=parameters,
-                profile=profile,
+                holdings=state.get("holdings", []),
                 llm=llm,
                 retriever=retriever,
                 stock_quotes=stock_quotes,
             )
-        elif agent_name == "debt_goals":
-            result = run_debt_goals(
-                question=question, parameters=parameters, profile=profile, llm=llm
+        elif agent_name == "market":
+            result = await run_market(
+                question=question,
+                parameters=parameters,
+                llm=llm,
+                retriever=retriever,
+                stock_quotes=stock_quotes,
             )
+        elif agent_name == "news":
+            result = await run_news(question=question, parameters=parameters, llm=llm, news=news)
+        elif agent_name == "tax":
+            result = await run_tax(question=question, llm=llm, retriever=retriever)
         else:  # pragma: no cover — guarded by routing
             return {}
 
@@ -184,22 +202,13 @@ def build_graph(container: AppContainer):
             "retrieved_chunk_ids": chunk_ids,
         }
 
-    def budget_node(state: FinanceState) -> dict[str, Any]:
-        return _run_specialist(state, "budget")
+    def specialist_node(name: str) -> Any:
+        async def node(state: FinanceState) -> dict[str, Any]:
+            return await _run_specialist(state, name)
 
-    def retirement_node(state: FinanceState) -> dict[str, Any]:
-        return _run_specialist(state, "retirement")
+        return node
 
-    def research_node(state: FinanceState) -> dict[str, Any]:
-        return _run_specialist(state, "research")
-
-    def investment_node(state: FinanceState) -> dict[str, Any]:
-        return _run_specialist(state, "investment")
-
-    def debt_goals_node(state: FinanceState) -> dict[str, Any]:
-        return _run_specialist(state, "debt_goals")
-
-    def synthesis_node(state: FinanceState) -> dict[str, Any]:
+    async def synthesis_node(state: FinanceState) -> dict[str, Any]:
         """Assemble the draft answer from typed results (or clarification/blocked)."""
         plan = state.get("plan", {})
         status = state.get("status", "success")
@@ -223,7 +232,7 @@ def build_graph(container: AppContainer):
             status = "clarification_required"
             clarification = missing_inputs_question(results)
 
-        draft = build_draft(
+        draft = await build_draft(
             results=results,
             clarification_question=clarification if status == "clarification_required" else None,
             blocked_explanation=(state.get("blocked_reason") or BLOCKED_EXPLANATION)
@@ -234,7 +243,7 @@ def build_graph(container: AppContainer):
         )
         return {"draft_response": draft.model_dump(), "status": status}
 
-    def compliance_node(state: FinanceState) -> dict[str, Any]:
+    async def compliance_node(state: FinanceState) -> dict[str, Any]:
         """Deterministic validation; one repair; fail closed."""
         draft = DraftResponse.model_validate(state["draft_response"])
         results = [AgentResult.model_validate(r) for r in state.get("agent_results", [])]
@@ -275,7 +284,7 @@ def build_graph(container: AppContainer):
             "status": new_status,
         }
 
-    def finalize_node(state: FinanceState) -> dict[str, Any]:
+    async def finalize_node(state: FinanceState) -> dict[str, Any]:
         """Freeze the final ChatResponse payload (ids added by the service)."""
         draft = DraftResponse.model_validate(state["draft_response"])
         compliance = state.get("compliance_result", {})
@@ -321,11 +330,8 @@ def build_graph(container: AppContainer):
     graph.add_node(VALIDATE, validate_node)
     graph.add_node(SUPERVISOR, supervisor_node)
     graph.add_node(DISPATCH, lambda state: {})  # routing happens on edges
-    graph.add_node("budget", budget_node)
-    graph.add_node("retirement", retirement_node)
-    graph.add_node("research", research_node)
-    graph.add_node("investment", investment_node)
-    graph.add_node("debt_goals", debt_goals_node)
+    for specialist in SPECIALIST_NODES:
+        graph.add_node(specialist, specialist_node(specialist))
     graph.add_node(SYNTHESIS, synthesis_node)
     graph.add_node(COMPLIANCE, compliance_node)
     graph.add_node(FINALIZE, finalize_node)
@@ -338,14 +344,7 @@ def build_graph(container: AppContainer):
     graph.add_conditional_edges(
         DISPATCH,
         next_node,
-        {
-            "budget": "budget",
-            "retirement": "retirement",
-            "research": "research",
-            "investment": "investment",
-            "debt_goals": "debt_goals",
-            "synthesis": SYNTHESIS,
-        },
+        {**{name: name for name in SPECIALIST_NODES}, "synthesis": SYNTHESIS},
     )
     for specialist in SPECIALIST_NODES:
         graph.add_edge(specialist, DISPATCH)
@@ -368,7 +367,7 @@ class FinanceOrchestrator:
         self._container = container
         self._graph = build_graph(container)
 
-    def run(self, state: FinanceState) -> dict[str, Any]:
+    async def run(self, state: FinanceState) -> dict[str, Any]:
         """Execute the graph. State is JSON-compatible (services are bound
         via closures, not state). The recursion limit bounds total steps;
         GraphRecursionError is caught by the chat service and turned into a
@@ -377,7 +376,7 @@ class FinanceOrchestrator:
             "recursion_limit": self._container.settings.max_graph_steps,
             "configurable": {"thread_id": state.get("session_id", "anonymous")},
         }
-        result = self._graph.invoke(dict(state), config=config)
+        result = await self._graph.ainvoke(dict(state), config=config)
         final = dict(result.get("final_response") or {})
         final["status"] = final.get("status", "error")
         return final

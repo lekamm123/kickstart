@@ -21,14 +21,10 @@ class ObservedLLM:
     def name(self) -> str:
         return self._inner.name
 
-    def complete(
-        self, *, role: Role, system: str, user: str, temperature: float = 0.0
-    ) -> LLMResponse:
+    async def complete(self, *, role: Role, system: str, user: str) -> LLMResponse:
         started = time.monotonic()
         try:
-            response = self._inner.complete(
-                role=role, system=system, user=user, temperature=temperature
-            )
+            response = await self._inner.complete(role=role, system=system, user=user)
         except Exception as exc:
             metrics.observe_llm_call(failed=True)
             log_event(

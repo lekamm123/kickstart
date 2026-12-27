@@ -71,7 +71,7 @@ def _scenario_calc(
     )
 
 
-def run_retirement(
+async def run_retirement(
     *,
     question: str,
     parameters: dict[str, Any],
@@ -177,7 +177,7 @@ def run_retirement(
     )
     from app.prompts import load_prompt
 
-    response = llm.complete(role="retirement", system=load_prompt("retirement"), user=prompt)
+    response = await llm.complete(role="retirement", system=load_prompt("retirement"), user=prompt)
 
     return AgentResult(
         agent_name="retirement",

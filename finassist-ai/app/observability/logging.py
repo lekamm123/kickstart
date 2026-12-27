@@ -29,6 +29,9 @@ _REDACTED_KEYS = {
     "fred_api_key",
     "alpha_vantage_api_key",
     "qdrant_api_key",
+    "tavily_api_key",
+    "serpapi_api_key",
+    "holdings",
     "authorization",
     "text",
 }

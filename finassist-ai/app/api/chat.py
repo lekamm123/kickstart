@@ -27,12 +27,12 @@ def _container(request: Request) -> AppContainer:
         503: {"description": "Required provider unavailable"},
     },
 )
-def chat(
+async def chat(
     request: ChatRequest,
     container: AppContainer = Depends(_container),
 ) -> ChatResponse:
     """Run the finance graph for one question (spec Section 10)."""
-    return ChatService(container).handle(request)
+    return await ChatService(container).handle(request)
 
 
 @router.delete("/sessions/{session_id}", status_code=204)

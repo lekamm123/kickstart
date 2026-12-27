@@ -7,6 +7,7 @@ reports degraded states accurately rather than claiming full readiness.
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Callable
 
 from fastapi import APIRouter, Response, status
@@ -25,7 +26,8 @@ def build_health_router(get_container: Callable[[], AppContainer]) -> APIRouter:
     @router.get("/ready")
     async def ready(response: Response) -> dict[str, object]:
         c = get_container()
-        kb_count = c.vector_store.count(
+        kb_count = await asyncio.to_thread(
+            c.vector_store.count,
             embedding_model=c.embeddings.model_name,
             dim=c.embeddings.dimension,
         )

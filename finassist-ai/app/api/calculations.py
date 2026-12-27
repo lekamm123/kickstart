@@ -29,9 +29,6 @@ from app.tools.transactions import (
     parse_transactions_csv,
 )
 
-# Sync endpoints (plain def): FastAPI executes them in its worker threadpool,
-# keeping blocking tool work off the event loop (spec 10).
-
 router = APIRouter(prefix="/calculations", tags=["calculations"])
 
 
@@ -45,7 +42,7 @@ class BudgetRequest(BaseModel):
 
 
 @router.post("/budget", response_model=CalculationResult)
-def calculate_budget(req: BudgetRequest) -> CalculationResult:
+async def calculate_budget(req: BudgetRequest) -> CalculationResult:
     summary = budget_summary(
         BudgetInput(
             monthly_take_home_income=req.monthly_take_home_income,
@@ -79,7 +76,7 @@ class RetirementRequest(BaseModel):
 
 
 @router.post("/retirement", response_model=CalculationResult)
-def calculate_retirement(req: RetirementRequest) -> CalculationResult:
+async def calculate_retirement(req: RetirementRequest) -> CalculationResult:
     result = retirement_projection(
         RetirementProjectionInput(
             starting_balance=req.starting_balance,
@@ -122,7 +119,7 @@ class DebtPayoffRequest(BaseModel):
 
 
 @router.post("/debt-payoff", response_model=CalculationResult)
-def calculate_debt_payoff(req: DebtPayoffRequest) -> CalculationResult:
+async def calculate_debt_payoff(req: DebtPayoffRequest) -> CalculationResult:
     result = debt_payoff(
         DebtPayoffInput(balance=req.balance, apr=req.apr, monthly_payment=req.monthly_payment)
     )
@@ -153,7 +150,7 @@ class GoalRequest(BaseModel):
 
 
 @router.post("/goal-contribution", response_model=CalculationResult)
-def calculate_goal(req: GoalRequest) -> CalculationResult:
+async def calculate_goal(req: GoalRequest) -> CalculationResult:
     result = goal_contribution(
         GoalContributionInput(
             target_balance=req.target_balance,
@@ -181,7 +178,7 @@ _transactions_router = APIRouter(prefix="/transactions", tags=["transactions"])
 
 
 @_transactions_router.post("/analyze", response_model=TransactionAnalysis)
-def analyze_csv(upload: CsvUpload) -> TransactionAnalysis:
+async def analyze_csv(upload: CsvUpload) -> TransactionAnalysis:
     """Analyze a synthetic transaction CSV (FR-12)."""
     rows = parse_transactions_csv(upload.csv_text, max_rows=get_settings().max_csv_rows)
     return analyze_transactions(rows)

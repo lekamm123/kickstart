@@ -30,6 +30,7 @@ class FinanceState(TypedDict, total=False):
     user_profile: dict[str, Any]
     scenario_overrides: dict[str, Any]
     history: list[dict[str, Any]]  # redacted prior turns for follow-ups
+    holdings: list[dict[str, Any]]  # attached to this question only
     blocked_reason: str
 
     # Routing

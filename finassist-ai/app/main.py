@@ -8,6 +8,7 @@ Error contract:
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
 from typing import Any
 from uuid import uuid4
@@ -152,7 +153,8 @@ def create_app(
     async def lifespan(_: FastAPI):
         # Resolve or build the container
         if resolved["container"] is None:
-            resolved["container"] = build_container(s)
+            # Off the event loop: loading an embedding model takes seconds.
+            resolved["container"] = await asyncio.to_thread(build_container, s)
         c = resolved["container"]
         assert c is not None
         # Auto-ingest the demo corpus on startup when the collection is empty
@@ -174,8 +176,8 @@ def create_app(
                     dim=c.embeddings.dimension,
                 )
                 if docs and existing == 0:
-                    summary = ingest_manifest(
-                        manifest, store=c.vector_store, embeddings=c.embeddings
+                    summary = await asyncio.to_thread(
+                        ingest_manifest, manifest, store=c.vector_store, embeddings=c.embeddings
                     )
                     log_event(
                         "startup_ingestion",
@@ -228,6 +230,9 @@ def create_app(
     from app.api.calculations import transactions_router
     from app.api.chat import router as chat_router
     from app.api.health import build_health_router
+    from app.api.knowledge import router as knowledge_router
+    from app.api.market import router as market_router
+    from app.api.portfolio import router as portfolio_router
     from app.api.profiles import router as profiles_router
 
     app.include_router(build_health_router(get_container))
@@ -235,6 +240,9 @@ def create_app(
     app.include_router(profiles_router, prefix="/api/v1")
     app.include_router(calculations_router, prefix="/api/v1")
     app.include_router(transactions_router, prefix="/api/v1")
+    app.include_router(portfolio_router, prefix="/api/v1")
+    app.include_router(market_router, prefix="/api/v1")
+    app.include_router(knowledge_router, prefix="/api/v1")
 
     return app
 

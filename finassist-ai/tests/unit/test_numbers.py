@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from decimal import Decimal
 from pathlib import Path
 
@@ -149,21 +150,23 @@ def test_series_for_question(question, expected):
 
 def test_growth_question_reports_the_rate_then_the_level():
     class Retriever:
-        def search_knowledge(self, _question: str) -> list[RetrievedChunk]:
+        async def asearch(self, _question: str) -> list[RetrievedChunk]:
             return [_chunk("econ", "GDP measures output.")]
 
     class LLM:
-        def complete(self, **_: object) -> LLMResponse:
+        async def complete(self, **_: object) -> LLMResponse:
             text = "It grew at 2.8% [econ]. That is $23.4 trillion [econ]. Next year: 9% [econ]."
             return LLMResponse(text=text, provider="t", model="t", fixture=False)
 
-    result = run_research(
-        question="How fast is the economy growing?",
-        parameters={"use_market_data": True},
-        profile={},
-        llm=LLM(),
-        retriever=Retriever(),
-        economic_data=FredFixtureAdapter(),
+    result = asyncio.run(
+        run_research(
+            question="How fast is the economy growing?",
+            parameters={"use_market_data": True},
+            profile={},
+            llm=LLM(),
+            retriever=Retriever(),
+            economic_data=FredFixtureAdapter(),
+        )
     )
     assert [o.series_or_symbol for o in result.data_observations] == [GDP_GROWTH_SERIES, "GDPC1"]
     assert "annual rate" in " ".join(result.findings)
