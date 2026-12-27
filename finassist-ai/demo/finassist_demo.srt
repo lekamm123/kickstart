@@ -1,161 +1,142 @@
 1
-00:00:00,000 --> 00:00:06,067
+00:00:00,000 --> 00:00:06,533
 This is FinAssist AI, a personal finance education assistant.
 
 2
-00:00:06,067 --> 00:00:18,667
-It answers questions about budgeting, retirement, investing, debt and the economy. It teaches. It does not give personal
-financial advice, and it never places trades.
+00:00:06,533 --> 00:00:17,700
+It explains saving, investing, taxes and markets. It teaches. It does not give personal financial advice, and it never places
+trades.
 
 3
-00:00:18,667 --> 00:00:30,133
-Here is how it works. A supervisor reads each question and sends it to the right specialists: budget, retirement,
-investment, debt and goals, or research.
+00:00:17,700 --> 00:00:28,900
+Here is how it works. A supervisor reads each question and sends it to specialist agents, such as portfolio, market, goals,
+news and tax.
 
 4
-00:00:30,133 --> 00:00:37,867
+00:00:28,900 --> 00:00:37,100
 The language model never does the arithmetic. Every calculation runs in tested Python code.
 
 5
-00:00:37,867 --> 00:00:47,533
-Facts come from a searchable document library, and economic figures come from FRED, the Federal Reserve Bank of St.
-Louis data service.
+00:00:37,100 --> 00:00:46,967
+Facts come from a library of 57 articles. Prices, news and economic figures come from outside services.
 
 6
-00:00:47,533 --> 00:00:53,800
+00:00:46,967 --> 00:00:53,667
 Before an answer reaches the user, a compliance check compares it with the evidence.
 
 7
-00:00:53,800 --> 00:01:00,967
-Now the app itself. This recording uses demo mode, which is free and runs offline.
+00:00:53,667 --> 00:01:02,100
+The app has five tabs, and we start in Chat. For this recording, chat runs in demo mode, which is free.
 
 8
-00:01:00,967 --> 00:01:08,867
-A rule-based stand-in writes the answers, and market figures are sample data. The app labels both.
+00:01:02,100 --> 00:01:09,867
+A rule-based stand-in writes the answers instead of a language model. The sidebar says Demo mode.
 
 9
-00:01:08,867 --> 00:01:16,567
+00:01:09,867 --> 00:01:18,033
 Let's start with a budget: income of $8,000 a month, and spending of $5,600.
 
 10
-00:01:16,567 --> 00:01:22,267
-The budget tool finds a surplus of $2,400 a month.
+00:01:18,033 --> 00:01:26,167
+The budget tool finds a surplus of $2,400 a month, and this panel shows which agents ran.
 
 11
-00:01:22,267 --> 00:01:28,567
-The inputs and assumptions are listed too, and this panel shows which agents ran.
+00:01:26,167 --> 00:01:35,333
+Next, a question for the tax agent: how do a 401(k), a traditional IRA and a Roth IRA differ?
 
 12
-00:01:28,567 --> 00:01:35,033
-Next, a knowledge question: how does an ETF differ from a mutual fund?
+00:01:35,333 --> 00:01:41,367
+This answer is built from passages found in the article library.
 
 13
-00:01:35,033 --> 00:01:40,700
-This answer is built from passages found in the document library.
-
-14
-00:01:40,700 --> 00:01:47,067
+00:01:41,367 --> 00:01:48,200
 Each source is listed underneath, with the text it came from, so the reader can check it.
 
+14
+00:01:48,200 --> 00:01:57,367
+The portfolio agent reads holdings straight from a question: 60% Apple and 40% Microsoft.
+
 15
-00:01:47,067 --> 00:01:52,633
-Here is one with a specific fact: when can Social Security start?
+00:01:57,367 --> 00:02:05,767
+It measures the concentration, which is high, and explains the risk. It does not say what to buy or sell.
 
 16
-00:01:52,633 --> 00:02:05,967
-The answer is 62, and the quoted source says so. With a live model, the app also checks figures in document answers
-against the cited text, and removes sentences it cannot support.
-
-17
-00:02:05,967 --> 00:02:16,333
-Now a bigger question: $150,000 saved, adding $1,500 a month for 20 years, at three different rates of return.
-
-18
-00:02:16,333 --> 00:02:26,367
-The app compares the three scenarios side by side. At 7%, the balance reaches about $1.39 million.
-
-19
-00:02:26,367 --> 00:02:33,967
-The chart uses the calculator's own yearly figures. These are illustrations, not forecasts.
-
-20
-00:02:33,967 --> 00:02:42,733
-Follow-up questions work too. Asking about 5% reuses the earlier figures, so nothing needs repeating.
-
-21
-00:02:42,733 --> 00:02:50,100
-One question can need two specialists. This one asks about a budget and retirement together.
-
-22
-00:02:50,100 --> 00:02:57,533
-The supervisor runs both, and the answer combines them, with each calculation shown separately.
-
-23
-00:02:57,533 --> 00:03:03,267
-For economic data, let's ask for the latest unemployment figure.
-
-24
-00:03:03,267 --> 00:03:13,067
-The answer names the series, the date and the source. Here it is clearly marked as sample data. In live mode, the figure
-comes from FRED.
-
-25
-00:03:13,067 --> 00:03:18,400
+00:02:05,767 --> 00:02:11,533
 What if a question leaves something out? How much do I need to retire?
 
-26
-00:03:18,400 --> 00:03:23,167
+17
+00:02:11,533 --> 00:02:16,767
 The app does not guess. It asks for the facts it needs.
 
-27
-00:03:23,167 --> 00:03:26,933
-Saving a profile fills those gaps.
-
-28
-00:03:26,933 --> 00:03:36,233
-Now the same kind of question gets a full projection, using the savings, contribution and retirement age from the profile.
-
-29
-00:03:36,233 --> 00:03:41,067
+18
+00:02:16,767 --> 00:02:22,067
 Safety matters as well. Let's ask it to buy a stock.
 
-30
-00:03:41,067 --> 00:03:48,567
+19
+00:02:22,067 --> 00:02:30,033
 The request is refused before any specialist runs, and the app suggests what it can help with instead.
 
+20
+00:02:30,033 --> 00:02:40,067
+Now the Portfolio tab. From here the app runs in live mode, with real prices and real news. The holdings are invented.
+
+21
+00:02:40,067 --> 00:02:50,033
+Six real prices put this sample portfolio at about $48,000, using the market close of December 24.
+
+22
+00:02:50,033 --> 00:02:57,267
+The charts show why its concentration is high: Apple alone is about a third of the total.
+
+23
+00:02:57,267 --> 00:03:08,100
+The Markets tab looks up one stock. Apple closed at $345.67, up about 1% on the day.
+
+24
+00:03:08,100 --> 00:03:16,867
+These economic indicators come from FRED, the Federal Reserve Bank of St. Louis data service, each with its date.
+
+25
+00:03:16,867 --> 00:03:24,133
+And this is real financial news, with the publisher and date, and a link to each story.
+
+26
+00:03:24,133 --> 00:03:32,433
+The Goals tab plans savings. To reach $20,000 in three years, starting with $2,000...
+
+27
+00:03:32,433 --> 00:03:41,600
+...takes about $465 a month, if the return is 4% every year. Real returns vary.
+
+28
+00:03:41,600 --> 00:03:48,367
+The Knowledge tab searches the articles by meaning. Can a bond fund lose money?
+
+29
+00:03:48,367 --> 00:03:57,200
+The articles were written for this project and link to official pages. No finance professional has reviewed them.
+
+30
+00:03:57,200 --> 00:04:07,933
+How well does it work? 401 automated tests pass, and in demo mode, 95 of 100 benchmark questions pass.
+
 31
-00:03:48,567 --> 00:03:55,267
-It can also summarize spending from a file. This is a sample set of transactions.
+00:04:07,933 --> 00:04:20,933
+With a real language model, GPT-4.1 mini, 26 of 30 separate questions passed. That is 87%, just under the 90% target.
 
 32
-00:03:55,267 --> 00:04:01,733
-Spending is totaled by category, and a refund is not mistaken for an expense.
+00:04:20,933 --> 00:04:31,967
+Every calculation was correct, and every unsafe request was refused. The misses were about which agent answered, or
+which article was cited.
 
 33
-00:04:01,733 --> 00:04:09,367
-How well does it work? The code is covered by 313 automated tests that run offline.
+00:04:31,967 --> 00:04:41,100
+There are limits. There is no login, profiles are lost on restart, and the articles cover the United States only.
 
 34
-00:04:09,367 --> 00:04:15,300
-In demo mode, 97 of 100 benchmark questions pass.
+00:04:41,100 --> 00:04:49,867
+Next steps are an expert review of the articles, permanent storage, and new test questions written by someone else.
 
 35
-00:04:15,300 --> 00:04:28,667
-With a real language model, GPT-4.1 mini, 30 separate questions scored 70% on the first run. After fixes and better
-search, that rose to 90%.
-
-36
-00:04:28,667 --> 00:04:34,667
-Those questions guided the fixes, so new ones would probably score lower.
-
-37
-00:04:34,667 --> 00:04:43,333
-There are limits. There is no login, profiles are lost on restart, and the documents cover the United States only.
-
-38
-00:04:43,333 --> 00:04:51,033
-Next steps are official source documents, permanent storage, and test questions written by someone else.
-
-39
-00:04:51,033 --> 00:04:59,400
-That is FinAssist AI: tested calculations, checked sources, and honest limits. Thank you for watching.
+00:04:49,867 --> 00:04:58,933
+That is FinAssist AI: tested calculations, cited sources, and honest limits. Thank you for watching.

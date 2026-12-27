@@ -219,7 +219,8 @@ docs/           architecture, decisions, api, demo, security
   official pages, but no finance professional has reviewed them.
 - Portfolio risk labels are simple teaching rules. Only about 30 common tickers are
   recognized; others are reported as unclassified.
-- `docs/architecture.pdf` is current, but the demo video shows the earlier version.
+- `demo/finassist_demo.mp4` (5 minutes, with captions) was recorded on 2026-12-27. Chat uses the
+  rule-based stand-in for the language model; prices, news and economic figures are real.
 - Profiles and sessions are held in memory and lost on restart.
 - There is no authentication. Run it locally only.
 - Content covers the United States and US dollars only.
