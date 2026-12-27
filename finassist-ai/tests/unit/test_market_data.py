@@ -3,14 +3,16 @@
 from __future__ import annotations
 
 import asyncio
+import time
 from decimal import Decimal
+from itertools import pairwise
 
 import httpx
 import pytest
 from app.agents.news import news_topic
 from app.config import Settings
 from app.dependencies import create_news_provider, create_quote_provider
-from app.integrations.alpha_vantage import PER_MINUTE, AlphaVantageAdapter
+from app.integrations.alpha_vantage import SECONDS_BETWEEN, AlphaVantageAdapter
 from app.integrations.base import ProviderUnavailableError, RateLimitError
 from app.integrations.fallback import FallbackNews, FallbackQuotes
 from app.integrations.fixtures import AlphaVantageFixtureAdapter, NewsFixtureAdapter
@@ -32,9 +34,11 @@ def _quote_body(request):
     }
 
 
-def _alpha(handler, ttl=1800.0):
+def _alpha(handler, ttl=1800.0, gap=0.0):
     transport = httpx.MockTransport(handler)
-    return AlphaVantageAdapter(api_key=KEY, cache_ttl_seconds=ttl, transport=transport)
+    return AlphaVantageAdapter(
+        api_key=KEY, cache_ttl_seconds=ttl, seconds_between=gap, transport=transport
+    )
 
 
 class TestAlphaVantageAllowance:
@@ -54,22 +58,25 @@ class TestAlphaVantageAllowance:
         assert quotes[0].previous_close == Decimal("100.00")
         assert quotes[0].volume == 1234
 
-    def test_stops_before_the_minute_limit(self):
+    def test_requests_are_spaced_out(self):
+        """The free plan refuses a second request within one second."""
         sent = []
 
         def handler(request):
-            sent.append(request)
+            sent.append(time.perf_counter())
             return httpx.Response(200, json=_quote_body(request))
 
         async def ask():
-            adapter = _alpha(handler)
-            for symbol in ("AA", "BB", "CC", "DD", "EE"):
-                await adapter.stock_quote(symbol)
-            await adapter.stock_quote("FF")
+            adapter = _alpha(handler, gap=0.2)
+            symbols = ("AA", "BB", "CC", "DD", "EE", "FF")
+            return await asyncio.gather(*(adapter.stock_quote(s) for s in symbols))
 
-        with pytest.raises(RateLimitError, match="a minute"):
-            asyncio.run(ask())
-        assert len(sent) == PER_MINUTE
+        assert len(asyncio.run(ask())) == 6
+        gaps = [later - earlier for earlier, later in pairwise(sent)]
+        assert min(gaps) > 0.15  # the Windows timer is only accurate to about 0.016 s
+
+    def test_the_normal_gap_is_over_a_second(self):
+        assert SECONDS_BETWEEN > 1
 
     def test_stops_at_the_daily_limit(self, monkeypatch):
         clock = [0.0]

@@ -4,16 +4,16 @@ Last verified: 2026-12-27, on Windows 10 with Python 3.12 and Docker Desktop, in
 demo mode with no paid calls.
 
 **The project now covers the "Finnie" brief: six agents, 57 articles, FAISS, MiniLM search,
-LangChain, async code and five tabs. Demo mode has been verified. Real news
-searches work. The real model and Alpha Vantage have not been tried with this version.**
+LangChain, async code and five tabs. Demo mode has been verified. Real quotes
+and news searches work. The real model has not been tried with this version.**
 
-The container, smoke and browser checks below are from 2026-12-26, before the news change.
+The container, smoke and browser checks below are from 2026-12-26, before the news and quote changes.
 
 ## Verification
 
 | Check | Command | Result |
 |---|---|---|
-| Unit tests | `uv run pytest tests/unit` | 263 passed |
+| Unit tests | `uv run pytest tests/unit` | 264 passed |
 | Integration tests | `uv run pytest tests/integration` | 87 passed |
 | API and UI tests | `uv run pytest tests/e2e` | 50 passed |
 | Lint and format | `uv run ruff check .`, `uv run ruff format --check .` | Clean |
@@ -22,6 +22,7 @@ The container, smoke and browser checks below are from 2026-12-26, before the ne
 | Smoke test on containers | `uv run python scripts/smoke_test.py` | 10 of 10 passed |
 | All five tabs in a browser | Microsoft Edge, light and dark | No page errors; four display faults fixed |
 | Real news, 2026-12-27 | SerpApi and Tavily adapters | Both returned real articles. With SerpApi refusing its key, Tavily answered; "Apple stock" gave one article there once repeats were dropped |
+| Real quotes, 2026-12-27 | `POST /api/v1/portfolio/analyze` with `data/sample_portfolio.csv` | All 6 holdings priced in 6.0 s, and from the cache in 0.01 s; the total matched a separate sum |
 | Real FRED data in live mode | `GET /api/v1/market/indicators` | All five series returned |
 
 ## The "Finnie" brief
@@ -35,7 +36,7 @@ The container, smoke and browser checks below are from 2026-12-26, before the ne
 | Education, not advice, with disclaimers | Done |
 | LangChain, FAISS, `all-MiniLM-L6-v2`, OpenAI | Done |
 | Async Python throughout | Agents, model calls, adapters and routes. The Streamlit page itself uses ordinary calls. |
-| Alpha Vantage limits, 30-minute cache, sample fallback | Done; tested with simulated responses only |
+| Alpha Vantage limits, 30-minute cache, sample fallback | Done; tried with a real key. The free plan refused requests sent within one second of each other, so they are now spaced out |
 | Tavily or SerpApi news | Done; both tried with real keys. SerpApi is used first, Tavily is the backup, and repeated articles are dropped |
 
 ## Evaluation of this version
@@ -259,10 +260,9 @@ These all existed while the test suite was passing. Each now has a test.
 
 ## Next steps
 
-1. Get a free Alpha Vantage key and try real quotes.
-2. Run the evaluator with `--live` again to measure answers with the new search.
+1. Run the evaluator with `--live` again to measure answers with the new search.
    Then add official documents for the missing topics and use new questions that
    nobody has tuned against.
-3. Have someone else write and score a new held-out question set.
-4. Replace the synthetic corpus with reviewed official sources.
-5. Add PostgreSQL persistence if the project needs data to survive a restart.
+2. Have someone else write and score a new held-out question set.
+3. Replace the synthetic corpus with reviewed official sources.
+4. Add PostgreSQL persistence if the project needs data to survive a restart.

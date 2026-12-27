@@ -82,8 +82,8 @@ flowchart TD
 Agents, model calls, adapters and routes are async. Embedding a question runs in a worker
 thread, so a slow search does not hold up other requests.
 
-Quotes, news and indicators are cached for 30 minutes. The Alpha Vantage adapter stops at
-5 requests a minute and 25 a day. If a quote cannot be refreshed, the earlier one is shown and
+Quotes, news and indicators are cached for 30 minutes. The Alpha Vantage adapter waits
+just over a second between requests, as the free plan requires, and stops at 25 a day. If a quote cannot be refreshed, the earlier one is shown and
 marked. If there is none, sample data is shown with a warning. The daily count starts again
 when the API restarts.
 

@@ -146,11 +146,11 @@ and 90.0% twice with OpenAI embeddings. The target is 90%, but these questions g
 fixes, so expect less on new ones. See `BUILD_STATUS.md` for the causes and known
 faults. **Those scores predate the new agents, the larger knowledge base and
 MiniLM search, and have not been repeated.** FRED has passed its live
-test, and SerpApi and Tavily searches work with real keys. Alpha Vantage has only been
-tested with simulated responses.
+test, and Alpha Vantage quotes and SerpApi and Tavily searches work with real keys.
 
-The free Alpha Vantage plan allows 25 requests a day and 5 a minute. The app counts its
-own requests, keeps quotes for 30 minutes, and stops before the limit. A search model needs
+The free Alpha Vantage plan allows 25 requests a day and one a second. The app spaces
+its requests out, keeps quotes for 30 minutes, and stops at the daily limit, so a new
+portfolio takes about a second per holding. A search model needs
 a measured cut-off in `MIN_SCORES` (`app/rag/retriever.py`) before it can be used.
 
 Each answered question makes about three billed model calls. Token counts are

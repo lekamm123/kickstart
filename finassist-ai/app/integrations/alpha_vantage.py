@@ -1,8 +1,8 @@
 """Alpha Vantage quote adapter (P1, spec FR-13).
 
 Free key: https://www.alphavantage.co/support/#api-key
-Endpoint: GLOBAL_QUOTE. The free tier allows 25 requests a day and 5 a minute, so
-the adapter counts its own requests and stops before the limit. It keeps quotes
+Endpoint: GLOBAL_QUOTE. The free tier allows 25 requests a day and one a second,
+so the adapter spaces its requests out and stops at the daily limit. It keeps quotes
 for 30 minutes, and reuses an older one, marked stale, rather than fail.
 Quotes are labeled as potentially delayed; the observation carries its as-of
 date, and live data is never presented as real-time.
@@ -23,7 +23,7 @@ from app.integrations.freshness import QUOTE_MAX_AGE_DAYS, is_stale
 from app.models.evidence import MarketObservation
 
 AV_HOST = "https://www.alphavantage.co"
-PER_MINUTE = 5
+SECONDS_BETWEEN = 1.1  # the service refuses a second request within one second
 PER_DAY = 25
 
 
@@ -36,6 +36,7 @@ class AlphaVantageAdapter:
         api_key: str,
         timeout_seconds: float = 10.0,
         cache_ttl_seconds: float = 1800.0,
+        seconds_between: float = SECONDS_BETWEEN,
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         if not api_key:
@@ -46,6 +47,8 @@ class AlphaVantageAdapter:
         self._http = httpx.AsyncClient(timeout=timeout_seconds, transport=transport)
         self._cache = TTLCache(cache_ttl_seconds, name="alpha-vantage")
         self._sent: deque[float] = deque(maxlen=PER_DAY)
+        self._seconds_between = seconds_between
+        self._next_allowed = 0.0
         self._lock = asyncio.Lock()  # one fetch at a time, so a symbol is never paid for twice
 
     @property
@@ -78,21 +81,19 @@ class AlphaVantageAdapter:
             self._cache.set(symbol, observation)
             return observation.model_copy()
 
-    def _use_allowance(self) -> None:
-        """Refuse a request the free plan would reject, before sending it."""
+    async def _use_allowance(self) -> None:
+        """Refuse a request over the daily limit, or wait for this one's turn."""
         now = time.monotonic()
         if len(self._sent) == PER_DAY and now - self._sent[0] < 86_400:
             raise RateLimitError(
                 f"the free limit of {PER_DAY} Alpha Vantage requests a day is used"
             )
-        if sum(now - sent < 60 for sent in self._sent) >= PER_MINUTE:
-            raise RateLimitError(
-                f"Alpha Vantage allows {PER_MINUTE} requests a minute; try shortly"
-            )
-        self._sent.append(now)
+        if now < self._next_allowed:
+            await asyncio.sleep(self._next_allowed - now)
+        self._sent.append(time.monotonic())
 
     async def _fetch(self, symbol: str) -> MarketObservation:
-        self._use_allowance()
+        await self._use_allowance()
         try:
             resp = await self._http.get(
                 f"{AV_HOST}/query",
@@ -107,6 +108,9 @@ class AlphaVantageAdapter:
             raise ProviderUnavailableError(
                 f"Alpha Vantage request failed ({type(exc).__name__})"
             ) from None
+        finally:
+            # Counted from the reply, so a slow first connection cannot shorten the gap.
+            self._next_allowed = time.monotonic() + self._seconds_between
         if resp.status_code == 429:
             raise RateLimitError("Alpha Vantage rate limit exceeded")
         if resp.status_code >= 400:
