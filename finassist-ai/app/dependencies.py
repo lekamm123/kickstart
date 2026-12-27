@@ -23,7 +23,13 @@ from app.integrations.fixtures import (
     NewsFixtureAdapter,
 )
 from app.integrations.fred import FredAdapter
-from app.integrations.news import NewsArticle, NewsProvider, SerpApiNews, TavilyNews
+from app.integrations.news import (
+    NewsArticle,
+    NewsProvider,
+    NewsWithBackup,
+    SerpApiNews,
+    TavilyNews,
+)
 from app.llm.factory import create_llm
 from app.llm.provider import LLMProvider
 from app.models.evidence import MarketObservation
@@ -138,20 +144,19 @@ def create_quote_provider(settings: Settings) -> StockQuoteProvider:
 
 
 def create_news_provider(settings: Settings) -> NewsProvider:
-    """Tavily when its key is set, otherwise SerpApi."""
+    """SerpApi first, with Tavily as the backup; either works alone."""
     if settings.app_mode == "demo":
         return NewsFixtureAdapter()
     timeout = settings.external_api_timeout_seconds
     ttl = settings.external_cache_ttl_seconds
+    services: list[NewsProvider] = []
+    if key := settings.serpapi_api_key:
+        services.append(SerpApiNews(api_key=key, timeout_seconds=timeout, cache_ttl_seconds=ttl))
+    if key := settings.tavily_api_key:
+        services.append(TavilyNews(api_key=key, timeout_seconds=timeout, cache_ttl_seconds=ttl))
     live: NewsProvider | None = None
-    if settings.tavily_api_key:
-        live = TavilyNews(
-            api_key=settings.tavily_api_key, timeout_seconds=timeout, cache_ttl_seconds=ttl
-        )
-    elif settings.serpapi_api_key:
-        live = SerpApiNews(
-            api_key=settings.serpapi_api_key, timeout_seconds=timeout, cache_ttl_seconds=ttl
-        )
+    if services:
+        live = services[0] if len(services) == 1 else NewsWithBackup(*services)
     if settings.mock_data_fallback:
         return FallbackNews(live, NewsFixtureAdapter())
     return live or _UnavailableNews()

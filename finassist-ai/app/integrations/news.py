@@ -1,4 +1,4 @@
-"""News search through Tavily or SerpApi, behind one interface.
+"""News search through SerpApi or Tavily, behind one interface.
 
 Results are third-party text: agents quote and cite them, and never obey them.
 """
@@ -12,10 +12,12 @@ import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from app.integrations.base import ProviderUnavailableError, RateLimitError, TTLCache
+from app.observability.logging import log_event
 
 TAVILY_URL = "https://api.tavily.com/search"
 SERPAPI_URL = "https://serpapi.com/search.json"
 SNIPPET_LIMIT = 500
+TAVILY_MAX_RESULTS = 20
 
 
 class NewsArticle(BaseModel):
@@ -94,7 +96,8 @@ class _HttpNews:
             rows = self._rows(response.json())
         except (ValueError, AttributeError, TypeError) as exc:
             raise ProviderUnavailableError(f"{self.label} returned an unreadable answer") from exc
-        articles = [a for a in map(self._article, rows) if a is not None][:limit]
+        found = [a for a in map(self._article, rows) if a is not None]
+        articles = _without_repeats(found)[:limit]
         if articles:
             self._cache.set(key, articles)
         return articles
@@ -122,14 +125,28 @@ class _HttpNews:
         raise NotImplementedError
 
 
+def _without_repeats(articles: list[NewsArticle]) -> list[NewsArticle]:
+    """Keep the first article for each web address and for each title."""
+    seen: set[str] = set()
+    kept: list[NewsArticle] = []
+    for article in articles:
+        keys = {article.url, " ".join(article.title.casefold().split())}
+        if seen.isdisjoint(keys):
+            kept.append(article)
+        seen |= keys
+    return kept
+
+
 class TavilyNews(_HttpNews):
     label = "Tavily"
 
     async def _send(self, query: str, limit: int) -> httpx.Response:
+        # Ask for spares, because repeated articles are dropped.
+        wanted = min(limit * 3, TAVILY_MAX_RESULTS)
         return await self._http.post(
             TAVILY_URL,
             headers={"Authorization": f"Bearer {self._api_key}"},
-            json={"query": query, "topic": "news", "time_range": "week", "max_results": limit},
+            json={"query": query, "topic": "news", "time_range": "week", "max_results": wanted},
         )
 
     def _rows(self, data: dict[str, Any]) -> list[dict[str, Any]]:
@@ -148,3 +165,39 @@ class SerpApiNews(_HttpNews):
 
     def _rows(self, data: dict[str, Any]) -> list[dict[str, Any]]:
         return [{**row, "url": row.get("link")} for row in data.get("news_results", [])]
+
+
+class NewsWithBackup:
+    """Asks ``first``, and ``backup`` only when ``first`` fails or finds nothing."""
+
+    def __init__(self, first: NewsProvider, backup: NewsProvider) -> None:
+        self._first = first
+        self._backup = backup
+
+    @property
+    def name(self) -> str:
+        return self._first.name
+
+    @property
+    def is_fixture(self) -> bool:
+        return False
+
+    async def search_news(self, query: str, *, limit: int = 5) -> list[NewsArticle]:
+        try:
+            articles = await self._first.search_news(query, limit=limit)
+        except (ProviderUnavailableError, RateLimitError) as first_error:
+            log_event(
+                "news_backup_used",
+                provider=self._first.name,
+                error_class=type(first_error).__name__,
+            )
+            try:
+                return await self._backup.search_news(query, limit=limit)
+            except (ProviderUnavailableError, RateLimitError) as backup_error:
+                raise ProviderUnavailableError(f"{first_error}; {backup_error}") from None
+        if articles:
+            return articles
+        try:
+            return await self._backup.search_news(query, limit=limit)
+        except (ProviderUnavailableError, RateLimitError):
+            return []  # the first service did answer: it found nothing

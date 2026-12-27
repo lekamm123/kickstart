@@ -19,7 +19,7 @@ flowchart LR
     R --> Q[(FAISS)]
     D --> F[FRED]
     D --> A[Alpha Vantage]
-    D --> N[Tavily or SerpApi]
+    D --> N[SerpApi, Tavily as backup]
     I[Ingestion] --> Q
 ```
 

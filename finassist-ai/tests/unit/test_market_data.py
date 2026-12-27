@@ -14,7 +14,7 @@ from app.integrations.alpha_vantage import PER_MINUTE, AlphaVantageAdapter
 from app.integrations.base import ProviderUnavailableError, RateLimitError
 from app.integrations.fallback import FallbackNews, FallbackQuotes
 from app.integrations.fixtures import AlphaVantageFixtureAdapter, NewsFixtureAdapter
-from app.integrations.news import SerpApiNews, TavilyNews
+from app.integrations.news import NewsWithBackup, SerpApiNews, TavilyNews
 from app.tools.market import quote_change
 
 KEY = "secret-test-key"
@@ -217,6 +217,81 @@ class TestNewsAdapters:
         with pytest.raises(ProviderUnavailableError) as error:
             asyncio.run(news.search_news("stocks"))
         assert KEY not in str(error.value)
+
+    @pytest.mark.parametrize("adapter", [TavilyNews, SerpApiNews])
+    def test_repeated_articles_are_dropped(self, adapter):
+        found = [
+            ("Apple (AAPL) Stock Price", "https://news.example/1"),
+            ("Apple (AAPL)  stock price", "https://news.example/2"),
+            ("Another title", "https://news.example/1"),
+            ("Apple opens a store", "https://news.example/3"),
+        ]
+        rows = [{"title": t, "url": u, "link": u} for t, u in found]
+        body = {"results": rows, "news_results": rows}
+        transport = httpx.MockTransport(lambda _r: httpx.Response(200, json=body))
+        news = adapter(api_key=KEY, transport=transport)
+        articles = asyncio.run(news.search_news("apple", limit=2))
+        assert [a.url[-1] for a in articles] == ["1", "3"]
+
+
+class TestNewsBackup:
+    @staticmethod
+    def _search(serpapi, tavily):
+        """Each argument is a status and article titles. Returns articles and services asked."""
+        asked = []
+
+        def service(adapter, answer):
+            status, titles = answer
+
+            def handler(_request):
+                asked.append(adapter.label)
+                urls = [f"https://news.example/{t}" for t in titles]
+                rows = [
+                    {"title": t, "url": u, "link": u} for t, u in zip(titles, urls, strict=True)
+                ]
+                return httpx.Response(status, json={"results": rows, "news_results": rows})
+
+            return adapter(api_key=KEY, transport=httpx.MockTransport(handler))
+
+        news = NewsWithBackup(service(SerpApiNews, serpapi), service(TavilyNews, tavily))
+        articles = asyncio.run(news.search_news("stocks"))
+        return [(a.title, a.provider) for a in articles], asked
+
+    def test_backup_is_not_asked_when_the_first_answers(self):
+        assert self._search((200, ["A"]), (200, ["B"])) == ([("A", "serpapi")], ["SerpApi"])
+
+    @pytest.mark.parametrize("first", [(429, []), (401, []), (500, []), (200, [])])
+    def test_backup_answers_when_the_first_cannot(self, first):
+        articles, asked = self._search(first, (200, ["B"]))
+        assert articles == [("B", "tavily")]
+        assert asked == ["SerpApi", "Tavily"]
+
+    def test_both_failing_gives_both_reasons(self):
+        with pytest.raises(ProviderUnavailableError, match=r"SerpApi request limit.*Tavily"):
+            self._search((429, []), (500, []))
+
+    def test_nothing_found_is_not_a_failure(self):
+        assert self._search((200, []), (500, []))[0] == []
+
+    @pytest.mark.parametrize(
+        ("keys", "expected"),
+        [
+            ({"tavily_api_key": KEY, "serpapi_api_key": KEY}, NewsWithBackup),
+            ({"serpapi_api_key": KEY}, SerpApiNews),
+            ({"tavily_api_key": KEY}, TavilyNews),
+        ],
+    )
+    def test_keys_choose_the_service(self, keys, expected):
+        settings = Settings(
+            _env_file=None,
+            app_mode="live",
+            llm_provider="openai",
+            openai_api_key=KEY,
+            openai_model="test-model",
+            mock_data_fallback=False,
+            **keys,
+        )
+        assert isinstance(create_news_provider(settings), expected)
 
 
 def test_only_a_short_topic_goes_to_the_news_service():

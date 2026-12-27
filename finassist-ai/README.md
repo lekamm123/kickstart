@@ -118,7 +118,7 @@ Copy `.env.example` to `.env`. Key settings:
 | `EMBEDDING_PROVIDER` | `sentence-transformers` (free, local `all-MiniLM-L6-v2`), `fixture` (word matching, for tests) or `openai` |
 | `VECTOR_STORE` | `faiss` (default) or `qdrant`. Qdrant runs in-process unless `QDRANT_URL` is set. |
 | `FRED_API_KEY` / `ALPHA_VANTAGE_API_KEY` | only used in live mode; free to obtain |
-| `TAVILY_API_KEY` or `SERPAPI_API_KEY` | news search in live mode; Tavily is used when both are set |
+| `TAVILY_API_KEY` or `SERPAPI_API_KEY` | news search in live mode; with both, SerpApi is used first and Tavily is the backup |
 | `MOCK_DATA_FALLBACK` | `true` = show sample quotes and news, with a warning, when a service fails |
 | `EXTERNAL_CACHE_TTL_SECONDS` | how long quotes, news and indicators are kept, default 1800 (30 minutes) |
 | `RATE_LIMIT_PER_MINUTE` | requests per client address per minute, default 60; 0 = off |
@@ -145,8 +145,9 @@ then the 30 held-out questions four times: 70.0% task success, 83.3% after fixes
 and 90.0% twice with OpenAI embeddings. The target is 90%, but these questions guided the
 fixes, so expect less on new ones. See `BUILD_STATUS.md` for the causes and known
 faults. **Those scores predate the new agents, the larger knowledge base and
-MiniLM search, and have not been repeated.** FRED has passed its live test. Alpha Vantage,
-Tavily and SerpApi have only been tested with simulated responses.
+MiniLM search, and have not been repeated.** FRED has passed its live
+test, and SerpApi and Tavily searches work with real keys. Alpha Vantage has only been
+tested with simulated responses.
 
 The free Alpha Vantage plan allows 25 requests a day and 5 a minute. The app counts its
 own requests, keeps quotes for 30 minutes, and stops before the limit. A search model needs
