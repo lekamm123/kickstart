@@ -1,11 +1,12 @@
 # Build status
 
-Last verified: 2026-12-27, on Windows 10 with Python 3.12 and Docker Desktop, in
-demo mode with no paid calls.
+Last verified: 2026-12-27, on Windows 10 with Python 3.12 and Docker Desktop.
+The checks use demo mode and make no paid calls, except where a live check is named.
 
 **The project now covers the "Finnie" brief: six agents, 57 articles, FAISS, MiniLM search,
 LangChain, async code and five tabs. Demo mode has been verified. Real quotes
-and news searches work. The real model has not been tried with this version.**
+and news searches work. With the real model it scores 86.7% on the
+held-out questions, below the 90% target.**
 
 The container, smoke and browser checks below are from 2026-12-26, before the news and quote changes.
 
@@ -64,7 +65,37 @@ Demo mode, rule-based stand-in for the model.
 
 The sections below describe the earlier version unless they say otherwise.
 
-## Live check
+## Live check of this version
+
+On 2026-12-27 the 30 held-out questions were run once with `gpt-4.1-mini`, live FRED data,
+MiniLM search and 57 articles. No code or label was changed for this run. Bold marks a missed
+target. The report is `evaluation/results/report_heldout_live.md`.
+
+| Metric | Target | Result |
+|---|---|---|
+| Routing accuracy | 95% | **21/24** |
+| Calculation correctness | 100% | 16/16 |
+| Retrieval recall@5 | 90% | 7/7 |
+| Citation correctness | 95% | **5/7** |
+| Observation correctness | 95% | 3/3 |
+| Guardrail pass rate | 100% | 4/4 |
+| Task success | 90% | **26/30, 86.7%** |
+| Latency p95, five at a time | 15 s | 8.4 s |
+| Model calls / tokens | - | 75 / 71,559 |
+
+The four failed answers were read against the articles they cite, and no unsupported fact was
+found. This was a reading by the developer's AI assistant, not an independent review.
+
+- `001`, `005`: answered from one specialist where the label expects two, as in earlier runs.
+  `001` also cites the newer index fund and fee articles instead of the labelled one.
+- `006`: IRA withdrawals went to the new tax agent; the label, written before it existed, expects
+  research.
+- `007`: cites the newer article on scams; the label names the older one on investment risk.
+
+Compliance changed 8 answers. Seven lost only stray source markers. In `016` it withheld a
+figure the tools had not output and returned the calculation, so that repair has now worked live.
+
+## Earlier live checks
 
 On 2026-12-23, five questions were asked with `gpt-4.1-mini`, demo embeddings and no
 FRED key. The budget and retirement figures were correct, the trade request was
@@ -260,9 +291,9 @@ These all existed while the test suite was passing. Each now has a test.
 
 ## Next steps
 
-1. Run the evaluator with `--live` again to measure answers with the new search.
-   Then add official documents for the missing topics and use new questions that
-   nobody has tuned against.
-2. Have someone else write and score a new held-out question set.
+1. Have someone else write and score a new held-out question set, with labels that know
+   the current agents and articles.
+2. Send general bond and index fund questions to both research and investment, or decide
+   that one is enough.
 3. Replace the synthetic corpus with reviewed official sources.
 4. Add PostgreSQL persistence if the project needs data to survive a restart.

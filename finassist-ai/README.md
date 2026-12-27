@@ -143,9 +143,11 @@ at `GET /api/v1/health/ready`.
 Live mode was tried with `gpt-4.1-mini` on 2026-12-23: five questions,
 then the 30 held-out questions four times: 70.0% task success, 83.3% after fixes,
 and 90.0% twice with OpenAI embeddings. The target is 90%, but these questions guided the
-fixes, so expect less on new ones. See `BUILD_STATUS.md` for the causes and known
-faults. **Those scores predate the new agents, the larger knowledge base and
-MiniLM search, and have not been repeated.** FRED has passed its live
+fixes, so expect less on new ones. **The current version, with the new agents, 57 articles and
+MiniLM search, scored 86.7% (26 of 30) on 2026-12-27, below the target.** Every calculation was
+correct and every unsafe request was refused. Two misses are
+questions answered by one specialist where the label expects two; the other two come from labels
+written before the new agents and articles. See `BUILD_STATUS.md`. FRED has passed its live
 test, and Alpha Vantage quotes and SerpApi and Tavily searches work with real keys.
 
 The free Alpha Vantage plan allows 25 requests a day and one a second. The app spaces
