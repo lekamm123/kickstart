@@ -172,9 +172,9 @@ thead{display:none}tr{display:block;padding:14px;border-bottom:1px solid var(--l
 
 <section id="architecture"><div class="wrap">
 <h2>Architecture</h2>
-<p class="lead">The web page talks only to the API, and the API runs the workflow. Select a diagram to open it full size. The MCP server came later and is not drawn: like the web page, it only calls the API.</p>
+<p class="lead">The web page and the MCP server talk only to the API, and the API runs the workflow. Select a diagram to open it full size.</p>
 <h3>The whole system</h3>
-<div class="diagram scroll" tabindex="0" role="region" aria-label="System diagram"><a href="images/architecture-system.png"><img src="images/architecture-system.png" loading="lazy" alt="System diagram: Streamlit calls FastAPI, which runs the LangGraph workflow. The workflow uses calculators, a FAISS retriever, a language model and data adapters."></a></div>
+<div class="diagram scroll" tabindex="0" role="region" aria-label="System diagram"><a href="images/architecture-system.png"><img src="images/architecture-system.png" loading="lazy" alt="System diagram: Streamlit and the MCP server call FastAPI, which runs the LangGraph workflow. The workflow uses calculators, a FAISS retriever, a language model and data adapters."></a></div>
 <h3>The agent workflow</h3>
 <div class="diagram scroll" tabindex="0" role="region" aria-label="Workflow diagram"><a href="images/architecture-workflow.png"><img src="images/architecture-workflow.png" loading="lazy" alt="Workflow diagram: input guardrail, supervisor, dispatch to specialists, synthesis, compliance check, then the answer. Unsafe questions skip the supervisor and specialists."></a></div>
 <h3>Deployment with Docker</h3>
