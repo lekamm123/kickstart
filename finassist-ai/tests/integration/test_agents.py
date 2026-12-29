@@ -119,3 +119,15 @@ def test_a_partly_answered_question_says_what_was_left_out(container):
 def test_a_fully_answered_question_has_no_such_note(container):
     response = _ask(container, "What is the latest news about Apple stock?")
     assert not any("may be unanswered" in w for w in response.warnings)
+
+
+def test_a_typed_ssn_is_masked_in_the_response_history_and_graph_state(container):
+    service = ChatService(container)
+    request = ChatRequest(question="My SSN is 123-45-6789. What is a Roth IRA?")
+    response = asyncio.run(service.handle(request))
+    assert response.question == "My SSN is [REDACTED-SSN]. What is a Roth IRA?"
+    assert "6789" not in response.model_dump_json()
+    assert "6789" not in str(container.chat_history.history(response.session_id, limit=4))
+    config = {"configurable": {"thread_id": response.session_id}}
+    states = list(service._orchestrator._graph.get_state_history(config))
+    assert states and "6789" not in str(states)

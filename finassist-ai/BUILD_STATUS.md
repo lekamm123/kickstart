@@ -15,9 +15,9 @@ rebuilt and the smoke test repeated on 2026-12-27, with those changes.
 
 | Check | Command | Result |
 |---|---|---|
-| Unit tests | `uv run pytest tests/unit` | 277 passed |
-| Integration tests | `uv run pytest tests/integration` | 89 passed |
-| API and UI tests | `uv run pytest tests/e2e` | 51 passed |
+| Unit tests | `uv run pytest tests/unit` | 313 passed |
+| Integration tests | `uv run pytest tests/integration` | 90 passed |
+| API and UI tests | `uv run pytest tests/e2e` | 53 passed |
 | Lint and format | `uv run ruff check .`, `uv run ruff format --check .` | Clean |
 | Types | `uv run mypy app` | Clean |
 | Containers | `docker compose --env-file .env.example up --build -d --wait` | API and UI healthy; API used about 530 MB |
@@ -30,7 +30,8 @@ rebuilt and the smoke test repeated on 2026-12-27, with those changes.
 On 2026-12-28 the app began to say when part of a question may be unanswered
 (`app/workflows/coverage.py`). The demo evaluation scores did not change, and none of the 148
 benchmark questions triggers the note. It was seen in Microsoft Edge in demo mode, but has
-not been tried with a real model.
+not been tried with a real model. The same day, masking of personal details was widened and
+extended to the chat screen; the evaluation scores stayed the same.
 
 ## The "Finnie" brief
 

@@ -30,6 +30,7 @@ from app.errors import (
     RateLimited,
     RetrievalUnavailable,
 )
+from app.guardrails.pii import mask_all, mask_pii
 from app.observability.logging import configure_logging, log_event
 
 MANIFEST_PATH = "data/sources.yaml"
@@ -38,12 +39,13 @@ MANIFEST_PATH = "data/sources.yaml"
 def _error_payload(
     code: str, message: str, request_id: str, retryable: bool, details: dict[str, Any]
 ) -> dict[str, Any]:
+    # Messages can quote what the user sent, such as a cell of an uploaded file.
     return {
         "code": code,
-        "message": message,
+        "message": mask_pii(message),
         "request_id": request_id,
         "retryable": retryable,
-        "details": details,
+        "details": mask_all(details),
     }
 
 

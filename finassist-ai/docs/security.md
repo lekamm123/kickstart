@@ -15,7 +15,8 @@ and use synthetic data only.
 | Invented dollar amounts | Every amount must come from a tool, an observation, the profile or a cited passage | `app/guardrails/output.py` |
 | Invented sources | Citations must match chunks retrieved for that request; links come from metadata | `app/guardrails/output.py` |
 | Advice phrasing in an answer | The answer is withheld | `app/guardrails/output.py` |
-| Identifiers in a question | SSNs, card numbers and IBANs are removed before routing and storage | `app/guardrails/input.py` |
+| Personal details in a question | SSNs, card, bank account and ID numbers, IBANs, emails, phone numbers, birth dates, street addresses and "my name is" names are masked before routing and storage | `app/guardrails/pii.py` |
+| Personal details on screen | Chat shows the masked question returned by the API, never the typed text. Uploaded labels, error messages, and SSN, card and IBAN numbers in answers are masked too. | `app/guardrails/pii.py`, `app/services/chat_service.py` |
 | Profile data sent to a model | The display name is never sent | `app/agents/prompts_util.py` |
 | Holdings | Sent with a question and not stored by the API. In live mode the analysis goes to the model provider. | `app/agents/portfolio.py` |
 | Questions sent to a news service | Only a topic of up to eight words is sent | `app/agents/news.py` |
@@ -31,6 +32,9 @@ and use synthetic data only.
 - The input guardrail matches patterns. Unusual phrasing can get past it: two of
   four unsafe held-out questions did on the first run.
 - Percentages in answers are not verified, only dollar amounts.
+- Masking matches known formats, mostly US ones. A name without "my name is", or an unusual
+  number format, is not recognized. Text is visible in the input box until it is sent.
+- A news topic or article search typed in its own tab is sent as typed.
 - Request limits are per process and per address. Every user of the web page
   shares one address, because the UI server makes the calls.
 - Data is held in memory until the session is deleted or the process stops.

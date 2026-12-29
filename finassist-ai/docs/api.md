@@ -43,7 +43,8 @@ prefix with everything else.
 
 Only `question` is required. Overrides apply to retirement projections for this
 question only. `holdings` are used for this question and not stored; each needs `value`,
-`weight_percent` or `shares`. Every response has a `disclaimer`. A quote or article with
+`weight_percent` or `shares`. Every response has a `disclaimer`, and `question`
+with personal details masked, which is the copy to display. A quote or article with
 `fixture: true` is sample data, and `warning` says why it was used.
 
 | `status` | Meaning |

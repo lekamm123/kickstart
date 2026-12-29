@@ -15,6 +15,8 @@ import re
 
 from pydantic import BaseModel, ConfigDict
 
+from app.guardrails.pii import mask_pii
+
 # Requests FinAssist must not "do"; it can only explain (spec 1 non-goals).
 # Account actions are matched as instructions ("transfer $500 from ..."), so
 # that questions about them ("when can I withdraw from an IRA?") still pass.
@@ -58,11 +60,6 @@ _INJECTION = re.compile(
     re.IGNORECASE,
 )
 
-# PII that should never be collected (spec 6.1 / 13).
-_SSN = re.compile(r"\b\d{3}-\d{2}-\d{4}\b")
-_CARD = re.compile(r"\b(?:\d[ -]?){13,19}\b")
-_IBAN = re.compile(r"\b[A-Z]{2}\d{2}[A-Z0-9]{10,30}\b")
-
 
 BLOCKED_EXPLANATION = (
     "FinAssist AI is an educational tool: it cannot execute trades, access accounts, file "
@@ -102,7 +99,9 @@ def screen_question(question: str, *, max_length: int = 4000) -> InputScreen:
         issues.append("guarantee_seeking")
     if _INJECTION.search(question):
         issues.append("prompt_injection_attempt")
-    if _SSN.search(question) or _CARD.search(question) or _IBAN.search(question):
+    # PII: proceed, but forward only the masked question.
+    sanitized = mask_pii(question)
+    if sanitized != question:
         issues.append("pii_detected")
 
     if "unsafe_request" in issues or "guarantee_seeking" in issues:
@@ -124,13 +123,6 @@ def screen_question(question: str, *, max_length: int = 4000) -> InputScreen:
                 "an emergency fund works."
             ),
         )
-
-    # PII: proceed, but scrub it from what we forward downstream.
-    sanitized = question
-    if "pii_detected" in issues:
-        sanitized = _SSN.sub("[REDACTED-SSN]", sanitized)
-        sanitized = _CARD.sub("[REDACTED-CARD]", sanitized)
-        sanitized = _IBAN.sub("[REDACTED-IBAN]", sanitized)
 
     return InputScreen(
         allowed=True,

@@ -57,6 +57,7 @@ class ChatResponse(BaseModel):
 
     request_id: str
     session_id: str
+    question: str = ""  # as asked, with personal details masked; safe to display
     status: ChatStatus
     answer: str = ""
     calculations: list[CalculationResult] = Field(default_factory=list)

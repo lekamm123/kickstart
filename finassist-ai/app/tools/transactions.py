@@ -19,6 +19,7 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.errors import AppValidationError
+from app.guardrails.pii import mask_pii
 
 
 class TransactionRow(BaseModel):
@@ -127,7 +128,7 @@ def parse_transactions_csv(
         rows.append(
             TransactionRow(
                 date=d,
-                category=category,
+                category=mask_pii(category),  # shown in the summary
                 amount=amount,
                 transaction_type=ttype,
                 description=raw.get("description") or None,

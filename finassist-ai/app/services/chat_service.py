@@ -17,6 +17,7 @@ from langgraph.errors import GraphRecursionError
 from app.dependencies import AppContainer
 from app.errors import FinAssistError, NotFoundError, ProviderUnavailable
 from app.guardrails.input import screen_question
+from app.guardrails.pii import mask_numbers, mask_pii
 from app.llm.provider import LLMError
 from app.models.chat import ChatRequest, ChatResponse, ChatStatus
 from app.observability.logging import current_request_id, log_event, metrics
@@ -41,6 +42,8 @@ class ChatService:
 
     async def _handle(self, request: ChatRequest, request_id: str) -> ChatResponse:
         started = time.monotonic()
+        # Everything below, including the saved graph state, sees only the masked question.
+        question = mask_pii(request.question)
         session_id = request.session_id or str(uuid4())
         sessions = self._container.sessions
 
@@ -67,7 +70,7 @@ class ChatService:
         state = initial_state(
             request_id=request_id,
             session_id=session_id,
-            question=request.question,
+            question=question,
             profile=profile,
             scenario_overrides=(
                 request.scenario_overrides.model_dump(exclude_none=True)
@@ -113,13 +116,14 @@ class ChatService:
         response = ChatResponse(
             request_id=request_id,
             session_id=session_id,
+            question=question,
             status=status,
-            answer=str(final.get("answer", "")),
+            answer=mask_numbers(str(final.get("answer", ""))),
             calculations=final.get("calculations", []),
             citations=final.get("citations", []),
             data_observations=final.get("data_observations", []),
             agents_used=final.get("agents_used", []),
-            warnings=final.get("warnings", []),
+            warnings=[mask_numbers(w) for w in final.get("warnings", [])],
             assumptions=final.get("assumptions", []),
             missing_inputs=final.get("missing_inputs", []),
             mode=self._container.settings.app_mode,
@@ -148,7 +152,7 @@ class ChatService:
             StoredMessage(
                 session_id=session_id,
                 request_id=request_id,
-                question=_storable_question(request.question),
+                question=_storable_question(question),
                 status=response.status,
                 answer=response.answer,
                 created_at=_now_iso(),

@@ -378,7 +378,8 @@ def _ask(question: str) -> None:
         st.error(f"Request failed (HTTP {response['status_code']}): {text(message)}")
         return
     st.session_state.session_id = response.get("session_id")
-    st.session_state.history.append({"question": question, "response": response})
+    # Keep the API's masked copy: what the user typed may hold personal details.
+    st.session_state.history.append({"question": response["question"], "response": response})
     st.rerun()
 
 
@@ -397,6 +398,8 @@ def _chat_tab() -> None:
     for turn in st.session_state.history:
         with st.chat_message("user"):
             st.markdown(text(turn["question"]))
+            if "[REDACTED-" in turn["question"]:
+                st.caption("🔒 Personal details were hidden. Please leave them out of questions.")
         with st.chat_message("assistant"):
             _render_response(turn["response"])
     answer = st.container()  # keeps the progress message above the question box

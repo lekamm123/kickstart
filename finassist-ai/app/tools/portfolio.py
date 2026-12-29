@@ -16,6 +16,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.errors import AppValidationError
+from app.guardrails.pii import mask_pii
 from app.tools.securities import NOT_TICKERS, SECURITIES, AssetClass, Kind, names_to_tickers
 
 HUNDRED = Decimal(100)
@@ -55,6 +56,11 @@ class Holding(BaseModel):
     @classmethod
     def _upper(cls, v: object) -> object:
         return v.strip().upper() if isinstance(v, str) else v
+
+    @field_validator("sector")
+    @classmethod
+    def _mask_sector(cls, v: str | None) -> str | None:
+        return mask_pii(v) if v else v  # free text, shown in the results
 
     @property
     def needs_price(self) -> bool:

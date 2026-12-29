@@ -61,6 +61,20 @@ def test_a_partly_answered_question_shows_a_note(page):
     assert any("may be unanswered: a stock or fund quote" in w.value for w in page.warning)
 
 
+@pytest.mark.parametrize(
+    "question",
+    ["My SSN is 123-45-6789. What is a Roth IRA?", "Buy a stock for me, SSN 123-45-6789"],
+)
+def test_personal_details_never_reach_the_screen(page, question):
+    page.chat_input[0].set_value(question).run()
+    assert not page.exception
+    shown = _shown(page)
+    assert "[REDACTED-SSN]" in shown
+    assert "6789" not in shown
+    assert "6789" not in str(page.session_state.history)
+    assert any("Personal details were hidden" in c.value for c in page.caption)
+
+
 def test_saving_a_profile_twice_edits_it(page):
     save = next(b for b in page.button if b.label == "Save profile")
     save.click().run()
