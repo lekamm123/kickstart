@@ -20,7 +20,9 @@ the Claude Desktop configuration.
 1. Start the API: `docker compose --env-file .env.example up --build -d --wait` for demo mode, or
    `uv run uvicorn app.main:get_app --factory --port 8000`.
 2. In Claude Desktop, open **Settings > Developer > Edit Config**. It opens
-   `claude_desktop_config.json`. On Windows this is in `%APPDATA%\Claude`.
+   `claude_desktop_config.json`. On Windows the folder depends on the
+   version: look in `%LOCALAPPDATA%\Claude-Data\claude_...`, or `%APPDATA%\Claude` in older ones. If
+   there is no Developer page, edit that file directly while Claude Desktop is closed.
 3. Add FinAssist, with the full path to **your** copy of the `finassist-ai` folder:
 
    ```json
@@ -89,4 +91,6 @@ Two resources can be attached to a chat: `finassist://glossary` and
 ## Tests
 
 `tests/e2e/test_mcp.py` connects a real MCP client to the server, calls every tool, and starts the
-program the way Claude Desktop does. It was not tried inside Claude Desktop itself.
+program the way Claude Desktop does. On 2026-12-28 the server was also
+connected to Claude Desktop on Windows, where the savings example above returned $464.77. The other
+tools were listed there but not called.

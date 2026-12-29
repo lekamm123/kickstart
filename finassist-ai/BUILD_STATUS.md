@@ -45,7 +45,7 @@ Milestones" document.
 | Diversification score, fund fees, asset ring chart | `app/tools/portfolio.py`, Portfolio tab | Unit tests; 12 fund fees read from the issuers' pages |
 | Price and indicator trends | `app/tools/market.py`, Markets tab | Unit tests, and real data (below) |
 | Exponential backoff with jitter | `app/integrations/retry.py` | Unit tests |
-| MCP server, 12 tools | `app/mcp_server.py`, `docs/mcp.md` | A real MCP client using the documented start command. Not opened in Claude Desktop |
+| MCP server, 12 tools | `app/mcp_server.py`, `docs/mcp.md` | A real MCP client using the documented start command. In Claude Desktop on Windows, `plan_savings_goal` returned $464.77; the other 11 tools were listed there but not called |
 | Research, troubleshooting and deployment guides | `docs/` | Read through. The cloud steps have not been run |
 | User acceptance testing | `docs/acceptance-testing.md` | Form only. No one has filled it in |
 | Demo video, 6 min 12 s | `demo/finassist_demo.mp4` | Every scene compared with its narration; speech checked by transcription |

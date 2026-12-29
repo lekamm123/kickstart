@@ -250,8 +250,8 @@ docs/           see the list above
   official pages, but no finance professional has reviewed them.
 - Portfolio risk labels are simple teaching rules. Only about 30 common tickers are
   recognized; others are reported as unclassified. Their fund fees were checked on 2026-12-28.
-- No one outside the project has tried the app yet, the cloud steps have not been run, and the MCP
-  server has not been opened in Claude Desktop itself.
+- No one outside the project has tried the app yet, and the cloud steps have not been run.
+- In Claude Desktop itself, only one of the 12 MCP tools has been called. A test client calls them all.
 - `demo/finassist_demo.mp4` (6 minutes, with captions) was recorded on 2026-12-28. Chat uses the
   rule-based stand-in for the language model; prices, news and economic figures are real.
 - Profiles and sessions are held in memory and lost on restart.
