@@ -1,6 +1,6 @@
 # Build status
 
-Last verified: 2026-12-27, on Windows 10 with Python 3.12 and Docker Desktop.
+Last verified: 2026-12-28, on Windows 10 with Python 3.12 and Docker Desktop.
 The checks use demo mode and make no paid calls, except where a live check is named.
 
 **The project now covers the "Finnie" brief: six agents, 57 articles, FAISS, MiniLM search,
@@ -15,9 +15,9 @@ rebuilt and the smoke test repeated on 2026-12-27, with those changes.
 
 | Check | Command | Result |
 |---|---|---|
-| Unit tests | `uv run pytest tests/unit` | 264 passed |
-| Integration tests | `uv run pytest tests/integration` | 87 passed |
-| API and UI tests | `uv run pytest tests/e2e` | 50 passed |
+| Unit tests | `uv run pytest tests/unit` | 277 passed |
+| Integration tests | `uv run pytest tests/integration` | 89 passed |
+| API and UI tests | `uv run pytest tests/e2e` | 51 passed |
 | Lint and format | `uv run ruff check .`, `uv run ruff format --check .` | Clean |
 | Types | `uv run mypy app` | Clean |
 | Containers | `docker compose --env-file .env.example up --build -d --wait` | API and UI healthy; API used about 530 MB |
@@ -26,6 +26,11 @@ rebuilt and the smoke test repeated on 2026-12-27, with those changes.
 | Real news, 2026-12-27 | SerpApi and Tavily adapters | Both returned real articles. With SerpApi refusing its key, Tavily answered; "Apple stock" gave one article there once repeats were dropped |
 | Real quotes, 2026-12-27 | `POST /api/v1/portfolio/analyze` with `data/sample_portfolio.csv` | All 6 holdings priced in 6.0 s, and from the cache in 0.01 s; the total matched a separate sum |
 | Real FRED data in live mode | `GET /api/v1/market/indicators` | All five series returned |
+
+On 2026-12-28 the app began to say when part of a question may be unanswered
+(`app/workflows/coverage.py`). The demo evaluation scores did not change, and none of the 148
+benchmark questions triggers the note. It was seen in Microsoft Edge in demo mode, but has
+not been tried with a real model.
 
 ## The "Finnie" brief
 

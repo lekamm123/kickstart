@@ -304,6 +304,8 @@ def _render_response(response: dict) -> None:
 
     mode_badge = "🟡 FIXTURE data (demo)" if response.get("mode") == "demo" else "🟢 live data"
     st.caption(f"Status: {status} · {mode_badge}")
+    for w in response.get("warnings", []):
+        st.warning(text(w))
 
     calculations = response.get("calculations", [])
     projections = [c for c in calculations if c.get("tool_name") == "retirement_projection"]
@@ -353,11 +355,6 @@ def _render_response(response: dict) -> None:
                 eff = f" (effective {c['effective_date']})" if c.get("effective_date") else ""
                 st.markdown(f"- [{c['title']}]({c['url']}){eff}")
                 st.caption(text(c["excerpt"]))
-
-    warnings = response.get("warnings", [])
-    if warnings:
-        for w in warnings:
-            st.warning(text(w))
 
     if response.get("disclaimer"):
         st.caption(f"{text(response['disclaimer'])}")

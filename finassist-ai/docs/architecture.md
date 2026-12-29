@@ -62,6 +62,8 @@ flowchart TD
   specialist, so no model can turn it back into an answer.
 - **Execution is sequential and bounded.** A plan has at most four tasks, each
   specialist runs at most once, and `MAX_GRAPH_STEPS` caps the whole turn.
+- **Gaps are named.** If the question clearly covers a topic that no specialist handled, the
+  answer starts its warnings with a note. The check uses fixed patterns, so it can miss some.
 - **Missing figures are requested.** If no specialist has the inputs it needs,
   the turn becomes a clarification that names them.
 - **A failed specialist makes the turn `partial`**, never `success`.

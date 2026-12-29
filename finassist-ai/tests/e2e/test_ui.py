@@ -54,6 +54,13 @@ def test_research_answer_lists_sources(page):
     assert "ETFs versus Mutual Funds" in _shown(page)
 
 
+def test_a_partly_answered_question_shows_a_note(page):
+    question = "Give me the latest news on Apple and the price of AAPL"
+    page.chat_input[0].set_value(question).run()
+    assert not page.exception
+    assert any("may be unanswered: a stock or fund quote" in w.value for w in page.warning)
+
+
 def test_saving_a_profile_twice_edits_it(page):
     save = next(b for b in page.button if b.label == "Save profile")
     save.click().run()

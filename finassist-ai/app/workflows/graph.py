@@ -42,6 +42,7 @@ from app.dependencies import AppContainer
 from app.guardrails.input import BLOCKED_EXPLANATION, screen_question
 from app.models.agent import AgentName, AgentResult, DraftResponse
 from app.observability.logging import log_event
+from app.workflows.coverage import coverage_note
 from app.workflows.routing import SPECIALIST_NODES, after_validate, next_node
 from app.workflows.state import FinanceState
 
@@ -304,6 +305,11 @@ def build_graph(container: AppContainer):
         results = state.get("agent_results", [])
         if status == "success" and any(r.get("status") == "error" for r in results):
             status = "partial"
+        warnings = list(draft.warnings)
+        if status in ("success", "partial"):
+            ran = {str(h["agent_name"]) for h in state.get("task_history", [])}
+            if note := coverage_note(state["question"], ran):
+                warnings.insert(0, note)
         missing = sorted(
             {m for r in results for m in r.get("missing_inputs", [])}
             | set(state.get("plan", {}).get("missing_inputs", []))
@@ -316,7 +322,7 @@ def build_graph(container: AppContainer):
                 "citations": [c.model_dump() for c in draft.citations],
                 "data_observations": [o.model_dump() for o in draft.data_observations],
                 "agents_used": draft.agents_used,
-                "warnings": draft.warnings,
+                "warnings": warnings,
                 "assumptions": draft.assumptions,
                 "missing_inputs": missing,
                 "compliance_issue_codes": compliance.get("issue_codes", []),

@@ -104,3 +104,18 @@ def test_the_knowledge_base_has_50_to_100_distinct_articles(container):
     texts = {(MANIFEST.parent / e["path"]).read_text(encoding="utf-8") for e in entries}
     assert len(texts) == len(entries)
     assert isinstance(container.vector_store, FaissVectorStore)
+
+
+def test_a_partly_answered_question_says_what_was_left_out(container):
+    response = _ask(
+        container,
+        "Is my portfolio diversified? What is the latest news about Apple stock?",
+        holdings=[{"symbol": "AAPL", "weight_percent": "100"}],
+    )
+    assert response.agents_used == ["supervisor", "portfolio", "synthesis", "compliance"]
+    assert response.warnings[0].startswith("Part of your question may be unanswered: recent news.")
+
+
+def test_a_fully_answered_question_has_no_such_note(container):
+    response = _ask(container, "What is the latest news about Apple stock?")
+    assert not any("may be unanswered" in w for w in response.warnings)

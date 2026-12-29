@@ -218,6 +218,8 @@ docs/           architecture, decisions, api, demo, security
 ## Known limitations
 
 - Demo mode routes by rules, so unusual phrasing can be misread.
+- A question covering several topics may be answered only in part. The app names the parts it
+  recognizes as unanswered, but can miss some, so ask about one topic at a time.
 - The knowledge articles were written for this project. Key figures were checked against
   official pages, but no finance professional has reviewed them.
 - Portfolio risk labels are simple teaching rules. Only about 30 common tickers are
