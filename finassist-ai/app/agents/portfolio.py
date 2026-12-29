@@ -5,14 +5,12 @@ from __future__ import annotations
 from typing import Any
 from uuid import uuid4
 
-from app.agents.knowledge import explain, retrieve
+from app.agents.base import AgentRequest, BaseAgent
 from app.errors import AppValidationError
 from app.integrations.base import ProviderUnavailableError, RateLimitError, StockQuoteProvider
-from app.llm.provider import LLMProvider
 from app.models.agent import AgentResult
 from app.models.evidence import CalculationResult, MarketObservation
 from app.observability.logging import log_event
-from app.rag.retriever import KnowledgeRetriever
 from app.tools.descriptions import describe_portfolio
 from app.tools.portfolio import Holding, PortfolioAnalysis, analyze_portfolio, parse_portfolio_text
 
@@ -59,59 +57,53 @@ def portfolio_calculation(
     )
 
 
-async def run_portfolio(
-    *,
-    question: str,
-    holdings: list[dict[str, Any]],
-    llm: LLMProvider,
-    retriever: KnowledgeRetriever,
-    stock_quotes: StockQuoteProvider,
-) -> AgentResult:
-    """Analyze holdings from the question, or else the ones sent with it."""
-    given = parse_portfolio_text(question) or [Holding.model_validate(h) for h in holdings]
-    if not given:
-        return AgentResult(
-            agent_name="portfolio",
-            status="partial",
-            missing_inputs=["your_holdings (upload them in the Portfolio tab, or list them)"],
-        )
+class PortfolioAgent(BaseAgent):
+    name = "portfolio"
 
-    priced, quotes, unpriced = await price_holdings(given, stock_quotes)
-    warnings = list(dict.fromkeys(q.warning for q in quotes if q.warning))
-    if unpriced:
-        return AgentResult(
-            agent_name="portfolio",
-            status="partial",
+    async def handle(self, request: AgentRequest) -> AgentResult:
+        """Analyze holdings from the question, or else the ones sent with it."""
+        question = request.question
+        given = parse_portfolio_text(question) or [
+            Holding.model_validate(h) for h in request.holdings
+        ]
+        if not given:
+            return self.result(
+                "partial",
+                missing_inputs=["your_holdings (upload them in the Portfolio tab, or list them)"],
+            )
+
+        priced, quotes, unpriced = await price_holdings(given, self.services.stock_quotes)
+        warnings = list(dict.fromkeys(q.warning for q in quotes if q.warning))
+        if unpriced:
+            return self.result(
+                "partial",
+                data_observations=quotes,
+                warnings=warnings,
+                missing_inputs=[f"current_value_of_{symbol}" for symbol in unpriced],
+            )
+        try:
+            analysis = analyze_portfolio(priced)
+        except AppValidationError as exc:
+            return self.result("error", warnings=[exc.message])
+
+        calculation = portfolio_calculation(priced, analysis)
+        summary = describe_portfolio(calculation.outputs)
+        chunks, problems = await self.retrieve(_BACKGROUND)
+        told = await self.explain(
+            question,
+            chunks[:2],
+            evidence={"analysis": calculation.outputs, "summary": summary},
+            facts=[summary, *map(str, _numbers(calculation.outputs)), *analysis.assumptions],
+        )
+        return self.result(
+            "success",
+            findings=[told.text],
+            calculations=[calculation],
+            citations=told.citations,
+            source_figures=told.figures,
             data_observations=quotes,
-            warnings=warnings,
-            missing_inputs=[f"current_value_of_{symbol}" for symbol in unpriced],
+            warnings=[*warnings, *analysis.warnings, *problems, *told.warnings],
         )
-    try:
-        analysis = analyze_portfolio(priced)
-    except AppValidationError as exc:
-        return AgentResult(agent_name="portfolio", status="error", warnings=[exc.message])
-
-    calculation = portfolio_calculation(priced, analysis)
-    summary = describe_portfolio(calculation.outputs)
-    chunks, problems = await retrieve(retriever, _BACKGROUND)
-    told = await explain(
-        role="portfolio",
-        question=question,
-        llm=llm,
-        chunks=chunks[:2],
-        evidence={"analysis": calculation.outputs, "summary": summary},
-        facts=[summary, *map(str, _numbers(calculation.outputs)), *analysis.assumptions],
-    )
-    return AgentResult(
-        agent_name="portfolio",
-        status="success",
-        findings=[told.text],
-        calculations=[calculation],
-        citations=told.citations,
-        source_figures=told.figures,
-        data_observations=quotes,
-        warnings=[*warnings, *analysis.warnings, *problems, *told.warnings],
-    )
 
 
 def _numbers(value: Any) -> list[Any]:

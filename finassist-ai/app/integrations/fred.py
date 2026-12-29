@@ -6,8 +6,8 @@ Free API key required (https://fred.stlouisfed.org/docs/api/api_key.html).
 
 Behavior per spec 8.1:
 - server-side key, HTTPS-only host allowlist, bounded timeout
-- retries only for transient failures (connection errors, 5xx, HTTP 429
-  honoring Retry-After); no retries on 4xx auth/validation errors
+- exponential backoff for transient failures (connection errors and 5xx); no
+  retries on 4xx, and HTTP 429 is reported with its Retry-After
 - TTL cache (keyed by series/limit) with configurable TTL
 - responses validated with Pydantic; missing observations handled explicitly
 - keys are never logged or included in error text
@@ -15,7 +15,6 @@ Behavior per spec 8.1:
 
 from __future__ import annotations
 
-import asyncio
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
@@ -27,6 +26,7 @@ from app.integrations.base import (
     TTLCache,
 )
 from app.integrations.freshness import is_stale, series_max_age
+from app.integrations.retry import send_with_retry
 from app.models.evidence import MarketObservation
 from app.observability.logging import log_event
 
@@ -106,41 +106,34 @@ class FredAdapter:
         self, path: str, query: dict[str, str | int], *, retries: int = MAX_RETRIES_TRANSIENT
     ) -> dict[str, Any]:
         params = {**query, "api_key": self._api_key, "file_type": "json"}
-        reason = ""
-        for attempt in range(retries + 1):
-            try:
-                resp = await self._http.get(
-                    f"{FRED_HOST}/fred/{path}",
-                    params=params,
-                )
-            except httpx.HTTPError as exc:
-                # Name the error only: its text can contain the URL and the key.
-                reason = type(exc).__name__
-                await asyncio.sleep(0.5 * (attempt + 1))
-                continue
-
-            if resp.status_code == 429:
-                retry_after = resp.headers.get("Retry-After")
-                raise RateLimitError(
-                    "FRED rate limit exceeded",
-                    retry_after_seconds=float(retry_after) if retry_after else None,
-                )
-            if resp.status_code >= 500:
-                reason = f"HTTP {resp.status_code}"
-                await asyncio.sleep(0.5 * (attempt + 1))
-                continue
-            if resp.status_code >= 400:
-                # Non-retryable: bad key, unknown series, malformed request.
-                # Never include the key or full query string in errors.
-                raise ProviderUnavailableError(
-                    f"FRED rejected the request (HTTP {resp.status_code})"
-                )
-            try:
-                return resp.json()
-            except ValueError as exc:
-                raise ProviderUnavailableError("FRED returned non-JSON body") from exc
-
-        raise ProviderUnavailableError(f"FRED unavailable after retries ({reason})")
+        try:
+            resp = await send_with_retry(
+                lambda: self._http.get(f"{FRED_HOST}/fred/{path}", params=params),
+                service=self.name,
+                retries=retries,
+            )
+        except httpx.HTTPError as exc:
+            # Name the error only: its text can contain the URL and the key.
+            raise ProviderUnavailableError(
+                f"FRED unavailable after retries ({type(exc).__name__})"
+            ) from None
+        if resp.status_code == 429:
+            retry_after = resp.headers.get("Retry-After")
+            raise RateLimitError(
+                "FRED rate limit exceeded",
+                retry_after_seconds=float(retry_after) if retry_after else None,
+            )
+        if resp.status_code >= 500:
+            raise ProviderUnavailableError(
+                f"FRED unavailable after retries (HTTP {resp.status_code})"
+            )
+        if resp.status_code >= 400:
+            # Bad key, unknown series or malformed request. Never quote the query: it has the key.
+            raise ProviderUnavailableError(f"FRED rejected the request (HTTP {resp.status_code})")
+        try:
+            return resp.json()
+        except ValueError as exc:
+            raise ProviderUnavailableError("FRED returned non-JSON body") from exc
 
     def _parse_observations(self, series_id: str, data: dict[str, Any]) -> list[MarketObservation]:
         # FRED encodes some errors inside HTTP 200 bodies (spec 8.1).

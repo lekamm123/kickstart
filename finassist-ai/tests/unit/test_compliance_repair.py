@@ -5,12 +5,14 @@ from __future__ import annotations
 import asyncio
 
 import pytest
-from app.agents.budget import run_budget
+from app.agents.budget import BudgetAgent
 from app.agents.compliance import compute_allowed_numbers, run_compliance
-from app.agents.debt_goals import run_debt_goals
-from app.agents.retirement import run_retirement
+from app.agents.debt_goals import DebtGoalsAgent
+from app.agents.retirement import RetirementAgent
 from app.llm.provider import LLMResponse
 from app.models.agent import AgentResult, DraftResponse
+
+from tests.agents import run_agent
 
 
 class ScriptedLLM:
@@ -32,18 +34,18 @@ def _check(results: list[AgentResult], answer: str):
 
 CASES = [
     (
-        run_debt_goals,
+        DebtGoalsAgent,
         {"target_balance": "24000", "current_balance": "6000", "months": 30},
         "$600.00 per month",
     ),
-    (run_debt_goals, {"balance": "1200", "apr": "0", "monthly_payment": "100"}, "12 months"),
+    (DebtGoalsAgent, {"balance": "1200", "apr": "0", "monthly_payment": "100"}, "12 months"),
     (
-        run_budget,
+        BudgetAgent,
         {"monthly_take_home_income": "5000", "monthly_expenses": "5400"},
         "-$400.00 (deficit)",
     ),
     (
-        run_retirement,
+        RetirementAgent,
         {
             "starting_balance": "1000",
             "monthly_contribution": "100",
@@ -55,10 +57,10 @@ CASES = [
 ]
 
 
-@pytest.mark.parametrize(("run", "parameters", "expected"), CASES)
+@pytest.mark.parametrize(("agent", "parameters", "expected"), CASES)
 @pytest.mark.parametrize("text", ["You still need $98,765.", "This is a guaranteed return."])
-def test_rejected_wording_is_rebuilt_from_the_calculation(run, parameters, expected, text):
-    result = asyncio.run(run(question="", parameters=parameters, profile={}, llm=ScriptedLLM(text)))
+def test_rejected_wording_is_rebuilt_from_the_calculation(agent, parameters, expected, text):
+    result = asyncio.run(run_agent(agent, parameters=parameters, llm=ScriptedLLM(text)))
     draft, verdict = _check([result], "You still need $98,765.")
     assert verdict.status == "pass"
     assert expected in draft.answer
@@ -67,10 +69,10 @@ def test_rejected_wording_is_rebuilt_from_the_calculation(run, parameters, expec
 
 def test_sound_findings_are_kept_beside_a_rebuilt_one():
     goal = asyncio.run(
-        run_debt_goals(
+        run_agent(
+            DebtGoalsAgent,
             question="",
             parameters=CASES[0][1],
-            profile={},
             llm=ScriptedLLM("You still need $18,000."),
         )
     )

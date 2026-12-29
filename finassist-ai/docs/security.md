@@ -25,6 +25,7 @@ and use synthetic data only.
 | API keys in errors | Provider errors name the failure without the request URL | `app/integrations/` |
 | Too many requests | 60 per minute per client address and 4 chats at once, then HTTP 429 | `app/api/limits.py` |
 | Outdated figures | Marked `stale`, with a warning in the answer, when older than the release schedule allows | `app/integrations/freshness.py` |
+| MCP clients | The MCP server holds no keys, only reads or calculates, and goes through the same API checks. What is typed in Claude Desktop goes to Anthropic. | `app/mcp_server.py` |
 | Oversized input | Questions up to 4,000 characters, CSV files up to 1,000 rows | `app/models/chat.py`, `app/config.py` |
 
 ## Known gaps

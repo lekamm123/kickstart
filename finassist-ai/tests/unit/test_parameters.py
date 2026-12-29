@@ -8,11 +8,13 @@ from decimal import Decimal
 
 import pytest
 from app.agents.parameters import normalize_plan, stated_rates
-from app.agents.retirement import run_retirement
+from app.agents.retirement import RetirementAgent
 from app.agents.supervisor import make_supervisor_plan
 from app.llm.fixture import FixtureLLM
 from app.llm.provider import LLMResponse
 from app.models.agent import AgentTask, RoutePlan
+
+from tests.agents import run_agent
 
 
 def _params(agent, parameters, question="Plan 5 years for me"):
@@ -137,8 +139,11 @@ def test_stated_rate_is_used_end_to_end():
         make_supervisor_plan(question=question, profile={}, history=[], llm=LooseLLM())
     )
     result = asyncio.run(
-        run_retirement(
-            question=question, parameters=plan.tasks[0].parameters, profile={}, llm=FixtureLLM()
+        run_agent(
+            RetirementAgent,
+            question=question,
+            parameters=plan.tasks[0].parameters,
+            llm=FixtureLLM(),
         )
     )
     balances = [Decimal(c.outputs["projected_balance"]) for c in result.calculations]

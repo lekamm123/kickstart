@@ -9,15 +9,16 @@ and news searches work. With the real model it scores 86.7% on the
 held-out questions, below the 90% target.**
 
 The browser check below is from 2026-12-26, before the news and quote changes. The containers were
-rebuilt and the smoke test repeated on 2026-12-27, with those changes.
+rebuilt and the smoke test repeated on 2026-12-27, with those changes. They have not been rebuilt
+since the course milestone work of 2026-12-28 described below.
 
 ## Verification
 
 | Check | Command | Result |
 |---|---|---|
-| Unit tests | `uv run pytest tests/unit` | 313 passed |
+| Unit tests | `uv run pytest tests/unit` | 353 passed |
 | Integration tests | `uv run pytest tests/integration` | 90 passed |
-| API and UI tests | `uv run pytest tests/e2e` | 53 passed |
+| API and UI tests | `uv run pytest tests/e2e` | 75 passed |
 | Lint and format | `uv run ruff check .`, `uv run ruff format --check .` | Clean |
 | Types | `uv run mypy app` | Clean |
 | Containers | `docker compose --env-file .env.example up --build -d --wait` | API and UI healthy; API used about 530 MB |
@@ -32,6 +33,32 @@ On 2026-12-28 the app began to say when part of a question may be unanswered
 benchmark questions triggers the note. It was seen in Microsoft Edge in demo mode, but has
 not been tried with a real model. The same day, masking of personal details was widened and
 extended to the chat screen; the evaluation scores stayed the same.
+
+## Course milestones
+
+Added on 2026-12-28 after comparing the project with the "AI Finance Assistant - Project
+Milestones" document.
+
+| Item | Where | Checked how |
+|---|---|---|
+| Shared base class for all nine agents | `app/agents/base.py`, `registry.py` | Unit tests |
+| Glossary, 65 terms | `data/glossary.yaml`, Knowledge tab | API and page tests. No finance professional has reviewed it |
+| Diversification score, fund fees, asset ring chart | `app/tools/portfolio.py`, Portfolio tab | Unit tests; 12 fund fees read from the issuers' pages |
+| Price and indicator trends | `app/tools/market.py`, Markets tab | Unit tests, and real data (below) |
+| Exponential backoff with jitter | `app/integrations/retry.py` | Unit tests |
+| MCP server, 12 tools | `app/mcp_server.py`, `docs/mcp.md` | A real MCP client using the documented start command. Not opened in Claude Desktop |
+| Research, troubleshooting and deployment guides | `docs/` | Read through. The cloud steps have not been run |
+| User acceptance testing | `docs/acceptance-testing.md` | Form only. No one has filled it in |
+| Demo video, 6 min 12 s | `demo/finassist_demo.mp4` | Every scene compared with its narration; speech checked by transcription |
+
+- Full test run: 518 passed, with 91% of `app` covered (`uv run pytest --cov=app`).
+- Demo evaluations did not change: 95 of 100, 29 of 30 with word-matching search, and 18 of 18.
+- Real data, with no language model: 100 trading days of AAPL prices, history for all five FRED
+  series, and the sample portfolio at $47,856.90 with a score of 43 and fees of 0.018% a year.
+- The real-model score of 26 of 30 is from 2026-12-27, before these changes. It was not repeated,
+  because that costs money.
+- OpenAI shuts down `gpt-4.1-mini` on 2027-01-14. The replacement has not been tried. See
+  `docs/decisions.md`.
 
 ## The "Finnie" brief
 
@@ -298,9 +325,10 @@ These all existed while the test suite was passing. Each now has a test.
 
 ## Next steps
 
-1. Have someone else write and score a new held-out question set, with labels that know
+1. Before 2027-01-14, try the replacement for `gpt-4.1-mini` and repeat the 30 held-out questions.
+2. Have someone else write and score a new held-out question set, with labels that know
    the current agents and articles.
-2. Send general bond and index fund questions to both research and investment, or decide
+3. Send general bond and index fund questions to both research and investment, or decide
    that one is enough.
-3. Replace the synthetic corpus with reviewed official sources.
-4. Add PostgreSQL persistence if the project needs data to survive a restart.
+4. Replace the synthetic corpus with reviewed official sources.
+5. Add PostgreSQL persistence if the project needs data to survive a restart.

@@ -10,7 +10,7 @@ from collections.abc import Mapping
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
-from app.models.evidence import CalculationResult, MarketObservation
+from app.models.evidence import CalculationResult, MarketObservation, PriceHistory
 from app.tools.portfolio import ASSET_CLASS_NAMES
 
 
@@ -107,9 +107,19 @@ def describe_portfolio(outputs: Mapping[str, Any]) -> str:
         "lower": "The risk level is lower, because less than 40% is in stocks.",
         "unknown": "The risk level is unknown, because some holdings are not recognized.",
     }[outputs["risk_level"]]
+    text += f"{concentration} {risk}"
+    if outputs.get("diversification_score") is not None:
+        text += (
+            f" The diversification score is {outputs['diversification_score']} out of 100, which "
+            f"this app calls {outputs['diversification']}."
+        )
+    if outputs.get("expense_ratio_percent") is not None:
+        text += f" Fund fees take {_share(outputs['expense_ratio_percent'])} of it a year"
+        cost = outputs.get("yearly_fund_cost")
+        text += f", or about {money(cost)}." if cost is not None else "."
     return (
-        f"{text}{concentration} {risk} As an illustration, if every stock fell 20% and nothing "
-        f"else changed, the whole portfolio would fall about {fall}."
+        f"{text} As an illustration, if every stock fell 20% and nothing else changed, the whole "
+        f"portfolio would fall about {fall}."
     )
 
 
@@ -135,6 +145,18 @@ def describe_quote_change(figures: Mapping[str, Any]) -> str:
         move = f"{'up' if change > 0 else 'down'} {size} from"
     return (
         f"{figures['symbol']} is {move} its previous close of {money(figures['previous_close'])}."
+    )
+
+
+def describe_price_trend(history: PriceHistory, trend: CalculationResult) -> str:
+    kind = "invented SAMPLE prices" if history.fixture else "closing prices"
+    span, figures = trend.validated_inputs, trend.outputs
+    change = Decimal(figures["change_percent"])
+    move = f"{'rose' if change > 0 else 'fell'} {_share(abs(change))}" if change else "did not move"
+    return (
+        f"{history.symbol} {move} between {span['first_day']} and {span['last_day']}, from "
+        f"{money(figures['first_close'])} to {money(figures['last_close'])} ({kind}). It closed "
+        f"between {money(figures['lowest_close'])} and {money(figures['highest_close'])}."
     )
 
 

@@ -2,8 +2,8 @@
 
 A common interface + typed errors means the research/investment agents never
 know which adapter (live FRED, fixture, future provider) they are talking to.
-Caching honors a configurable TTL; retries are limited to transient failures
-only (connection errors / 5xx) and honor Retry-After when present.
+Caching honors a configurable TTL. Transient failures are retried with
+exponential backoff (see retry.py).
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ import threading
 import time
 from typing import Protocol
 
-from app.models.evidence import MarketObservation
+from app.models.evidence import MarketObservation, PriceHistory
 from app.observability.logging import metrics
 
 
@@ -49,6 +49,10 @@ class StockQuoteProvider(Protocol):
 
     async def stock_quote(self, symbol: str) -> MarketObservation:
         """Return the latest quote for one ticker symbol."""
+        ...
+
+    async def price_history(self, symbol: str) -> PriceHistory:
+        """Return about 100 trading days of closing prices for one symbol."""
         ...
 
     @property

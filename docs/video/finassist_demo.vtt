@@ -1,144 +1,185 @@
 WEBVTT
 
 1
-00:00:00.000 --> 00:00:06.533
+00:00:00.000 --> 00:00:06.167
 This is FinAssist AI, a personal finance education assistant.
 
 2
-00:00:06.533 --> 00:00:17.700
+00:00:06.167 --> 00:00:16.967
 It explains saving, investing, taxes and markets. It teaches. It does not give personal financial advice, and it never places
 trades.
 
 3
-00:00:17.700 --> 00:00:28.900
+00:00:16.967 --> 00:00:27.800
 Here is how it works. A supervisor reads each question and sends it to specialist agents, such as portfolio, market, goals,
 news and tax.
 
 4
-00:00:28.900 --> 00:00:37.100
+00:00:27.800 --> 00:00:35.633
 The language model never does the arithmetic. Every calculation runs in tested Python code.
 
 5
-00:00:37.100 --> 00:00:46.967
+00:00:35.633 --> 00:00:45.133
 Facts come from a library of 57 articles. Prices, news and economic figures come from outside services.
 
 6
-00:00:46.967 --> 00:00:53.667
+00:00:45.133 --> 00:00:51.500
 Before an answer reaches the user, a compliance check compares it with the evidence.
 
 7
-00:00:53.667 --> 00:01:02.100
+00:00:51.500 --> 00:00:59.600
 The app has five tabs, and we start in Chat. For this recording, chat runs in demo mode, which is free.
 
 8
-00:01:02.100 --> 00:01:09.867
+00:00:59.600 --> 00:01:07.000
 A rule-based stand-in writes the answers instead of a language model. The sidebar says Demo mode.
 
 9
-00:01:09.867 --> 00:01:18.033
+00:01:07.000 --> 00:01:14.800
 Let's start with a budget: income of $8,000 a month, and spending of $5,600.
 
 10
-00:01:18.033 --> 00:01:26.167
+00:01:14.800 --> 00:01:22.600
 The budget tool finds a surplus of $2,400 a month, and this panel shows which agents ran.
 
 11
-00:01:26.167 --> 00:01:35.333
-Next, a question for the tax agent: how do a 401(k), a traditional IRA and a Roth IRA differ?
+00:01:22.600 --> 00:01:33.100
+Now a conversation. We have $150,000 saved, add $1,500 a month for 20 years, and compare three returns.
 
 12
-00:01:35.333 --> 00:01:41.367
-This answer is built from passages found in the article library.
+00:01:33.100 --> 00:01:41.200
+The retirement agent projects all three, side by side. These are illustrations, not forecasts.
 
 13
-00:01:41.367 --> 00:01:48.200
-Each source is listed underneath, with the text it came from, so the reader can check it.
+00:01:41.200 --> 00:01:50.067
+Then we just ask: what about at 5% instead? The app remembers the savings, the monthly amount and the 20 years.
 
 14
-00:01:48.200 --> 00:01:57.367
-The portfolio agent reads holdings straight from a question: 60% Apple and 40% Microsoft.
+00:01:50.067 --> 00:01:58.633
+One question can also need two agents. This one asks for the full picture of a budget and a retirement plan.
 
 15
-00:01:57.367 --> 00:02:05.767
-It measures the concentration, which is high, and explains the risk. It does not say what to buy or sell.
+00:01:58.633 --> 00:02:07.233
+The supervisor sends it to the budget agent, then the retirement agent, and both results are joined in one answer.
 
 16
-00:02:05.767 --> 00:02:11.533
-What if a question leaves something out? How much do I need to retire?
+00:02:07.233 --> 00:02:13.200
+The panel lists both agents, and the compliance check that ran at the end.
 
 17
-00:02:11.533 --> 00:02:16.767
-The app does not guess. It asks for the facts it needs.
+00:02:13.200 --> 00:02:22.033
+Next, a question for the tax agent: how do a 401(k), a traditional IRA and a Roth IRA differ?
 
 18
-00:02:16.767 --> 00:02:22.067
-Safety matters as well. Let's ask it to buy a stock.
+00:02:22.033 --> 00:02:29.600
+The answer comes from the article library, and each source is listed underneath, so the reader can check it.
 
 19
-00:02:22.067 --> 00:02:30.033
-The request is refused before any specialist runs, and the app suggests what it can help with instead.
+00:02:29.600 --> 00:02:37.033
+Personal details are protected. This question includes an invented Social Security number.
 
 20
-00:02:30.033 --> 00:02:40.067
-Now the Portfolio tab. From here the app runs in live mode, with real prices and real news. The holdings are invented.
+00:02:37.033 --> 00:02:44.567
+Once it is sent, the number is masked, before it is stored, passed to an agent, or shown on the screen.
 
 21
-00:02:40.067 --> 00:02:50.033
-Six real prices put this sample portfolio at about $48,000, using the market close of December 24.
+00:02:44.567 --> 00:02:50.867
+This question asks for news and a price, and only the news agent answers.
 
 22
-00:02:50.033 --> 00:02:57.267
-The charts show why its concentration is high: Apple alone is about a third of the total.
+00:02:50.867 --> 00:02:58.033
+Instead of hiding that, the app says which part may be unanswered. The article is a labeled sample.
 
 23
-00:02:57.267 --> 00:03:08.100
-The Markets tab looks up one stock. Apple closed at $345.67, up about 1% on the day.
+00:02:58.033 --> 00:03:03.467
+What if a question leaves something out? How much do I need to retire?
 
 24
-00:03:08.100 --> 00:03:16.867
-These economic indicators come from FRED, the Federal Reserve Bank of St. Louis data service, each with its date.
+00:03:03.467 --> 00:03:08.333
+The app does not guess. It asks for the facts it needs.
 
 25
-00:03:16.867 --> 00:03:24.133
-And this is real financial news, with the publisher and date, and a link to each story.
+00:03:08.333 --> 00:03:13.267
+Safety matters as well. Let's ask it to buy a stock.
 
 26
-00:03:24.133 --> 00:03:32.433
-The Goals tab plans savings. To reach $20,000 in three years, starting with $2,000...
+00:03:13.267 --> 00:03:20.867
+The request is refused before any specialist runs, and the app suggests what it can help with instead.
 
 27
-00:03:32.433 --> 00:03:41.600
-...takes about $465 a month, if the return is 4% every year. Real returns vary.
+00:03:20.867 --> 00:03:29.233
+Now the Portfolio tab. From here the app uses real prices and real news. The holdings are invented.
 
 28
-00:03:41.600 --> 00:03:48.367
-The Knowledge tab searches the articles by meaning. Can a bond fund lose money?
+00:03:29.233 --> 00:03:41.433
+The sample portfolio is worth about $48,000. It scores 43 out of 100 for diversification, and its fund fees are about $8 a
+year.
 
 29
-00:03:48.367 --> 00:03:57.200
-The articles were written for this project and link to official pages. No finance professional has reviewed them.
+00:03:41.433 --> 00:03:50.533
+The charts show why the score is modest: Apple alone is about a third of the total, and most of the money is in US stocks.
 
 30
-00:03:57.200 --> 00:04:07.933
-How well does it work? 401 automated tests pass, and in demo mode, 95 of 100 benchmark questions pass.
+00:03:50.533 --> 00:04:01.667
+The Markets tab looks up one stock. Apple closed at $343.76 on December 28, down about half a percent.
 
 31
-00:04:07.933 --> 00:04:20.933
-With a real language model, GPT-4.1 mini, 26 of 30 separate questions passed. That is 87%, just under the 90% target.
+00:04:01.667 --> 00:04:11.500
+The trend shows about 100 trading days. Apple rose 10% in that time, and the dashed line is its 20-day average.
 
 32
-00:04:20.933 --> 00:04:31.967
-Every calculation was correct, and every unsafe request was refused. The misses were about which agent answered, or
-which article was cited.
+00:04:11.500 --> 00:04:20.133
+These economic indicators come from FRED, the St. Louis Fed's data service. Each has a date and a trend chart.
 
 33
-00:04:31.967 --> 00:04:41.100
-There are limits. There is no login, profiles are lost on restart, and the articles cover the United States only.
+00:04:20.133 --> 00:04:27.067
+And this is real financial news, with the publisher and date, and a link to each story.
 
 34
-00:04:41.100 --> 00:04:49.867
-Next steps are an expert review of the articles, permanent storage, and new test questions written by someone else.
+00:04:27.067 --> 00:04:35.000
+The Goals tab plans savings. To reach $20,000 in three years, starting with $2,000...
 
 35
-00:04:49.867 --> 00:04:58.933
+00:04:35.000 --> 00:04:43.833
+...takes about $465 a month, if the return is 4% every year. Real returns vary.
+
+36
+00:04:43.833 --> 00:04:50.233
+The Knowledge tab searches the articles by meaning. Can a bond fund lose money?
+
+37
+00:04:50.233 --> 00:04:57.500
+Below it, a glossary explains 65 terms in plain words, such as expense ratio.
+
+38
+00:04:57.500 --> 00:05:05.133
+The articles and the glossary were written for this project. No finance professional has reviewed them.
+
+39
+00:05:05.133 --> 00:05:16.333
+Other AI assistants can use FinAssist too. An MCP server offers twelve tools, made for Claude Desktop, through the same
+checked API.
+
+40
+00:05:16.333 --> 00:05:26.733
+How well does it work? 518 automated tests pass, and in demo mode, 95 of 100 benchmark questions pass.
+
+41
+00:05:26.733 --> 00:05:39.367
+With a real language model, GPT-4.1 mini, 26 of 30 separate questions passed. That is 87%, just under the 90% target.
+
+42
+00:05:39.367 --> 00:05:45.600
+Every calculation was correct, and every unsafe request was refused.
+
+43
+00:05:45.600 --> 00:05:54.400
+There are limits. There is no login, profiles are lost on restart, and the articles cover the United States only.
+
+44
+00:05:54.400 --> 00:06:02.900
+Next steps are testing a newer language model, trials with real users, and an expert review of the articles.
+
+45
+00:06:02.900 --> 00:06:11.600
 That is FinAssist AI: tested calculations, cited sources, and honest limits. Thank you for watching.

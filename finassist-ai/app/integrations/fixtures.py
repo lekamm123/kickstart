@@ -9,7 +9,7 @@ about what it serves.
 from __future__ import annotations
 
 import re
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 from app.integrations.base import (
@@ -18,7 +18,7 @@ from app.integrations.base import (
     StockQuoteProvider,
 )
 from app.integrations.news import NewsArticle
-from app.models.evidence import MarketObservation
+from app.models.evidence import MarketObservation, PriceHistory, PricePoint
 
 # Fixture observation dates are pinned so tests are deterministic. The values
 # are plausible magnitudes, explicitly labeled as fixture data everywhere.
@@ -149,6 +149,35 @@ class AlphaVantageFixtureAdapter(StockQuoteProvider):
             source_url=f"https://www.alphavantage.co/query?function=GLOBAL_QUOTE&symbol={symbol}",
             fixture=True,
             notes=[f"Fixture quote for {symbol}; 15+ min delayed data typical of free tiers."],
+        )
+
+    async def price_history(self, symbol: str) -> PriceHistory:
+        """100 invented prices that end at the sample quote."""
+        quote = await self.stock_quote(symbol)
+        assert quote.previous_close is not None
+        day = date.fromisoformat(FIXTURE_AS_OF)
+        days = [day]
+        while len(days) < 100:
+            day -= timedelta(days=1)
+            if day.weekday() < 5:
+                days.append(day)
+        closes = [quote.value, quote.previous_close]
+        seed = sum(map(ord, quote.series_or_symbol))
+        for n in range(2, len(days)):
+            # Steps of -1.0% to +1.0%, and about 0.1% a day of growth.
+            step = Decimal((n * n * 7 + n * seed) % 21 - 10) / 1000 + Decimal("0.001")
+            closes.append((closes[-1] / (1 + step)).quantize(Decimal("0.01")))
+        points = [
+            PricePoint(date=d.isoformat(), close=c) for d, c in zip(days, closes, strict=True)
+        ]
+        return PriceHistory(
+            provider=self.name,
+            symbol=quote.series_or_symbol,
+            points=points[::-1],
+            fetched_at=FIXTURE_FETCHED_AT,
+            source_url=f"https://www.alphavantage.co/query?function=TIME_SERIES_DAILY&symbol={quote.series_or_symbol}",
+            fixture=True,
+            notes=["Invented sample prices. They are not market history."],
         )
 
 

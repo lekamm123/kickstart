@@ -32,7 +32,7 @@ from app.integrations.news import (
 )
 from app.llm.factory import create_llm
 from app.llm.provider import LLMProvider
-from app.models.evidence import MarketObservation
+from app.models.evidence import MarketObservation, PriceHistory
 from app.rag.embeddings import (
     EmbeddingProvider,
     FixtureEmbeddings,
@@ -205,6 +205,11 @@ class _UnavailableQuoteAdapter:
         return False
 
     async def stock_quote(self, symbol: str) -> MarketObservation:
+        from app.integrations.base import ProviderUnavailableError
+
+        raise ProviderUnavailableError(self._reason)
+
+    async def price_history(self, symbol: str) -> PriceHistory:
         from app.integrations.base import ProviderUnavailableError
 
         raise ProviderUnavailableError(self._reason)

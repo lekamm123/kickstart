@@ -1,9 +1,10 @@
 """Alpha Vantage quote adapter (P1, spec FR-13).
 
 Free key: https://www.alphavantage.co/support/#api-key
-Endpoint: GLOBAL_QUOTE. The free tier allows 25 requests a day and one a second,
-so the adapter spaces its requests out and stops at the daily limit. It keeps quotes
-for 30 minutes, and reuses an older one, marked stale, rather than fail.
+Endpoints: GLOBAL_QUOTE and TIME_SERIES_DAILY (the latest 100 trading days).
+The free tier allows 25 requests a day and one a second, so the adapter spaces its
+requests out and stops at the daily limit. It keeps answers for 30 minutes, and
+reuses an older one, marked stale, rather than fail.
 Quotes are labeled as potentially delayed; the observation carries its as-of
 date, and live data is never presented as real-time.
 """
@@ -13,6 +14,7 @@ from __future__ import annotations
 import asyncio
 import time
 from collections import deque
+from collections.abc import Awaitable, Callable
 from decimal import Decimal, InvalidOperation
 from typing import Any, cast
 
@@ -20,11 +22,13 @@ import httpx
 
 from app.integrations.base import ProviderUnavailableError, RateLimitError, TTLCache
 from app.integrations.freshness import QUOTE_MAX_AGE_DAYS, is_stale
-from app.models.evidence import MarketObservation
+from app.integrations.retry import send_with_retry
+from app.models.evidence import MarketObservation, PriceHistory, PricePoint
 
 AV_HOST = "https://www.alphavantage.co"
 SECONDS_BETWEEN = 1.1  # the service refuses a second request within one second
 PER_DAY = 25
+RETRIES = 1  # each retry uses one of the day's requests
 
 
 class AlphaVantageAdapter:
@@ -60,26 +64,31 @@ class AlphaVantageAdapter:
         return False
 
     async def stock_quote(self, symbol: str) -> MarketObservation:
-        symbol = symbol.upper()
+        return await self._cached("quote", symbol.upper(), self._fetch_quote)
+
+    async def price_history(self, symbol: str) -> PriceHistory:
+        return await self._cached("price history", symbol.upper(), self._fetch_history)
+
+    async def _cached[T: (MarketObservation, PriceHistory)](
+        self, what: str, symbol: str, fetch: Callable[[str], Awaitable[T]]
+    ) -> T:
+        """A copy from the cache, else a new one, else an older one marked stale."""
+        key = f"{what}:{symbol}"
         async with self._lock:
-            cached = self._cache.get(symbol)
-            if cached is not None:
-                return cast(MarketObservation, cached).model_copy()
-            try:
-                observation = await self._fetch(symbol)
-            except (ProviderUnavailableError, RateLimitError) as exc:
-                old = self._cache.get_expired(symbol)
-                if old is None:
-                    raise
-                return cast(MarketObservation, old).model_copy(
-                    update={
-                        "stale": True,
-                        "warning": f"A newer {symbol} quote is unavailable ({exc}). "
-                        "An earlier one is shown.",
-                    }
-                )
-            self._cache.set(symbol, observation)
-            return observation.model_copy()
+            found = cast("T | None", self._cache.get(key))
+            if found is None:
+                try:
+                    found = await fetch(symbol)
+                except (ProviderUnavailableError, RateLimitError) as exc:
+                    old = cast("T | None", self._cache.get_expired(key))
+                    if old is None:
+                        raise
+                    warning = (
+                        f"A newer {symbol} {what} is unavailable ({exc}). An earlier one is shown."
+                    )
+                    return old.model_copy(update={"stale": True, "warning": warning})
+                self._cache.set(key, found)
+            return found.model_copy()
 
     async def _use_allowance(self) -> None:
         """Refuse a request over the daily limit, or wait for this one's turn."""
@@ -92,25 +101,28 @@ class AlphaVantageAdapter:
             await asyncio.sleep(self._next_allowed - now)
         self._sent.append(time.monotonic())
 
-    async def _fetch(self, symbol: str) -> MarketObservation:
-        await self._use_allowance()
+    async def _get(self, function: str, symbol: str) -> dict[str, Any]:
+        """One answer of the service, with its errors turned into typed ones."""
+
+        async def send() -> httpx.Response:
+            # A retry is a request too: it waits its turn and counts against the day.
+            await self._use_allowance()
+            try:
+                return await self._http.get(
+                    f"{AV_HOST}/query",
+                    params={"function": function, "symbol": symbol, "apikey": self._api_key},
+                )
+            finally:
+                # Counted from the reply, so a slow first connection cannot shorten the gap.
+                self._next_allowed = time.monotonic() + self._seconds_between
+
         try:
-            resp = await self._http.get(
-                f"{AV_HOST}/query",
-                params={
-                    "function": "GLOBAL_QUOTE",
-                    "symbol": symbol,
-                    "apikey": self._api_key,
-                },
-            )
+            resp = await send_with_retry(send, service=self.name, retries=RETRIES)
         except httpx.HTTPError as exc:
             # Name the error only: its text can contain the URL and the key.
             raise ProviderUnavailableError(
                 f"Alpha Vantage request failed ({type(exc).__name__})"
             ) from None
-        finally:
-            # Counted from the reply, so a slow first connection cannot shorten the gap.
-            self._next_allowed = time.monotonic() + self._seconds_between
         if resp.status_code == 429:
             raise RateLimitError("Alpha Vantage rate limit exceeded")
         if resp.status_code >= 400:
@@ -126,6 +138,10 @@ class AlphaVantageAdapter:
             if "rate limit" in str(note).lower():
                 raise RateLimitError("Alpha Vantage rate limit exceeded")
             raise ProviderUnavailableError("Alpha Vantage error response")
+        return data
+
+    async def _fetch_quote(self, symbol: str) -> MarketObservation:
+        data = await self._get("GLOBAL_QUOTE", symbol)
         quote: dict[str, Any] | None = data.get("Global Quote")
         if not quote or not quote.get("05. price"):
             raise ProviderUnavailableError(f"No quote returned for {symbol}")
@@ -149,6 +165,29 @@ class AlphaVantageAdapter:
             source_url=f"https://www.alphavantage.co/query?function=GLOBAL_QUOTE&symbol={symbol}",
             fixture=False,
             notes=["Free-tier quotes may be delayed; not real-time data."],
+        )
+
+    async def _fetch_history(self, symbol: str) -> PriceHistory:
+        data = await self._get("TIME_SERIES_DAILY", symbol)
+        days: dict[str, Any] = data.get("Time Series (Daily)") or {}
+        points = [
+            PricePoint(date=day, close=close)
+            for day, row in sorted(days.items())
+            if (close := _decimal(row.get("4. close"))) and close > 0
+        ]
+        if len(points) < 2:
+            raise ProviderUnavailableError(f"No price history returned for {symbol}")
+        return PriceHistory(
+            provider=self.name,
+            symbol=symbol,
+            points=points,
+            fetched_at=_utc_now_iso(),
+            stale=is_stale(points[-1].date, QUOTE_MAX_AGE_DAYS),
+            source_url=f"{AV_HOST}/query?function=TIME_SERIES_DAILY&symbol={symbol}",
+            notes=[
+                "Daily closing prices as traded. They are not adjusted for dividends or stock "
+                "splits, so a split looks like a sudden fall."
+            ],
         )
 
 

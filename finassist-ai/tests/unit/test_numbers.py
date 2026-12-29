@@ -9,13 +9,15 @@ from pathlib import Path
 import pytest
 from app.agents.compliance import compute_allowed_numbers, run_compliance
 from app.agents.llm_text import FIGURE_REMOVED, NOT_IN_SOURCES, ground_answer
-from app.agents.research import GDP_GROWTH_SERIES, resolve_series_ids, run_research
+from app.agents.research import GDP_GROWTH_SERIES, ResearchAgent, resolve_series_ids
 from app.guardrails.numbers import drop_unsupported_sentences, unsupported_figures
 from app.integrations.fixtures import FredFixtureAdapter
 from app.llm.provider import LLMResponse
 from app.models.agent import AgentResult, DraftResponse
 from app.models.evidence import MarketObservation
 from app.rag.retriever import RetrievedChunk
+
+from tests.agents import run_agent
 
 
 def _obs(value: str, unit: str) -> MarketObservation:
@@ -159,10 +161,10 @@ def test_growth_question_reports_the_rate_then_the_level():
             return LLMResponse(text=text, provider="t", model="t", fixture=False)
 
     result = asyncio.run(
-        run_research(
+        run_agent(
+            ResearchAgent,
             question="How fast is the economy growing?",
             parameters={"use_market_data": True},
-            profile={},
             llm=LLM(),
             retriever=Retriever(),
             economic_data=FredFixtureAdapter(),

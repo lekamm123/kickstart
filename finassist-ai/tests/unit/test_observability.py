@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 import httpx
 import pytest
-from app.agents.research import run_research
+from app.agents.research import ResearchAgent
 from app.integrations.alpha_vantage import AlphaVantageAdapter
 from app.integrations.fred import FredAdapter
 from app.integrations.freshness import is_stale, series_max_age
@@ -20,6 +20,8 @@ from app.llm.provider import LLMError
 from app.observability import logging as obs_logging
 from app.observability.logging import Metrics, current_request_id
 from langchain_core.messages import AIMessage
+
+from tests.agents import run_agent
 
 
 @pytest.fixture()
@@ -139,10 +141,10 @@ class TestStaleFigures:
 
     def test_user_is_warned_about_an_old_figure(self):
         result = asyncio.run(
-            run_research(
+            run_agent(
+                ResearchAgent,
                 question="What is the latest unemployment rate?",
                 parameters={"use_market_data": True},
-                profile={},
                 llm=FixtureLLM(),
                 retriever=SimpleNamespace(asearch=_nothing),
                 economic_data=_fred("2001-01-01"),

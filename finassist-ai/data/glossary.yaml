@@ -1,0 +1,199 @@
+# Short meanings for beginners, written for this project. No finance professional has
+# reviewed them. `article` names the article in data/sources.yaml that explains more.
+# Limits and rates that change every year are left out on purpose.
+
+- term: 401(k)
+  meaning: A retirement savings plan offered by an employer in the United States. Money goes in straight from your pay, and some employers add money too.
+  article: retirement-accounts
+- term: 529 plan
+  meaning: A savings account for education with tax advantages. The money must be spent on qualified education costs to keep them.
+  article: education-savings-529
+- term: Annuity
+  meaning: A contract with an insurance company. You pay money in, and it pays you an income, often for life.
+  article: annuities
+- term: APR
+  meaning: Annual percentage rate. The yearly cost of borrowing, shown as a percentage. For many loans it includes some fees as well as interest.
+  article: credit-card-interest
+- term: APY
+  meaning: Annual percentage yield. What a savings account earns in a year, including interest earned on earlier interest.
+  article: savings-accounts
+- term: Asset
+  meaning: Something you own that has value, such as cash, a home or an investment.
+  article: net-worth
+- term: Asset allocation
+  meaning: How your money is divided between kinds of investments, such as stocks, bonds and cash.
+  article: asset-allocation
+- term: Bear market
+  meaning: A long and large fall in prices. A fall of 20% or more from a recent high is a common measure.
+  article: bull-bear-markets
+- term: Bond
+  meaning: A loan you make to a government or a company. It usually pays you interest and returns the money on a set date.
+  article: bonds-basics
+- term: Budget
+  meaning: A plan for how much of your income goes to needs, wants, debts and savings.
+  article: budgeting-basics
+- term: Bull market
+  meaning: A long period of rising prices.
+  article: bull-bear-markets
+- term: Capital gain
+  meaning: The profit when you sell an investment for more than you paid. Tax rules differ by how long you held it.
+  article: capital-gains-tax
+- term: Certificate of deposit (CD)
+  meaning: A bank account that pays a fixed rate if you leave the money in for an agreed time. Taking it out early usually costs a penalty.
+  article: savings-accounts
+- term: Compound interest
+  meaning: Interest earned on your money and on the interest it has already earned, so growth speeds up over time.
+  article: compound-interest
+- term: Concentration risk
+  meaning: The danger of having too much in one company, industry or kind of investment.
+  article: concentration-risk
+- term: Consumer Price Index (CPI)
+  meaning: A measure of the prices of common goods and services. Its change over time is a widely used measure of inflation.
+  article: economic-indicators
+- term: Correction
+  meaning: A fall in prices of about 10% or more from a recent high, but less than a bear market.
+  article: bull-bear-markets
+- term: Credit report
+  meaning: A record of how you have borrowed and repaid money. Lenders use it, and you can check it for errors.
+  article: credit-reports
+- term: Credit score
+  meaning: A number made from your credit report. It estimates how likely you are to repay on time.
+  article: credit-scores
+- term: Deposit insurance
+  meaning: Protection that repays bank deposits, up to a limit, if an insured bank fails. It does not cover stocks, bonds or funds.
+  article: deposit-insurance
+- term: Diversification
+  meaning: Spreading money over many different investments, so that one bad result does less harm. It cannot remove all risk.
+  article: diversification
+- term: Dividend
+  meaning: A payment some companies make to their shareholders, usually from profits. It is never guaranteed.
+  article: dividends
+- term: Dividend yield
+  meaning: A year of dividends divided by the price of the share, as a percentage.
+  article: dividends
+- term: Dollar-cost averaging
+  meaning: Investing the same amount at regular times, whatever the price is that day.
+  article: dollar-cost-averaging
+- term: Emergency fund
+  meaning: Money kept somewhere safe and easy to reach for surprises such as a job loss or a repair.
+  article: emergency-fund-goals
+- term: Employer match
+  meaning: Money an employer adds to your retirement plan when you save in it, up to a limit.
+  article: employer-match
+- term: Exchange-traded fund (ETF)
+  meaning: A fund that holds many investments and is bought and sold on an exchange during the day, like a share.
+  article: etf-vs-mutual-fund
+- term: Expense ratio
+  meaning: The yearly fee of a fund, as a percentage of the money you have in it. The fund takes it out for you, so it does not appear as a bill.
+  article: fund-fees
+- term: Federal funds rate
+  meaning: The interest rate at which US banks lend to each other overnight. The Federal Reserve sets a target for it, and it influences other rates.
+  article: economic-indicators
+- term: Fiduciary
+  meaning: Someone who must by law put your interests ahead of their own when they advise you.
+  article: financial-advisers
+- term: Gross domestic product (GDP)
+  meaning: The value of the goods and services a country produces. Its growth shows how fast the economy is growing.
+  article: economic-indicators
+- term: Health savings account (HSA)
+  meaning: An account with tax advantages for medical costs. You need a qualifying health plan to add money to it.
+  article: health-savings-accounts
+- term: Index
+  meaning: A list of investments used to measure part of a market. The S&P 500, for example, follows about 500 large US companies.
+  article: market-indexes
+- term: Index fund
+  meaning: A fund that tries to copy an index instead of picking investments. Many have low fees.
+  article: index-funds
+- term: Inflation
+  meaning: A general rise in prices. The same money buys less over time.
+  article: inflation-explained
+- term: IRA
+  meaning: Individual retirement account. A retirement account you open yourself, not through an employer. Traditional and Roth are the main kinds.
+  article: retirement-accounts
+- term: Liability
+  meaning: Something you owe, such as a loan or a card balance.
+  article: net-worth
+- term: Limit order
+  meaning: An order to buy or sell only at the price you name or a better one. It may never be filled.
+  article: market-orders
+- term: Liquidity
+  meaning: How quickly something can be turned into cash without losing much of its value.
+  article: savings-accounts
+- term: Market order
+  meaning: An order to buy or sell right away at the best price available. The exact price is not promised.
+  article: market-orders
+- term: Mutual fund
+  meaning: A fund that pools the money of many people and buys many investments. It is priced once a day, after the market closes.
+  article: etf-vs-mutual-fund
+- term: Net worth
+  meaning: Everything you own minus everything you owe.
+  article: net-worth
+- term: Portfolio
+  meaning: All of your investments together.
+  article: diversification
+- term: Principal
+  meaning: The amount you first borrowed or invested, without interest or growth.
+  article: compound-interest
+- term: Private mortgage insurance (PMI)
+  meaning: Insurance many lenders ask for when the down payment on a home is small. It protects the lender, not you.
+  article: mortgage-insurance
+- term: Rebalancing
+  meaning: Buying and selling to bring your mix of investments back to the one you planned.
+  article: rebalancing
+- term: Required minimum distribution (RMD)
+  meaning: The smallest amount you must take out of some retirement accounts each year from a certain age.
+  article: required-minimum-distributions
+- term: Risk tolerance
+  meaning: How much rise and fall in value you can accept, both in your finances and in your nerves.
+  article: investment-risk
+- term: Roth IRA
+  meaning: A retirement account funded with money you have already paid tax on. Qualified withdrawals are free of federal income tax.
+  article: roth-ira-rules
+- term: Shareholder
+  meaning: A person or organization that owns shares of a company.
+  article: stocks-basics
+- term: Social Security
+  meaning: A US program that pays a monthly income to retired and disabled workers and their families, based on earnings.
+  article: social-security
+- term: Stock
+  meaning: A small part of the ownership of a company. Its price can rise or fall, and you can lose money.
+  article: stocks-basics
+- term: Target-date fund
+  meaning: A fund that moves from riskier to steadier investments as a chosen year, often retirement, gets closer.
+  article: target-date-funds
+- term: Tax bracket
+  meaning: A range of income taxed at one rate. A higher rate applies only to the income inside the higher range.
+  article: tax-brackets
+- term: Tax credit
+  meaning: An amount taken directly off the tax you owe.
+  article: tax-deductions-credits
+- term: Tax deduction
+  meaning: An amount taken off your income before tax is worked out. It usually saves less than a credit of the same size.
+  article: tax-deductions-credits
+- term: Term life insurance
+  meaning: Life insurance for a set number of years. It pays out only if the insured person dies in that time.
+  article: life-insurance
+- term: Time horizon
+  meaning: How long it will be until you need the money.
+  article: asset-allocation
+- term: TIPS
+  meaning: Treasury Inflation-Protected Securities. US government bonds whose principal changes with inflation.
+  article: treasury-securities
+- term: Treasury bill
+  meaning: A short loan to the US government, for one year or less. It is sold for less than it pays back.
+  article: treasury-securities
+- term: Vesting
+  meaning: Earning full ownership of the money your employer put into your retirement plan, usually by staying for some time.
+  article: employer-match
+- term: Volatility
+  meaning: How much and how quickly a price moves up and down.
+  article: investment-risk
+- term: Volume
+  meaning: The number of shares traded in a period, usually one day.
+  article: reading-stock-quotes
+- term: Wash sale
+  meaning: Selling an investment at a loss and buying the same or a very similar one within 30 days before or after. The loss usually cannot be used for tax that year.
+  article: wash-sales
+- term: Yield
+  meaning: The income an investment pays in a year, as a percentage of its price or value.
+  article: bonds-basics

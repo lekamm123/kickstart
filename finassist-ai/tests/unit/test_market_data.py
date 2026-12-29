@@ -98,7 +98,7 @@ class TestAlphaVantageAllowance:
         asyncio.run(day())
 
     def test_an_expired_quote_is_reused_and_marked(self):
-        answers = [200, 500]
+        answers = [200, 500, 500]  # the failure is retried once
 
         def handler(request):
             return httpx.Response(answers.pop(0), json=_quote_body(request))
@@ -271,7 +271,8 @@ class TestNewsBackup:
     def test_backup_answers_when_the_first_cannot(self, first):
         articles, asked = self._search(first, (200, ["B"]))
         assert articles == [("B", "tavily")]
-        assert asked == ["SerpApi", "Tavily"]
+        tries = 2 if first[0] == 500 else 1  # only a failure that may pass is retried
+        assert asked == ["SerpApi"] * tries + ["Tavily"]
 
     def test_both_failing_gives_both_reasons(self):
         with pytest.raises(ProviderUnavailableError, match=r"SerpApi request limit.*Tavily"):

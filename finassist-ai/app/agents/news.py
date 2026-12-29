@@ -6,10 +6,9 @@ import hashlib
 import re
 from typing import Any
 
-from app.agents.knowledge import explain
+from app.agents.base import AgentRequest, BaseAgent
 from app.integrations.base import ProviderUnavailableError, RateLimitError
-from app.integrations.news import NewsArticle, NewsProvider
-from app.llm.provider import LLMProvider
+from app.integrations.news import NewsArticle
 from app.models.agent import AgentResult
 from app.observability.logging import log_event
 from app.rag.retriever import RetrievedChunk
@@ -51,39 +50,34 @@ def _as_chunk(number: int, article: NewsArticle) -> RetrievedChunk:
     )
 
 
-async def run_news(
-    *,
-    question: str,
-    parameters: dict[str, Any],
-    llm: LLMProvider,
-    news: NewsProvider,
-) -> AgentResult:
-    topic = news_topic(question, parameters)
-    try:
-        articles = await news.search_news(topic, limit=MAX_ARTICLES)
-    except (ProviderUnavailableError, RateLimitError) as exc:
-        log_event("provider_error", provider="news", error_class=type(exc).__name__)
-        return AgentResult(
-            agent_name="news",
-            status="error",
-            findings=["News search is not available right now."],
-            warnings=[f"News search unavailable ({exc})."],
-        )
-    if not articles:
-        return AgentResult(
-            agent_name="news",
-            status="partial",
-            findings=[f"No recent news was found for: {topic}."],
-        )
+class NewsAgent(BaseAgent):
+    name = "news"
 
-    chunks = [_as_chunk(n, a) for n, a in enumerate(articles, start=1)]
-    told = await explain(role="news", question=question, llm=llm, chunks=chunks)
-    warnings = list(dict.fromkeys(a.warning for a in articles if a.warning))
-    return AgentResult(
-        agent_name="news",
-        status="success",
-        findings=[told.text],
-        citations=told.citations,
-        source_figures=told.figures,
-        warnings=[*warnings, *told.warnings],
-    )
+    async def handle(self, request: AgentRequest) -> AgentResult:
+        question, parameters = request.question, request.parameters
+        topic = news_topic(question, parameters)
+        try:
+            articles = await self.services.news.search_news(topic, limit=MAX_ARTICLES)
+        except (ProviderUnavailableError, RateLimitError) as exc:
+            log_event("provider_error", provider="news", error_class=type(exc).__name__)
+            return self.result(
+                "error",
+                findings=["News search is not available right now."],
+                warnings=[f"News search unavailable ({exc})."],
+            )
+        if not articles:
+            return self.result(
+                "partial",
+                findings=[f"No recent news was found for: {topic}."],
+            )
+
+        chunks = [_as_chunk(n, a) for n, a in enumerate(articles, start=1)]
+        told = await self.explain(question, chunks)
+        warnings = list(dict.fromkeys(a.warning for a in articles if a.warning))
+        return self.result(
+            "success",
+            findings=[told.text],
+            citations=told.citations,
+            source_figures=told.figures,
+            warnings=[*warnings, *told.warnings],
+        )

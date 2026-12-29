@@ -12,12 +12,14 @@ import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from app.integrations.base import ProviderUnavailableError, RateLimitError, TTLCache
+from app.integrations.retry import send_with_retry
 from app.observability.logging import log_event
 
 TAVILY_URL = "https://api.tavily.com/search"
 SERPAPI_URL = "https://serpapi.com/search.json"
 SNIPPET_LIMIT = 500
 TAVILY_MAX_RESULTS = 20
+NEWS_RETRIES = 1  # each request counts against a monthly plan
 
 
 class NewsArticle(BaseModel):
@@ -81,7 +83,9 @@ class _HttpNews:
         if cached is not None:
             return list(cast("list[NewsArticle]", cached))
         try:
-            response = await self._send(query, limit)
+            response = await send_with_retry(
+                lambda: self._send(query, limit), service=self.name, retries=NEWS_RETRIES
+            )
         except httpx.HTTPError as exc:
             # Name the error only: its text can contain the URL and the key.
             raise ProviderUnavailableError(

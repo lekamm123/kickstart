@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from app.integrations.base import ProviderUnavailableError, RateLimitError, StockQuoteProvider
 from app.integrations.news import NewsArticle, NewsProvider
-from app.models.evidence import MarketObservation
+from app.models.evidence import MarketObservation, PriceHistory
 from app.observability.logging import log_event
 
 
@@ -44,6 +44,19 @@ class FallbackQuotes:
                 raise error from None  # no sample for this symbol: give the real reason
             log_event("sample_data_used", provider="stock_quotes", error_class=type(error).__name__)
             return quote.model_copy(update={"warning": _warning("quotes are", error)})
+
+    async def price_history(self, symbol: str) -> PriceHistory:
+        try:
+            if self._primary is None:
+                raise ProviderUnavailableError("no API key is set")
+            return await self._primary.price_history(symbol)
+        except (ProviderUnavailableError, RateLimitError) as error:
+            try:
+                history = await self._sample.price_history(symbol)
+            except ProviderUnavailableError:
+                raise error from None
+            log_event("sample_data_used", provider="stock_quotes", error_class=type(error).__name__)
+            return history.model_copy(update={"warning": _warning("prices are", error)})
 
 
 class FallbackNews:

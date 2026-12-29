@@ -91,7 +91,7 @@ thead{display:none}tr{display:block;padding:14px;border-bottom:1px solid var(--l
 <h1>A personal finance tutor that shows its working</h1>
 <p>FinAssist AI answers money questions with a team of specialist agents. Python does the arithmetic, explanations cite their sources, and every answer is checked before you see it. It teaches; it never tells you what to buy.</p>
 <a class="btn" href="https://github.com/lekamm123/kickstart/tree/main/finassist-ai">View the code</a>
-<a class="btn line" href="#demo">Watch the 5-minute demo</a>
+<a class="btn line" href="#demo">Watch the 6-minute demo</a>
 <small>Capstone project. Built with LangGraph, LangChain, FastAPI, Streamlit, FAISS and OpenAI.</small>
 </div>
 <ol class="trace" aria-label="How one question is answered">
@@ -107,12 +107,12 @@ thead{display:none}tr{display:block;padding:14px;border-bottom:1px solid var(--l
 <main>
 <section id="demo" class="tint"><div class="wrap">
 <h2>Watch the demo</h2>
-<p class="lead">Five minutes with narration and captions, covering all five tabs.</p>
+<p class="lead">Six minutes with narration and captions, covering all five tabs.</p>
 <video controls playsinline preload="metadata" poster="images/chat.png" width="1920" height="1080" aria-label="FinAssist AI demo video">
 <source src="video/finassist_demo.mp4" type="video/mp4">
 <track kind="captions" src="video/finassist_demo.vtt" srclang="en" label="English">
 </video>
-<p class="note">Chat in this video uses the rule-based stand-in for the language model. Prices, news and economic figures are real, recorded on 27 December 2026. If it does not play, <a href="video/finassist_demo.mp4" download>download the video</a> (13 MB).</p>
+<p class="note">Chat in this video uses the rule-based stand-in for the language model. Prices, news and economic figures are real, recorded on 28 December 2026. If it does not play, <a href="video/finassist_demo.mp4" download>download the video</a> (19 MB).</p>
 </div></section>
 
 <section id="features"><div class="wrap">
@@ -120,11 +120,12 @@ thead{display:none}tr{display:block;padding:14px;border-bottom:1px solid var(--l
 <p class="lead">Language models explain well, but can invent figures and sources. FinAssist lets the model explain and gives the rest to code that can be tested.</p>
 <div class="cols">
 <div><h3>Exact arithmetic</h3><p>Budgets, savings goals, debt payoff and projections use decimal calculators. The model never does the sums.</p></div>
-<div><h3>Answers with sources</h3><p>Explanations come from 57 short articles, found by meaning and cited in the answer.</p></div>
-<div><h3>Market data and news</h3><p>Quotes from Alpha Vantage, indicators from FRED, and news from SerpApi with Tavily as backup.</p></div>
-<div><h3>Your portfolio explained</h3><p>Upload holdings to see the asset mix, concentration and risk, then ask about them in chat. The server does not store them.</p></div>
+<div><h3>Answers with sources</h3><p>Explanations come from 57 short articles, found by meaning and cited in the answer. A glossary explains 65 terms.</p></div>
+<div><h3>Market data and news</h3><p>Quotes and price trends from Alpha Vantage, indicators from FRED, and news from SerpApi with Tavily as backup.</p></div>
+<div><h3>Your portfolio explained</h3><p>Upload holdings to see the asset mix, a diversification score, fund fees and risk, then ask about them in chat. The server does not store them.</p></div>
 <div><h3>Asks when unsure</h3><p>If a calculation needs a figure you did not give, it asks for it and never assumes zero.</p></div>
 <div><h3>Runs without any keys</h3><p>Demo mode uses labelled sample data and a rule-based stand-in for the language model, so anyone can try it free.</p></div>
+<div><h3>Works with other assistants</h3><p>An MCP server, made for Claude Desktop, offers 12 tools through the same checked API.</p></div>
 </div>
 </div></section>
 
@@ -149,11 +150,11 @@ thead{display:none}tr{display:block;padding:14px;border-bottom:1px solid var(--l
 <p class="lead">Chat runs the agents. The other tabs call the same calculators and data directly, with no language model, because a form already says exactly what you want.</p>
 <div class="shots">
 <figure><img src="images/chat.png" width="852" height="630" loading="lazy" alt="Chat tab answering a budget question with a table of results"><figcaption><h3>Chat</h3><p>Ask in plain words. Each answer lists its calculations, sources and the agents used.</p></figcaption></figure>
-<figure><img src="images/portfolio.png" width="852" height="630" loading="lazy" alt="Portfolio tab showing total value, risk level, concentration and share of stocks"><figcaption><h3>Portfolio</h3><p>Upload a CSV of holdings to see value, risk level, concentration and asset mix.</p></figcaption></figure>
+<figure><img src="images/portfolio.png" width="852" height="630" loading="lazy" alt="Portfolio results: total value, risk level, diversification score, fund fees, a bar chart by holding and a ring chart by asset class"><figcaption><h3>Portfolio</h3><p>Upload a CSV of holdings to see value, risk level, diversification score, fund fees and asset mix.</p></figcaption></figure>
 <figure><img src="images/goals.png" width="852" height="630" loading="lazy" alt="Goals tab showing the monthly saving needed for a target"><figcaption><h3>Goals</h3><p>Enter a target, time and assumed return to get the monthly saving and a yearly chart.</p></figcaption></figure>
-<figure><img src="images/markets.png" width="852" height="630" loading="lazy" alt="Markets tab showing a sample stock quote and its explanation"><figcaption><h3>Markets</h3><p>Get quotes, five economic indicators and recent news in one place.</p></figcaption></figure>
+<figure><img src="images/markets.png" width="852" height="630" loading="lazy" alt="Markets tab showing a chart of sample closing prices with a 20-day average"><figcaption><h3>Markets</h3><p>Get quotes, price trends, five economic indicators and recent news in one place.</p></figcaption></figure>
 </div>
-<p class="note">Screenshots are from demo mode. Holdings, prices and dates are invented samples, not real market data. A fifth tab, Knowledge, lets you search and read all 57 articles, with links to official pages.</p>
+<p class="note">Screenshots are from demo mode. Holdings, prices and dates are invented samples, not real market data. A fifth tab, Knowledge, lets you search and read all 57 articles, with links to official pages, and look up terms in the glossary.</p>
 </div></section>
 
 <section id="workflow" class="tint"><div class="wrap">
@@ -171,7 +172,7 @@ thead{display:none}tr{display:block;padding:14px;border-bottom:1px solid var(--l
 
 <section id="architecture"><div class="wrap">
 <h2>Architecture</h2>
-<p class="lead">The web page talks only to the API, and the API runs the workflow. Select a diagram to open it full size.</p>
+<p class="lead">The web page talks only to the API, and the API runs the workflow. Select a diagram to open it full size. The MCP server came later and is not drawn: like the web page, it only calls the API.</p>
 <h3>The whole system</h3>
 <div class="diagram scroll" tabindex="0" role="region" aria-label="System diagram"><a href="images/architecture-system.png"><img src="images/architecture-system.png" loading="lazy" alt="System diagram: Streamlit calls FastAPI, which runs the LangGraph workflow. The workflow uses calculators, a FAISS retriever, a language model and data adapters."></a></div>
 <h3>The agent workflow</h3>
@@ -212,7 +213,7 @@ thead{display:none}tr{display:block;padding:14px;border-bottom:1px solid var(--l
 <li>One went to the newer tax agent, and one cited a newer article. Both labels were written before those existed.</li>
 <li>The labels were left unchanged, because editing them to pass would make the score meaningless.</li></ul></div>
 <div><h3>How the code is tested</h3><ul>
-<li>456 automated tests run offline with invented data and no cost.</li>
+<li>518 automated tests run offline with invented data and no cost.</li>
 <li>In demo mode, 95 of 100 benchmark questions pass. That measures the rule-based stand-in, not a real model.</li>
 <li>Expected figures come from a separate calculator that shares no code with the app.</li></ul></div>
 </div>
@@ -242,7 +243,9 @@ thead{display:none}tr{display:block;padding:14px;border-bottom:1px solid var(--l
 <li>The articles were written for this project. Key figures were checked against official pages, but no finance professional has reviewed them.</li>
 <li>A question covering many topics may get only part of an answer. The app names the parts it recognizes as unanswered, but can miss some.</li>
 <li>Content covers the United States and US dollars only.</li>
-<li>There is no login. Run it on your own computer, with invented data.</li></ul></div>
+<li>There is no login. Run it on your own computer, with invented data.</li>
+<li>OpenAI retires the tested model, <code>gpt-4.1-mini</code>, on 14 January 2027. Its replacement has not been tried. Demo mode is not affected.</li>
+<li>No one outside the project has tried the app yet, and the cloud deployment steps have not been run.</li></ul></div>
 <div><h3>Not built yet</h3><ul>
 <li>Saving profiles and chats in a database. They are lost on restart.</li>
 <li>User accounts, which a public deployment would need.</li>

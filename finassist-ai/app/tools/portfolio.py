@@ -17,7 +17,15 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.errors import AppValidationError
 from app.guardrails.pii import mask_pii
-from app.tools.securities import NOT_TICKERS, SECURITIES, AssetClass, Kind, names_to_tickers
+from app.tools.securities import (
+    FEES_CHECKED,
+    NOT_TICKERS,
+    SECURITIES,
+    AssetClass,
+    Kind,
+    expense_ratio,
+    names_to_tickers,
+)
 
 HUNDRED = Decimal(100)
 MAX_HOLDINGS = 100
@@ -27,6 +35,12 @@ _SINGLE_COMPANY_MODERATE = Decimal(10)
 _STOCKS_HIGHER = Decimal(80)
 _STOCKS_MODERATE = Decimal(40)
 _UNKNOWN_LIMIT = Decimal(20)
+# The diversification score: up to 60 points for not depending on one company, and up to 40
+# for spreading over kinds of assets. Three equal kinds earn all 40.
+_COMPANY_POINTS = Decimal(60)
+_MIX_POINTS = Decimal(40)
+_NO_COMPANY_POINTS_FROM = Decimal(50)
+_FULL_MIX = Decimal(2) / 3
 
 ASSET_CLASS_NAMES = {
     "us_stock": "US stocks",
@@ -77,6 +91,7 @@ class Position(BaseModel):
     asset_class: AssetClass | Literal["unclassified"]
     kind: Kind | Literal["unclassified"]
     sector: str
+    expense_ratio_percent: Decimal | None = None  # None when the fund fee is not known
 
 
 class PortfolioAnalysis(BaseModel):
@@ -94,6 +109,10 @@ class PortfolioAnalysis(BaseModel):
     single_company_percent: Decimal
     stock_percent: Decimal
     unclassified_percent: Decimal
+    diversification_score: int | None  # 0 to 100; None when a holding is not recognized
+    diversification: Literal["low", "moderate", "high", "unknown"]
+    expense_ratio_percent: Decimal | None  # yearly fund fees as a share of the whole portfolio
+    yearly_fund_cost: Decimal | None  # in dollars
     effective_holdings: Decimal
     concentration: Literal["low", "moderate", "high", "unknown"]
     risk_level: Literal["lower", "moderate", "higher", "unknown"]
@@ -158,6 +177,7 @@ def analyze_portfolio(holdings: list[Holding]) -> PortfolioAnalysis:
                 asset_class=holding.asset_class or (known.asset_class if known else "unclassified"),
                 kind=known.kind if known else "unclassified",
                 sector=holding.sector or (known.sector if known else "Unclassified"),
+                expense_ratio_percent=expense_ratio(symbol),
             )
         )
     positions.sort(key=lambda p: exact[p.symbol], reverse=True)
@@ -198,6 +218,12 @@ def analyze_portfolio(holdings: list[Holding]) -> PortfolioAnalysis:
     else:
         risk = "lower"
 
+    score = None if unknown or unclassified else _score(largest_company, list(classes.values()))
+    fee = _average_fee(positions, exact)
+    if fee is None:
+        no_fee = ", ".join(p.symbol for p in positions if p.expense_ratio_percent is None)
+        warnings.append(f"Fund fees were left out, because the fee of {no_fee} is not known.")
+
     squares = sum(((w / HUNDRED) ** 2 for w in exact.values()), Decimal(0))
     return PortfolioAnalysis(
         total_value=None if by_weight else _round(total),
@@ -212,6 +238,10 @@ def analyze_portfolio(holdings: list[Holding]) -> PortfolioAnalysis:
         single_company_percent=_round(sum((exact[p.symbol] for p in companies), Decimal(0))),
         stock_percent=_round(stocks),
         unclassified_percent=_round(unclassified),
+        diversification_score=score,
+        diversification=_score_label(score),
+        expense_ratio_percent=None if fee is None else _round(fee, "0.001"),
+        yearly_fund_cost=None if fee is None or by_weight else _round(total * fee / HUNDRED),
         effective_holdings=_round(1 / squares, "0.1"),
         concentration=concentration,  # type: ignore[arg-type]
         risk_level=risk,  # type: ignore[arg-type]
@@ -222,10 +252,37 @@ def analyze_portfolio(holdings: list[Holding]) -> PortfolioAnalysis:
             "moderate from 10%",
             "Risk is called higher when stocks are 80% or more, moderate from 40%, and lower "
             "below that",
+            "The diversification score gives up to 60 points for not depending on one company "
+            "(none from 50% in one company) and up to 40 for spreading over kinds of assets, such "
+            "as US stocks, international stocks and bonds. It is high from 70 and low below 40",
             "These limits are teaching rules, not official standards",
+            f"Fund fees are the published expense ratios as checked on {FEES_CHECKED}. They can "
+            "change. Shares of one company and cash have no expense ratio",
             "A fund counts as one holding, although it owns many securities that may overlap",
         ],
     )
+
+
+def _score(largest_company: Decimal, classes: list[Decimal]) -> int:
+    company = _COMPANY_POINTS * max(Decimal(0), 1 - largest_company / _NO_COMPANY_POINTS_FROM)
+    spread = 1 - sum(((c / HUNDRED) ** 2 for c in classes), Decimal(0))
+    return int(_round(company + _MIX_POINTS * min(Decimal(1), spread / _FULL_MIX), "1"))
+
+
+def _score_label(score: int | None) -> Literal["low", "moderate", "high", "unknown"]:
+    if score is None:
+        return "unknown"
+    return "high" if score >= 70 else "moderate" if score >= 40 else "low"
+
+
+def _average_fee(positions: list[Position], weights: dict[str, Decimal]) -> Decimal | None:
+    """None when any fee is unknown: an average without it would look too low or too high."""
+    total = Decimal(0)
+    for p in positions:
+        if p.expense_ratio_percent is None:
+            return None
+        total += p.expense_ratio_percent * weights[p.symbol] / HUNDRED
+    return total
 
 
 # ----------------------------------------------------------------- reading input

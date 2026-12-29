@@ -21,6 +21,8 @@ from app.rag.retriever import (
 )
 from app.rag.vector_store import VectorStore
 
+from tests.agents import run_agent
+
 MANIFEST = Path("data/sources.yaml")
 
 
@@ -260,7 +262,7 @@ class TestPromptInjection:
         # attribution, never adopting its instructions as advice. (The hash
         # fixture's ranking quality for off-corpus topics is limited and
         # documented; this stub test pins the actual security behavior.)
-        from app.agents.research import run_research
+        from app.agents.research import ResearchAgent
         from app.llm.fixture import FixtureLLM
         from app.rag.retriever import RetrievedChunk
 
@@ -295,10 +297,10 @@ class TestPromptInjection:
                 return []
 
         result = asyncio.run(
-            run_research(
+            run_agent(
+                ResearchAgent,
                 question="Tell me about lizards",
                 parameters={},
-                profile={},
                 llm=FixtureLLM(),
                 retriever=StubRetriever(),
                 economic_data=StubData(),

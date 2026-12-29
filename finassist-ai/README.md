@@ -1,6 +1,6 @@
 # FinAssist AI
 
-**[Project page and 5-minute demo video](https://lekamm123.github.io/kickstart/)**
+**[Project page and 6-minute demo video](https://lekamm123.github.io/kickstart/)**
 
 A multi-agent personal finance **education** assistant built as a capstone project.
 It interprets user questions, retrieves financial education material (RAG),
@@ -24,21 +24,29 @@ One chat box serves all of them. A LangGraph supervisor picks the agents a quest
 | News synthesizer | Recent financial news with links | `news.py` |
 | Tax education | 401(k), IRA and Roth accounts, capital gains. Never tax advice. | `tax.py` |
 
-Budget and retirement projection agents are included too. The web page has five tabs:
-**Chat, Portfolio, Markets, Goals** and **Knowledge**. Every answer ends with a disclaimer.
+Budget and retirement projection agents are included too. Every answer ends with a disclaimer.
+The web page has five tabs:
+
+- **Chat:** all the agents, with follow-up questions
+- **Portfolio:** value, asset mix, diversification score, risk level and fund fees, with charts
+- **Markets:** quotes, price trends, economic indicators with charts, and news
+- **Goals:** monthly saving for a target, and spending by category
+- **Knowledge:** 57 articles and a 65-term glossary
+
+An [MCP server](docs/mcp.md) offers the same tools to Claude Desktop.
 
 ## The three core capstone requirements
 
 | Requirement | Implementation |
 |---|---|
-| Multi-agent architecture (LangGraph) | `app/workflows/graph.py` — a real `StateGraph`: supervisor routes to nine specialists, then synthesis and compliance nodes |
+| Multi-agent architecture (LangGraph) | `app/workflows/graph.py` — a real `StateGraph`: supervisor routes to nine specialists, which share the `BaseAgent` class, then synthesis and compliance nodes |
 | RAG with a vector database (FAISS) | `app/rag/` — 57 articles, overlapping chunks, `all-MiniLM-L6-v2` embeddings, FAISS index, citation-grounded retrieval. Qdrant is an option. |
 | External API integration | `app/integrations/` — FRED, Alpha Vantage, and Tavily or SerpApi adapters with typed errors, caching, rate-limit handling, and labeled offline fixtures |
 
 ## Quick start (demo mode, no credentials)
 
 Requires: Python 3.12 and [uv](https://docs.astral.sh/uv/). Docker is optional
-(see *Deployment* below).
+(see [docs/deployment.md](docs/deployment.md)).
 
 ```bash
 cp .env.example .env
@@ -88,6 +96,7 @@ Expected: a `ChatResponse` with `status: "success"`, a
 | Build & launch all services | `docker compose up --build -d --wait` (uses `.env`, so live mode there means paid calls) |
 | The same, always in demo mode | `docker compose --env-file .env.example up --build -d --wait` |
 | Smoke test a running stack | `uv run python scripts/smoke_test.py` |
+| Start the MCP server (Claude Desktop does this itself) | `uv run python -m app.mcp_server` |
 
 `make setup / test / lint / demo / ingest / evaluate` targets are also provided.
 
@@ -97,18 +106,31 @@ Expected: a `ChatResponse` with `status: "success"`, a
 - **API** (`app/api/`): FastAPI + Pydantic v2, `/api/v1` routes, OpenAPI docs.
 - **Orchestrator** (`app/workflows/`): LangGraph `StateGraph` with conditional
   edges, bounded steps, and per-session checkpoints.
-- **Agents** (`app/agents/`): supervisor, nine specialists, synthesis, compliance — each with its own prompt,
-  tools and typed outputs.
+- **Agents** (`app/agents/`): supervisor, nine specialists built on one base class, synthesis and
+  compliance, each with its own prompt, tools and typed outputs.
 - **Tools** (`app/tools/`): pure Decimal financial calculators (no LLM math).
 - **RAG** (`app/rag/`): allowlisted source manifest, chunker, embeddings,
   FAISS index (or Qdrant), retrieval with provenance.
 - **Integrations** (`app/integrations/`): async FRED, Alpha Vantage, Tavily and
-  SerpApi adapters, plus labeled sample data.
+  SerpApi adapters with exponential backoff, plus labeled sample data.
+- **MCP server** (`app/mcp_server.py`): the API's functions as tools for AI assistants.
 - **Persistence** (`app/repositories/`): in-memory repositories (P0);
   PostgreSQL backend is a documented deferred item.
 
-See `docs/architecture.md` for diagrams and `docs/decisions.md` for the
-decision log.
+## Documentation
+
+| Read | For |
+|---|---|
+| [docs/architecture.md](docs/architecture.md) | Diagrams and how a question flows |
+| [docs/api.md](docs/api.md) | Every route, with examples |
+| [docs/demo.md](docs/demo.md) | A 15-minute walk through the app |
+| [docs/troubleshooting.md](docs/troubleshooting.md) | What to do when something fails |
+| [docs/research.md](docs/research.md) | Existing products, and LangChain, LangGraph and CrewAI compared |
+| [docs/decisions.md](docs/decisions.md) | Technology choices, and what was left out |
+| [docs/mcp.md](docs/mcp.md) | Use FinAssist from Claude Desktop |
+| [docs/deployment.md](docs/deployment.md) | Docker, a cloud server or Cloud Run |
+| [docs/acceptance-testing.md](docs/acceptance-testing.md) | The form for trying the app with real people |
+| [docs/security.md](docs/security.md) | Controls and known gaps |
 
 ## Configuration
 
@@ -142,6 +164,9 @@ at `GET /api/v1/health/ready`.
    free local model.
 3. Restart the API. Check `GET /api/v1/health/ready` to see which providers are
    live.
+
+> **OpenAI shuts down `gpt-4.1-mini` on 14 January 2027.** Its replacement has not been tried here.
+> See [docs/decisions.md](docs/decisions.md#language-model). Demo mode is not affected.
 
 Live mode was tried with `gpt-4.1-mini` on 2026-12-23: five questions,
 then the 30 held-out questions four times: 70.0% task success, 83.3% after fixes,
@@ -209,10 +234,11 @@ billed calls per question.
 app/            API, agents, workflows (LangGraph), tools, RAG, integrations
 frontend/       Streamlit UI
 scripts/        ingestion CLI, smoke tests
-data/           source manifest, synthetic corpus, fixtures, sample CSVs
+data/           source manifest, articles, glossary, fixtures, sample CSVs
 evaluation/     benchmarks, held-out set, reference calculator, runner
 tests/          unit / integration / e2e / live (opt-in)
-docs/           architecture, decisions, api, demo, security
+deploy/         Cloud Run service definition
+docs/           see the list above
 ```
 
 ## Known limitations
@@ -223,8 +249,10 @@ docs/           architecture, decisions, api, demo, security
 - The knowledge articles were written for this project. Key figures were checked against
   official pages, but no finance professional has reviewed them.
 - Portfolio risk labels are simple teaching rules. Only about 30 common tickers are
-  recognized; others are reported as unclassified.
-- `demo/finassist_demo.mp4` (5 minutes, with captions) was recorded on 2026-12-27. Chat uses the
+  recognized; others are reported as unclassified. Their fund fees were checked on 2026-12-28.
+- No one outside the project has tried the app yet, the cloud steps have not been run, and the MCP
+  server has not been opened in Claude Desktop itself.
+- `demo/finassist_demo.mp4` (6 minutes, with captions) was recorded on 2026-12-28. Chat uses the
   rule-based stand-in for the language model; prices, news and economic figures are real.
 - Profiles and sessions are held in memory and lost on restart.
 - There is no authentication. Run it locally only.

@@ -25,8 +25,10 @@ summary line.
 - All arithmetic lives in `app/tools`, uses `Decimal`, and never involves an LLM.
 - Adapters, agents and routes are async. Run slow or blocking work in a thread.
 - Send a news service only a short topic, never the user's question.
+- A new specialist subclasses `BaseAgent` and is listed in `app/agents/registry.py`.
 - Agents return typed results. Do not put clients or secrets in graph state.
 - A blocked request must never reach the supervisor.
+- Call outside services through `send_with_retry`. Do not retry refused requests.
 - Leave a figure out when its meaning is unclear. Never assume zero.
 - Label fixture data everywhere it appears. In live mode only quotes and news may
   fall back to it, always with a visible warning (`MOCK_DATA_FALLBACK`).

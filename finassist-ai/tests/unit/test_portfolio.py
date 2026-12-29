@@ -12,6 +12,7 @@ from app.tools.portfolio import (
     parse_portfolio_csv,
     parse_portfolio_text,
 )
+from app.tools.securities import SECURITIES, expense_ratio
 
 
 def _by_value(**values):
@@ -111,3 +112,43 @@ def test_dollars_and_shares_in_a_question():
     assert [h.value for h in dollars] == [Decimal(6000), Decimal(4000)]
     shares = parse_portfolio_text("I hold 10 shares of AAPL and 5 KO shares")
     assert [(h.symbol, h.shares) for h in shares] == [("AAPL", 10), ("KO", 5)]
+
+
+@pytest.mark.parametrize(
+    ("values", "score", "label"),
+    [
+        ({"AAPL": 100}, 0, "low"),  # one company, one kind of asset
+        ({"VTI": 100}, 60, "moderate"),  # no single company, but one kind of asset
+        ({"VTI": 40, "VXUS": 30, "BND": 30}, 100, "high"),  # spread is 0.66 of 0.667
+        ({"VTI": 50, "BND": 30, "AAPL": 20}, 61, "moderate"),  # 36 + 40 * 0.42 / 0.667
+        ({"AAPL": 50, "BND": 50}, 30, "low"),
+    ],
+)
+def test_diversification_score(values, score, label):
+    result = analyze_portfolio(_by_value(**values))
+    assert (result.diversification_score, result.diversification) == (score, label)
+
+
+def test_fund_fees_are_weighted_by_size():
+    result = analyze_portfolio(_by_value(VTI=5000, QQQ=2500, AAPL=2500))
+    # 50% at 0.03, 25% at 0.18 and 25% without a fund fee
+    assert result.expense_ratio_percent == Decimal("0.060")
+    assert result.yearly_fund_cost == Decimal("6.00")
+
+
+def test_percentages_give_a_fee_without_a_dollar_cost():
+    result = analyze_portfolio([Holding(symbol="VTI", weight_percent=100)])
+    assert result.expense_ratio_percent == Decimal("0.030")
+    assert result.yearly_fund_cost is None
+
+
+def test_an_unknown_holding_leaves_out_the_score_and_the_fee():
+    result = analyze_portfolio(_by_value(ZZZZ=100, VTI=9900))
+    assert result.diversification_score is None
+    assert result.diversification == "unknown"
+    assert result.expense_ratio_percent is None
+    assert any("the fee of ZZZZ is not known" in w for w in result.warnings)
+
+
+def test_every_listed_fund_has_a_fee():
+    assert all(expense_ratio(symbol) is not None for symbol in SECURITIES)

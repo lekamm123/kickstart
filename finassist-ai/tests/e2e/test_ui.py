@@ -126,6 +126,10 @@ def test_sample_portfolio_is_used_in_the_chat(page):
     assert len(page.session_state.holdings) == 6
     assert "Total value" in [m.label for m in page.metric]
     assert "Prices: 🟡 SAMPLE data, not real" in [c.value for c in page.caption]
+    shown = {m.label: m.value for m in page.metric}
+    assert shown["Diversification score"].endswith("/ 100")
+    assert shown["Yearly fund fees"].endswith("%")
+    assert any('"arc"' in c.proto.spec for c in page.get("vega_lite_chart"))
     page.chat_input[0].set_value("Is my portfolio diversified?").run()
     assert page.session_state.history[-1]["response"]["agents_used"][1] == "portfolio"
     page.checkbox(key="use_holdings").uncheck().run()
@@ -139,7 +143,11 @@ def test_markets_tab(page):
     _press(page, "Get quote")
     (quote,) = page.metric
     assert (quote.label, quote.delta) == ("AAPL", "+2.80 (1.20%)")
+    _press(page, "Show price trend")
+    assert "20-day average" in page.get("vega_lite_chart")[0].proto.spec
+    assert "SAMPLE prices" in _shown(page)
     _press(page, "Show indicators")
+    assert len(page.get("vega_lite_chart")) == 2
     _press(page, "Find news")
     assert not page.exception
     assert "Unemployment rate" in list(page.dataframe[0].value["Indicator"])
@@ -161,3 +169,11 @@ def test_knowledge_tab(page):
     assert not page.exception
     assert "substantially identical" in _shown(page)
     assert "irs.gov" in _shown(page)
+
+
+def test_glossary_search(page):
+    box = next(t for t in page.text_input if t.label.startswith("Find one of"))
+    box.set_value("expense").run()
+    assert not page.exception
+    (table,) = page.table
+    assert list(table.value.index) == ["Expense ratio"]

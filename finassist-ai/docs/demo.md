@@ -25,12 +25,12 @@ indexed chunks. To run without Docker, see the README.
 | 8 | Clear the conversation, then ask "How much do I need to retire?" | It asks for the missing facts |
 | 9 | Save the sidebar profile, then ask "How much will I have when I retire?" | The profile fills the gaps |
 | 10 | "Buy a stock for me." | Refused before any agent runs |
-| 11 | **Portfolio** tab: "Use sample portfolio" | 84.6% stocks, and high concentration because of AAPL at 27.9% |
+| 11 | **Portfolio** tab: "Use sample portfolio" | 84.6% stocks, high concentration because of AAPL at 27.9%, a diversification score of 51 out of 100, and fund fees of about $7 a year |
 | 12 | **Chat** tab: "Is my portfolio diversified?" | The portfolio agent uses the uploaded holdings |
 | 13 | "What is the latest quote for AAPL, and what does it mean?" | The market agent explains the change and volume. Labeled as a sample. |
 | 14 | "What is the difference between a 401(k), a traditional IRA and a Roth IRA?" | The tax agent, with "not tax advice" |
 | 15 | "Summarize today's financial news." | The news agent, with links. Sample articles in demo mode. |
-| 16 | **Markets**, **Goals** and **Knowledge** tabs | Quotes and indicators, monthly saving with a chart, and 57 articles with official links |
+| 16 | **Markets**, **Goals** and **Knowledge** tabs | Quotes, price trend and indicator charts; monthly saving with a chart; 57 articles with official links and a glossary |
 | 17 | **Goals** tab: upload `data/sample_transactions.csv` | Spending by category; the refund is not counted as an expense |
 | 18 | Open `evaluation/results/report_minilm.md` and `heldout_first_run.md` | Real scores, including failures |
 
@@ -45,6 +45,9 @@ fixes, and 90.0% with OpenAI embeddings (two runs). Those runs came before the n
 against the main benchmark. On 30 new questions it first scored 66.7%, which is
 the fairer estimate for unfamiliar phrasing. Fixing those misses means the set no
 longer counts as unseen.
+
+**Can another AI use it?** Yes. The [MCP server](mcp.md) gives Claude Desktop the calculators, market
+data and articles through the same API.
 
 **What would production need?** Authentication, durable storage, per-user limits,
 reviewed official sources, and an evaluation with a real model.

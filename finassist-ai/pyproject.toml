@@ -24,6 +24,7 @@ dependencies = [
     "torch>=2.5",
     "langchain-openai>=0.3",
     "langchain-huggingface>=0.1",
+    "mcp>=1.9",
 ]
 
 [dependency-groups]

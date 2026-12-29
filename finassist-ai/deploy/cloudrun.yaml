@@ -1,0 +1,49 @@
+# One Cloud Run service with two containers from the same image. See docs/deployment.md.
+# Replace IMAGE before use. Demo mode: no keys and no paid calls. Not yet deployed or tested.
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: finassist
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/maxScale: "1" # state is in memory, so never run two copies
+        run.googleapis.com/startup-cpu-boost: "true"
+        run.googleapis.com/container-dependencies: '{"web":["api"]}'
+    spec:
+      timeoutSeconds: 3600 # the web page keeps a WebSocket open
+      containers:
+        - name: web
+          image: IMAGE
+          command: [streamlit]
+          args:
+            - run
+            - frontend/streamlit_app.py
+            - --server.port=8501
+            - --server.address=0.0.0.0
+            - --server.headless=true
+            - --browser.gatherUsageStats=false
+          ports:
+            - containerPort: 8501 # the only container that receives traffic
+          env:
+            - name: API_BASE_URL
+              value: http://localhost:8000
+          resources:
+            limits: {cpu: "1", memory: 512Mi}
+        - name: api
+          image: IMAGE
+          env:
+            - name: APP_MODE
+              value: demo
+            - name: LLM_PROVIDER
+              value: fixture
+            - name: EMBEDDING_PROVIDER
+              value: sentence-transformers
+          resources:
+            limits: {cpu: "1", memory: 2Gi}
+          startupProbe:
+            httpGet: {path: /api/v1/health/live, port: 8000}
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 24

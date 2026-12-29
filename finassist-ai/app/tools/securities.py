@@ -7,6 +7,7 @@ reported as unclassified: nothing here is ever guessed.
 from __future__ import annotations
 
 import re
+from decimal import Decimal
 from typing import Literal, NamedTuple
 
 AssetClass = Literal["us_stock", "international_stock", "bond", "cash", "real_estate", "other"]
@@ -18,6 +19,38 @@ class Security(NamedTuple):
     kind: Kind
     asset_class: AssetClass
     sector: str
+
+
+# Yearly fund fees in percent, from each fund company's own pages or filings. They change.
+FEES_CHECKED = "2026-12-28"
+_FUND_FEES = {
+    "VTI": "0.03",
+    "VOO": "0.03",
+    "SPY": "0.0945",
+    "IVV": "0.03",
+    "QQQ": "0.18",
+    "IWM": "0.19",
+    "VXUS": "0.05",
+    "VEA": "0.03",
+    "VWO": "0.06",
+    "BND": "0.03",
+    "AGG": "0.03",
+    "VNQ": "0.13",
+}
+
+
+def expense_ratio(symbol: str) -> Decimal | None:
+    """The yearly fund fee in percent, or None when it is not known.
+
+    A share of one company, or cash, is not a fund and has no such fee.
+    """
+    known = SECURITIES.get(symbol)
+    if known is None:
+        return None
+    if known.kind != "fund":
+        return Decimal(0)
+    fee = _FUND_FEES.get(symbol)
+    return Decimal(fee) if fee else None
 
 
 SECURITIES: dict[str, Security] = {

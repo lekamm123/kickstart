@@ -65,3 +65,29 @@ def test_knowledge(client):
     assert client.get("/api/v1/knowledge/articles/..%2F..%2F.env").status_code == 404
     hits = client.get("/api/v1/knowledge/search", params={"q": "wash sale"}).json()
     assert hits[0]["document_id"] == "wash-sales"
+
+
+def test_price_history(client):
+    body = client.get("/api/v1/market/quotes/aapl/history").json()
+    assert body["history"]["fixture"] is True
+    assert len(body["trend"]["outputs"]["line"]) == 100
+    assert "SAMPLE" in body["explanation"]
+    assert client.get("/api/v1/market/quotes/ZZZZ/history").status_code == 503
+
+
+def test_indicator_history_is_oldest_first(client):
+    rows = client.get("/api/v1/market/indicators/UNRATE/history").json()
+    dates = [r["observed_at"] for r in rows]
+    assert len(dates) == 12
+    assert dates == sorted(dates)
+    assert all(r["fixture"] for r in rows)
+    assert client.get("/api/v1/market/indicators/SECRET/history").status_code == 404
+
+
+def test_glossary(client):
+    terms = client.get("/api/v1/knowledge/glossary").json()
+    names = [t["term"] for t in terms]
+    assert len(names) >= 60
+    assert names == sorted(set(names), key=str.casefold)
+    articles = {a["document_id"] for a in client.get("/api/v1/knowledge/articles").json()}
+    assert {t["article"] for t in terms if t["article"]} <= articles

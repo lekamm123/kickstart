@@ -9,19 +9,10 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.agents.registry import SPECIALISTS
 from app.workflows.state import FinanceState
 
-SPECIALIST_NODES = (
-    "budget",
-    "retirement",
-    "research",
-    "investment",
-    "debt_goals",
-    "portfolio",
-    "market",
-    "news",
-    "tax",
-)
+SPECIALIST_NODES = tuple(agent.name for agent in SPECIALISTS)
 
 
 def after_validate(state: FinanceState) -> str:

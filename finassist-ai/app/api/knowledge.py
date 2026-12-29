@@ -7,8 +7,9 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Annotated
 
+import yaml
 from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.chat import _container
 from app.dependencies import AppContainer
@@ -17,6 +18,7 @@ from app.rag.ingest import load_manifest
 from app.rag.loader import load_file
 
 MANIFEST = Path("data/sources.yaml")
+GLOSSARY = Path("data/glossary.yaml")
 
 router = APIRouter(prefix="/knowledge", tags=["knowledge"])
 
@@ -43,6 +45,27 @@ class SearchHit(BaseModel):
     title: str
     excerpt: str
     score: float
+
+
+class GlossaryTerm(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    term: str = Field(min_length=1)
+    meaning: str = Field(min_length=1)
+    article: str | None = None  # document_id of the article that explains more
+
+
+@lru_cache
+def glossary() -> list[GlossaryTerm]:
+    entries = yaml.safe_load(GLOSSARY.read_text(encoding="utf-8"))
+    terms = [GlossaryTerm.model_validate(entry) for entry in entries]
+    return sorted(terms, key=lambda t: t.term.casefold())
+
+
+@router.get("/glossary", response_model=list[GlossaryTerm])
+async def list_glossary() -> list[GlossaryTerm]:
+    """Short meanings of the financial words the articles use, in alphabetical order."""
+    return await asyncio.to_thread(glossary)
 
 
 @lru_cache

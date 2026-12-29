@@ -80,3 +80,26 @@ class MarketObservation(BaseModel):
         if not v.is_finite():
             raise ValueError("observation value must be finite")
         return v
+
+
+class PricePoint(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    date: str
+    close: Decimal = Field(gt=0)
+
+
+class PriceHistory(BaseModel):
+    """Daily closing prices of one symbol, oldest first."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    provider: str = Field(min_length=1)
+    symbol: str = Field(min_length=1)
+    points: list[PricePoint] = Field(min_length=2)
+    fetched_at: str
+    stale: bool = False
+    source_url: str = Field(min_length=1)
+    fixture: bool = False
+    warning: str | None = None  # why sample or older data is shown
+    notes: list[str] = Field(default_factory=list)

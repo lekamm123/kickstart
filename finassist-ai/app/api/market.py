@@ -10,16 +10,19 @@ from pydantic import BaseModel, ConfigDict
 
 from app.api.chat import _container
 from app.dependencies import AppContainer
-from app.errors import ProviderUnavailable, RateLimited
+from app.errors import NotFoundError, ProviderUnavailable, RateLimited
 from app.integrations.base import ProviderUnavailableError, RateLimitError
 from app.integrations.news import NewsArticle
-from app.models.evidence import CalculationResult, MarketObservation
-from app.tools.descriptions import describe_quote
-from app.tools.market import quote_change
+from app.models.evidence import CalculationResult, MarketObservation, PriceHistory
+from app.tools.descriptions import describe_price_trend, describe_quote
+from app.tools.market import price_trend, quote_change
 
 router = APIRouter(prefix="/market", tags=["market"])
 
-INDICATORS = ("UNRATE", "CPIAUCSL", "FEDFUNDS", "DGS10", "A191RL1Q225SBEA")
+# Each headline series, and how many of its values the trend chart shows: about five
+# years of monthly or quarterly figures, or five months of daily ones.
+INDICATORS = {"UNRATE": 60, "CPIAUCSL": 60, "FEDFUNDS": 60, "DGS10": 100, "A191RL1Q225SBEA": 20}
+Symbol = Annotated[str, Path(pattern=r"^[A-Za-z][A-Za-z0-9.\-]{0,9}$")]
 
 
 class QuoteResponse(BaseModel):
@@ -27,6 +30,14 @@ class QuoteResponse(BaseModel):
 
     quote: MarketObservation
     change: CalculationResult | None
+    explanation: str
+
+
+class HistoryResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    history: PriceHistory
+    trend: CalculationResult
     explanation: str
 
 
@@ -39,7 +50,7 @@ class IndicatorsResponse(BaseModel):
 
 @router.get("/quotes/{symbol}", response_model=QuoteResponse)
 async def get_quote(
-    symbol: Annotated[str, Path(pattern=r"^[A-Za-z][A-Za-z0-9.\-]{0,9}$")],
+    symbol: Symbol,
     container: AppContainer = Depends(_container),
 ) -> QuoteResponse:
     try:
@@ -50,6 +61,41 @@ async def get_quote(
         raise ProviderUnavailable(f"No quote for {symbol.upper()}: {exc}") from exc
     change = quote_change(quote)
     return QuoteResponse(quote=quote, change=change, explanation=describe_quote(quote, change))
+
+
+@router.get("/quotes/{symbol}/history", response_model=HistoryResponse)
+async def get_price_history(
+    symbol: Symbol, container: AppContainer = Depends(_container)
+) -> HistoryResponse:
+    """About 100 trading days of closing prices. Live, this uses one Alpha Vantage request."""
+    try:
+        history = await container.stock_quotes.price_history(symbol.upper())
+    except RateLimitError as exc:
+        raise RateLimited(str(exc), retry_after_seconds=exc.retry_after_seconds) from exc
+    except ProviderUnavailableError as exc:
+        raise ProviderUnavailable(f"No price history for {symbol.upper()}: {exc}") from exc
+    trend = price_trend(history)
+    return HistoryResponse(
+        history=history, trend=trend, explanation=describe_price_trend(history, trend)
+    )
+
+
+@router.get("/indicators/{series_id}/history", response_model=list[MarketObservation])
+async def get_indicator_history(
+    series_id: str, container: AppContainer = Depends(_container)
+) -> list[MarketObservation]:
+    """Past values of one headline series, oldest first."""
+    if series_id not in INDICATORS:
+        raise NotFoundError("indicator not found")
+    try:
+        found = await container.economic_data.economic_series(
+            series_id, limit=INDICATORS[series_id]
+        )
+    except RateLimitError as exc:
+        raise RateLimited(str(exc), retry_after_seconds=exc.retry_after_seconds) from exc
+    except ProviderUnavailableError as exc:
+        raise ProviderUnavailable(f"No history for {series_id}: {exc}") from exc
+    return found[::-1]
 
 
 @router.get("/indicators", response_model=IndicatorsResponse)

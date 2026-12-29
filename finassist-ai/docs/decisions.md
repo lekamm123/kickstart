@@ -1,5 +1,39 @@
 # Decisions
 
+## Technology choices
+
+The course allows other tools if the choice is explained. [research.md](research.md) compares the
+agent frameworks and existing products.
+
+| Part | Choice | Why, and what else was possible |
+|---|---|---|
+| Workflow | LangGraph | The order of steps and the limits are written in code and can be tested. CrewAI lets a manager model decide more. |
+| Model connection | LangChain | One interface, so another model is a settings change plus testing |
+| Vector search | FAISS | Fast and free for 156 chunks, with no server. Qdrant is ready behind the same interface; Pinecone and similar services need an account. |
+| Embeddings | `all-MiniLM-L6-v2` | Free, runs on the computer, and measured on this project's questions |
+| API | FastAPI | Async, checks input with Pydantic and documents itself. The course does not ask for a separate API; it lets the web page, the tests and the MCP server share one set of checks. |
+| Web page | Streamlit | Suggested by the course. Forms, tables and charts in Python alone. |
+| Prices | Alpha Vantage | An official API with a free key. `yfinance` needs no key, but it is an unofficial reader of Yahoo pages. |
+| Economic figures | FRED | Official source, free, with dates and units |
+| News | SerpApi, with Tavily as backup | Two free plans, so one can run out |
+| Data for MCP clients | Official MCP Python SDK | Works with Claude Desktop |
+
+### Language model
+
+The course suggests Gemini 2.0 Flash. This project uses OpenAI's `gpt-4.1-mini`.
+
+- Google shut down `gemini-2.0-flash` on 1 June 2026, before live mode was built in December
+  ([Google's list](https://ai.google.dev/gemini-api/docs/deprecations)), so it could not be used.
+- An OpenAI key was already set up for the project. `gpt-4.1-mini` follows instructions well at a
+  low cost, and answers without a separate reasoning step.
+- It was measured on 30 held-out questions, most recently at 26 of 30. No other model was measured.
+
+**This choice has an end date.** OpenAI
+[shuts down `gpt-4.1-mini` on 14 January 2027](https://developers.openai.com/api/docs/deprecations)
+and names `gpt-6-luna` as the replacement. The model name is a setting (`OPENAI_MODEL`), but the
+newer model reasons by default and may not accept the fixed temperature the app sends. Change it
+only after a small paid trial, then run the 30 questions again. Demo mode is not affected.
+
 ## Made
 
 | Decision | Reason |
@@ -19,6 +53,13 @@
 | Tests use word-matching embeddings | They need no download and never vary. MiniLM is measured with `--minilm`. |
 | Sample quotes and news in live mode | The brief asks for a fallback, and 25 free requests a day run out quickly. Each sample carries a warning. FRED has no fallback. |
 | The adapter counts its own requests | A refused request can still count against the free plan. |
+| One base class for all specialists | Timing, logging, search, wording and error handling are written once. An unexpected error in one specialist no longer loses the others' answers. |
+| Specialists are listed in one registry | The graph is built from the list, so a new agent needs no change to the workflow. |
+| Waits double between retries | A short outage is ridden out: 0.5, 1, then 2 seconds, plus a little randomness. FRED gets two retries. Alpha Vantage and news get one, because each request uses up a plan. Refused requests get none. |
+| The diversification score is a fixed rule | Up to 60 points for not depending on one company and up to 40 for spreading over kinds of assets. It is a teaching aid, explained beside the result, and left out when a holding is not recognized. |
+| Fund fees are a dated list | Taken from fund companies' own pages and filings on 2026-12-28. No free service supplies them. An unknown fee is left out, never counted as zero. |
+| Price charts load only on request | Each uses one of 25 daily requests. FRED charts have no such limit. |
+| The MCP server calls the API | Same checks, masking and request counts as the web page, and no keys in Claude Desktop. |
 | Holdings travel with each question | Nothing about a portfolio is stored on the server. |
 | Portfolio risk labels are fixed rules | They are explained in the result. A model does not judge risk. |
 | Staleness based on each series' release schedule | FRED dates figures by the start of the period, so one fixed age would flag current GDP or miss old daily yields. |

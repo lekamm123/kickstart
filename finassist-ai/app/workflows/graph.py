@@ -26,18 +26,11 @@ from typing import Any, cast
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, StateGraph
 
-from app.agents.budget import run_budget
+from app.agents.base import AgentRequest, AgentServices
 from app.agents.compliance import compute_allowed_numbers, run_compliance
-from app.agents.debt_goals import run_debt_goals
-from app.agents.investment import run_investment
-from app.agents.market import run_market
-from app.agents.news import run_news
-from app.agents.portfolio import run_portfolio
-from app.agents.research import run_research
-from app.agents.retirement import run_retirement
+from app.agents.registry import build_specialists
 from app.agents.supervisor import make_supervisor_plan
 from app.agents.synthesis import build_draft, missing_inputs_question
-from app.agents.tax import run_tax
 from app.dependencies import AppContainer
 from app.guardrails.input import BLOCKED_EXPLANATION, screen_question
 from app.models.agent import AgentName, AgentResult, DraftResponse
@@ -64,10 +57,15 @@ def build_graph(container: AppContainer):
     """Compile the finance graph bound to a service container."""
 
     llm = container.llm
-    retriever = container.retriever
-    economic_data = container.economic_data
-    stock_quotes = container.stock_quotes
-    news = container.news
+    specialists = build_specialists(
+        AgentServices(
+            llm=llm,
+            retriever=container.retriever,
+            economic_data=container.economic_data,
+            stock_quotes=container.stock_quotes,
+            news=container.news,
+        )
+    )
 
     # ------------------------------------------------------------- nodes
 
@@ -118,67 +116,13 @@ def build_graph(container: AppContainer):
         task = _pop_current_task(state)
         if not task:
             return {}
-        parameters = dict(task.get("parameters", {}))
-        profile = state.get("user_profile", {})
-        question = state["question"]
-
-        result: AgentResult
-        if agent_name == "budget":
-            result = await run_budget(
-                question=question, parameters=parameters, profile=profile, llm=llm
-            )
-        elif agent_name == "retirement":
-            result = await run_retirement(
-                question=question,
-                parameters=parameters,
-                profile=profile,
-                llm=llm,
-                scenario_overrides=state.get("scenario_overrides"),
-            )
-        elif agent_name == "research":
-            result = await run_research(
-                question=question,
-                parameters=parameters,
-                profile=profile,
-                llm=llm,
-                retriever=retriever,
-                economic_data=economic_data,
-            )
-        elif agent_name == "investment":
-            result = await run_investment(question=question, llm=llm, retriever=retriever)
-        elif agent_name == "debt_goals":
-            result = await run_debt_goals(
-                question=question, parameters=parameters, profile=profile, llm=llm
-            )
-        elif agent_name == "portfolio":
-            result = await run_portfolio(
-                question=question,
+        result = await specialists[agent_name].run(
+            AgentRequest(
+                question=state["question"],
+                parameters=dict(task.get("parameters", {})),
+                scenario_overrides=state.get("scenario_overrides", {}),
                 holdings=state.get("holdings", []),
-                llm=llm,
-                retriever=retriever,
-                stock_quotes=stock_quotes,
             )
-        elif agent_name == "market":
-            result = await run_market(
-                question=question,
-                parameters=parameters,
-                llm=llm,
-                retriever=retriever,
-                stock_quotes=stock_quotes,
-            )
-        elif agent_name == "news":
-            result = await run_news(question=question, parameters=parameters, llm=llm, news=news)
-        elif agent_name == "tax":
-            result = await run_tax(question=question, llm=llm, retriever=retriever)
-        else:  # pragma: no cover — guarded by routing
-            return {}
-
-        log_event(
-            "specialist_done",
-            agent=agent_name,
-            status=result.status,
-            calculations=len(result.calculations),
-            citations=len(result.citations),
         )
 
         agent_results = list(state.get("agent_results", []))

@@ -16,6 +16,7 @@ import os
 from pathlib import Path
 from urllib.parse import quote as quote_url
 
+import altair as alt
 import httpx
 import pandas as pd
 import streamlit as st
@@ -32,6 +33,16 @@ ASSET_CLASSES = {
     "real_estate": "Real estate",
     "other": "Other",
     "unclassified": "Unclassified",
+}
+# Each kind of asset keeps its color in every portfolio: (light page, dark page).
+ASSET_COLORS = {
+    "US stocks": ("#257de0", "#338ced"),
+    "International stocks": ("#f47230", "#e76624"),
+    "Bonds": ("#00b894", "#00a888"),
+    "Cash": ("#f2a600", "#d28e05"),
+    "Real estate": ("#ee7fac", "#e24d8b"),
+    "Other": ("#008a17", "#0aac23"),
+    "Unclassified": ("#8c8c8c", "#8c8c8c"),
 }
 TOOL_TITLES = {
     "budget_summary": "Budget",
@@ -60,7 +71,7 @@ if "history" not in st.session_state:
     st.session_state.history = []  # list of dicts: question, response
 if "holdings" not in st.session_state:
     st.session_state.holdings = []  # sent with each question, never stored by the API
-for result_key in ("portfolio", "quote", "indicators", "news", "goal", "hits"):
+for result_key in ("portfolio", "quote", "trend", "indicators", "news", "goal", "hits"):
     st.session_state.setdefault(result_key, None)
 
 
@@ -434,6 +445,72 @@ def _share_chart(shares: dict[str, float], label: str) -> None:
     )
 
 
+def _asset_pie(shares: dict[str, float]) -> None:
+    """The mix of assets. Each slice is named in the legend, on hover and in the table."""
+    names = [name for name in ASSET_COLORS if name in shares]
+    frame = pd.DataFrame(
+        {
+            "Asset class": names,
+            "Percent": [shares[n] for n in names],
+            "Order": range(len(names)),
+            "Label": [f"{shares[n]:.0f}%" if shares[n] >= 5 else "" for n in names],
+        }
+    )
+    dark = st.context.theme.type == "dark"
+    share = alt.Theta("Percent:Q", stack=True)
+    slices = alt.Chart(frame).encode(
+        theta=share,
+        order="Order:Q",
+        tooltip=["Asset class", alt.Tooltip("Percent:Q", format=".1f")],
+    )
+    pie = slices.mark_arc(
+        innerRadius=45, outerRadius=85, stroke="#0e1117" if dark else "#ffffff", strokeWidth=2
+    ).encode(
+        color=alt.Color(
+            "Asset class:N",
+            scale=alt.Scale(domain=names, range=[ASSET_COLORS[n][dark] for n in names]),
+            legend=alt.Legend(title=None, orient="bottom", columns=2, labelLimit=200),
+        )
+    )
+    labels = slices.mark_text(radius=101, fontSize=13).encode(
+        text="Label:N", color=alt.value("#efefef" if dark else "#191919")
+    )
+    st.altair_chart((pie + labels).properties(height=300), width="stretch")
+
+
+def _line_chart(frame: pd.DataFrame, unit: str, *, dashed: str | None = None) -> None:
+    """Values over time, on an axis that need not start at zero. Columns: Date and one per line."""
+    lines = [c for c in frame.columns if c != "Date"]
+    data = frame.melt("Date", var_name="Line", value_name="Value").dropna()
+    color = alt.Color(
+        "Line:N",
+        scale=alt.Scale(domain=lines, range=[BAR_COLOR, "#f47230"][: len(lines)]),
+        legend=alt.Legend(title=None, orient="top") if len(lines) > 1 else None,
+    )
+    hover = alt.selection_point(on="pointerover", nearest=True, fields=["Date"], empty=False)
+    base = alt.Chart(data).encode(
+        x=alt.X("Date:T", title=None),
+        y=alt.Y("Value:Q", title=unit, scale=alt.Scale(zero=False)),
+        color=color,
+    )
+    line = base.mark_line(strokeWidth=2).encode(
+        strokeDash=alt.condition(alt.datum.Line == dashed, alt.value([6, 4]), alt.value([1, 0]))
+    )
+    points = (
+        base.mark_point(size=60, filled=True)
+        .encode(
+            opacity=alt.condition(hover, alt.value(1), alt.value(0)),
+            tooltip=[
+                alt.Tooltip("Date:T", format="%b %d, %Y"),
+                "Line:N",
+                alt.Tooltip("Value:Q", format=",.2f"),
+            ],
+        )
+        .add_params(hover)
+    )
+    st.altair_chart((line + points).properties(height=300), width="stretch")
+
+
 def _portfolio_tab() -> None:
     st.markdown(
         "See how diversified a portfolio is and where its risk lies. Upload a CSV with a "
@@ -465,12 +542,26 @@ def _portfolio_tab() -> None:
     if not result:
         return
     out = result["calculation"]["outputs"]
-    tiles = st.columns(4)
+    tiles = st.columns(3)
     total = out["total_value"]
     tiles[0].metric("Total value", text(usd(total)) if total else "By percentage")
     tiles[1].metric("Risk level", out["risk_level"].capitalize())
     tiles[2].metric("Concentration", out["concentration"].capitalize())
-    tiles[3].metric("Stocks", f"{float(out['stock_percent']):.1f}%")
+    more = st.columns(3)
+    score = out["diversification_score"]
+    more[0].metric(
+        "Diversification score",
+        f"{score} / 100" if score is not None else "Unknown",
+        help="A teaching score, explained under the table. It is not an official measure.",
+    )
+    fee, cost = out["expense_ratio_percent"], out["yearly_fund_cost"]
+    more[1].metric(
+        "Yearly fund fees",
+        f"{float(fee):.3f}%" if fee is not None else "Unknown",
+        help="The funds' expense ratios as a share of the whole portfolio. "
+        + (f"About {text(usd(cost))} a year." if cost is not None else ""),
+    )
+    more[2].metric("Stocks", f"{float(out['stock_percent']):.1f}%")
     st.markdown(text(result["summary"]))
     for warning in result["warnings"]:
         st.warning(text(warning))
@@ -485,15 +576,26 @@ def _portfolio_tab() -> None:
         _share_chart({p["symbol"]: float(p["weight_percent"]) for p in out["positions"]}, "Holding")
     with right:
         st.subheader("By asset class")
-        _share_chart(
-            {ASSET_CLASSES.get(k, k): float(v) for k, v in out["asset_classes"].items()},
-            "Asset class",
-        )
+        _asset_pie({ASSET_CLASSES.get(k, k): float(v) for k, v in out["asset_classes"].items()})
     table = pd.DataFrame(out["positions"])
-    table = table[["symbol", "name", "amount", "weight_percent", "asset_class", "sector"]]
+    table = table[
+        [
+            "symbol",
+            "name",
+            "amount",
+            "weight_percent",
+            "asset_class",
+            "sector",
+            "expense_ratio_percent",
+        ]
+    ]
+    table["expense_ratio_percent"] = [
+        "Not known" if f is None else "None" if float(f) == 0 else f"{float(f):.4g}%"
+        for f in (p["expense_ratio_percent"] for p in out["positions"])
+    ]
     table["asset_class"] = table["asset_class"].map(lambda c: ASSET_CLASSES.get(c, c))
     table["amount"] = table["amount"].map(usd) if total else table["amount"]
-    table.columns = ["Symbol", "Name", "Value", "Percent", "Asset class", "Sector"]
+    table.columns = ["Symbol", "Name", "Value", "Percent", "Asset class", "Sector", "Fund fee"]
     st.dataframe(table if total else table.drop(columns="Value"), hide_index=True)
     with st.expander("How the labels are decided"):
         for line in result["calculation"]["assumptions"]:
@@ -509,9 +611,13 @@ def _markets_tab() -> None:
     st.subheader("Stock and fund quotes")
     with st.form("quote_form"):
         symbol = st.text_input("Ticker symbol", value="AAPL", max_chars=10)
-        if st.form_submit_button("Get quote"):
-            path = f"/api/v1/market/quotes/{quote_url(symbol.strip(), safe='')}"
+        path = f"/api/v1/market/quotes/{quote_url(symbol.strip(), safe='')}"
+        buttons = st.columns([1, 1, 2])
+        if buttons[0].form_submit_button("Get quote", width="stretch"):
             st.session_state.quote = api_send("GET", path)
+        if buttons[1].form_submit_button("Show price trend", width="stretch"):
+            st.session_state.trend = api_send("GET", f"{path}/history")
+        st.caption("With live data, each of these uses one of 25 free requests a day.")
     result = st.session_state.quote
     if result and result.get("_error"):
         _show_error(result, "No quote is available.")
@@ -528,10 +634,12 @@ def _markets_tab() -> None:
             if found.get("warning"):
                 st.warning(text(found["warning"]))
             st.caption(_tag(found["fixture"]))
+    _price_trend()
 
-    st.subheader("Economic indicators")
+    st.subheader("Market overview: economic indicators")
     if st.button("Show indicators"):
         st.session_state.indicators = api_send("GET", "/api/v1/market/indicators")
+        st.session_state.past = {}
     result = st.session_state.indicators
     if result and result.get("_error"):
         _show_error(result, "Indicators are not available.")
@@ -553,6 +661,7 @@ def _markets_tab() -> None:
                 hide_index=True,
                 column_config={"Source": st.column_config.LinkColumn(display_text="FRED")},
             )
+            _indicator_trend([o["series_or_symbol"] for o in result["indicators"]])
         if result["unavailable"]:
             names = ", ".join(INDICATORS.get(s, s) for s in result["unavailable"])
             st.warning(f"Not available right now: {names}")
@@ -579,6 +688,46 @@ def _markets_tab() -> None:
                 date = article.get("published_at") or "date not given"
                 st.caption(f"{text(article['source'])} · {date} · {_tag(article['fixture'])}")
     st.caption("Quotes may be delayed. Nothing here is a recommendation to buy or sell.")
+
+
+def _price_trend() -> None:
+    result = st.session_state.trend
+    if result and result.get("_error"):
+        _show_error(result, "No price history is available.")
+    elif result:
+        history, figures = result["history"], result["trend"]["outputs"]
+        with st.container(border=True):
+            st.markdown(f"**{text(history['symbol'])} closing prices**")
+            frame = pd.DataFrame(figures["line"]).astype({"close": float, "average": float})
+            frame.columns = ["Date", "Closing price", "20-day average"]
+            _line_chart(frame, "US dollars", dashed="20-day average")
+            st.markdown(text(result["explanation"]))
+            if history.get("warning"):
+                st.warning(text(history["warning"]))
+            for note in [*history["notes"], *result["trend"]["assumptions"]]:
+                st.caption(text(note))
+            st.caption(_tag(history["fixture"]))
+
+
+def _indicator_trend(available: list[str]) -> None:
+    picked = st.selectbox(
+        "Show the trend of", available, format_func=lambda s: INDICATORS.get(s, s)
+    )
+    past = st.session_state.setdefault("past", {})
+    if picked not in past:
+        past[picked] = api_send("GET", f"/api/v1/market/indicators/{picked}/history")
+    rows = past[picked]
+    if isinstance(rows, dict):
+        _show_error(rows, "The history is not available.")
+    elif len(rows) < 2:
+        st.info("There are not enough past values to draw a trend.")
+    else:
+        name = INDICATORS.get(picked, picked)
+        frame = pd.DataFrame(
+            {"Date": [r["observed_at"] for r in rows], name: [float(r["value"]) for r in rows]}
+        )
+        _line_chart(frame, rows[-1]["unit"])
+        st.caption(f"{_tag(rows[-1]['fixture'])} · Source: {rows[-1]['source_url']}")
 
 
 def _tag(fixture: bool) -> str:
@@ -634,15 +783,19 @@ def _goals_tab() -> None:
                 st.subheader("Balance at the end of each year")
                 series = pd.DataFrame(growth["outputs"]["yearly_series"])
                 series = series.astype({"year_end_balance": float})
-                st.bar_chart(
-                    series,
-                    x="year",
-                    y="year_end_balance",
-                    color=BAR_COLOR,
-                    x_label="Year",
-                    y_label="Balance (USD)",
-                    alt="Balance at the end of each year of saving",
+                bars = (
+                    alt.Chart(series)
+                    .mark_bar(color=BAR_COLOR, cornerRadiusEnd=4)
+                    .encode(
+                        x=alt.X("year:O", title="Year", axis=alt.Axis(labelAngle=0)),
+                        y=alt.Y("year_end_balance:Q", title="Balance (USD)"),
+                        tooltip=[
+                            alt.Tooltip("year:O", title="Year"),
+                            alt.Tooltip("year_end_balance:Q", title="Balance", format="$,.2f"),
+                        ],
+                    )
                 )
+                st.altair_chart(bars.properties(height=320), width="stretch")
         with st.expander("Assumptions"):
             for line in goal["plan"]["assumptions"]:
                 st.markdown(f"- {text(line)}")
@@ -703,6 +856,34 @@ def _knowledge_tab() -> None:
                 for link in article["official_links"]:
                     st.markdown(f"- <{link}>")
             st.caption(f"Educational text, dated {article.get('effective_date') or 'unknown'}.")
+    _glossary(articles)
+
+
+def _glossary(articles: dict[str, dict]) -> None:
+    st.subheader("Glossary")
+    if "glossary" not in st.session_state:
+        listed = api_send("GET", "/api/v1/knowledge/glossary")
+        if isinstance(listed, dict):
+            _show_error(listed, "The glossary is not available.")
+            return
+        st.session_state.glossary = listed
+    terms = st.session_state.glossary
+    wanted = st.text_input(f"Find one of {len(terms)} terms", max_chars=60).strip().casefold()
+    found = [t for t in terms if wanted in t["term"].casefold()]
+    if not found:
+        st.info("No term matches. Try the article search above.")
+        return
+    rows = [
+        {
+            "Term": t["term"],
+            "Meaning": t["meaning"],
+            "Article": articles.get(t["article"], {}).get("title", ""),
+        }
+        for t in found
+    ]
+    # A plain table wraps long meanings. Without a search, the full list stays folded.
+    with st.expander("Terms and meanings", expanded=bool(wanted)):
+        st.table(pd.DataFrame(rows).set_index("Term").map(text))
 
 
 RENDER = {

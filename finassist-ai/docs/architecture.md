@@ -21,6 +21,8 @@ flowchart LR
     D --> A[Alpha Vantage]
     D --> N[SerpApi, Tavily as backup]
     I[Ingestion] --> Q
+    CD[Claude Desktop] -->|MCP| MS[MCP server]
+    MS -->|REST only| API
 ```
 
 In demo mode the LLM, FRED, Alpha Vantage and news search are replaced by
@@ -79,14 +81,49 @@ flowchart TD
 | Compliance | Checks dollar figures, citations and phrasing | Rely on LLM self-review |
 | UI | Calls the API and displays results | Calculate or call providers |
 
+## Inside a specialist
+
+Every specialist is a subclass of `BaseAgent` (`app/agents/base.py`). It gives its name and one
+method, `handle`; the base class does the rest.
+
+```mermaid
+classDiagram
+    class BaseAgent {
+        <<abstract>>
+        +name
+        +run(request) AgentResult
+        +handle(request)* AgentResult
+        #phrase(question, evidence)
+        #retrieve(query)
+        #explain(question, chunks)
+        #answer_from_sources(question)
+    }
+    BaseAgent <|-- BudgetAgent
+    BaseAgent <|-- RetirementAgent
+    BaseAgent <|-- ResearchAgent
+    BaseAgent <|-- InvestmentAgent
+    BaseAgent <|-- DebtGoalsAgent
+    BaseAgent <|-- PortfolioAgent
+    BaseAgent <|-- MarketAgent
+    BaseAgent <|-- NewsAgent
+    BaseAgent <|-- TaxAgent
+    BaseAgent --> AgentServices : model, search and data
+```
+
+- `run` times and logs the work. If `handle` fails unexpectedly, only that part of the answer is lost
+  and the turn becomes `partial`.
+- `AgentServices` holds the model, search and data connections. They never enter the graph state.
+- `app/agents/registry.py` lists the nine classes, and the graph is built from that list.
+
 ## Async and external services
 
 Agents, model calls, adapters and routes are async. Embedding a question runs in a worker
 thread, so a slow search does not hold up other requests.
 
 Quotes, news and indicators are cached for 30 minutes. The Alpha Vantage adapter waits
-just over a second between requests, as the free plan requires, and stops at 25 a day. If a quote cannot be refreshed, the earlier one is shown and
-marked. If there is none, sample data is shown with a warning. The daily count starts again
+just over a second between requests, as the free plan requires, and stops at 25 a day.
+Failed connections and server errors are retried with exponential backoff (`app/integrations/retry.py`);
+refused requests are not. If a quote cannot be refreshed, the earlier one is shown and marked. If there is none, sample data is shown with a warning. The daily count starts again
 when the API restarts.
 
 ## Knowledge base

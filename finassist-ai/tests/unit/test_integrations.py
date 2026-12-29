@@ -175,7 +175,7 @@ class TestFredLiveAdapter:
         ],
     )
     def test_unit_is_looked_up_but_never_costs_the_figure(self, metadata, unit, monkeypatch):
-        monkeypatch.setattr("app.integrations.fred.asyncio.sleep", _no_wait)
+        monkeypatch.setattr("app.integrations.retry.asyncio.sleep", _no_wait)
 
         def handler(request: httpx.Request) -> httpx.Response:
             if request.url.path.endswith("/observations"):
@@ -195,7 +195,7 @@ def test_fred_network_error_hides_the_key(monkeypatch):
     def handler(request):
         raise httpx.ReadTimeout(f"timed out: {request.url}", request=request)
 
-    monkeypatch.setattr("app.integrations.fred.asyncio.sleep", _no_wait)
+    monkeypatch.setattr("app.integrations.retry.asyncio.sleep", _no_wait)
     adapter = FredAdapter(api_key="secret-key", transport=httpx.MockTransport(handler))
     with pytest.raises(ProviderUnavailableError) as caught:
         asyncio.run(adapter.economic_series("UNRATE"))

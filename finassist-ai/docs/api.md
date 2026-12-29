@@ -1,5 +1,7 @@
 # API reference
 
+The same functions are available to AI assistants through the [MCP server](mcp.md).
+
 Base URL: `http://127.0.0.1:8000`. Interactive documentation is at `/docs`.
 
 | Method | Route | Purpose |
@@ -17,11 +19,14 @@ Base URL: `http://127.0.0.1:8000`. Interactive documentation is at `/docs`.
 | POST | `/api/v1/transactions/analyze` | Summarize a transactions CSV |
 | POST | `/api/v1/portfolio/analyze` | Diversification and risk; send `holdings` or `csv_text` |
 | GET | `/api/v1/market/quotes/{symbol}` | A quote, its daily change and an explanation |
+| GET | `/api/v1/market/quotes/{symbol}/history` | About 100 daily closing prices, a 20-day average and an explanation |
 | GET | `/api/v1/market/indicators` | Five headline FRED series |
+| GET | `/api/v1/market/indicators/{series}/history` | Past values of one of those series, oldest first |
 | GET | `/api/v1/market/news?topic=` | Up to five recent articles |
 | GET | `/api/v1/knowledge/articles` | List the articles |
 | GET | `/api/v1/knowledge/articles/{id}` | One article with official links |
 | GET | `/api/v1/knowledge/search?q=` | Best passage from each matching article |
+| GET | `/api/v1/knowledge/glossary` | 65 terms with short meanings |
 
 The metrics cover request status, routing, latency, model calls and tokens,
 provider cache hits, and rejected requests. They reset when the API restarts.
@@ -56,6 +61,24 @@ with personal details masked, which is the copy to display. A quote or article w
 
 All four return HTTP 200. Money and rates are returned as strings to keep their
 exact decimal value. Rates are decimals, so 7% is `"0.07"`.
+
+## Portfolio analysis
+
+```bash
+curl -s http://127.0.0.1:8000/api/v1/portfolio/analyze -H "Content-Type: application/json" \
+  -d '{"csv_text": "symbol,value\nVTI,5000\nQQQ,2500\nAAPL,2500\n"}'
+```
+
+The main figures are in `calculation.outputs`:
+
+| Field | Meaning |
+|---|---|
+| `total_value` | Dollars, or `null` when only percentages were given |
+| `asset_classes`, `sectors` | Percent of the portfolio in each |
+| `diversification_score`, `diversification` | 0 to 100, and `low`, `moderate` or `high`. `null` and `unknown` when a holding is not recognized. |
+| `concentration`, `risk_level` | Teaching labels; the rules are in `calculation.assumptions` |
+| `expense_ratio_percent` | Yearly fund fees as a percent of the whole portfolio, or `null` if any fee is unknown |
+| `yearly_fund_cost` | The same in dollars |
 
 ## Errors
 
