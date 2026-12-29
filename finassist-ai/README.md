@@ -1,5 +1,7 @@
 # FinAssist AI
 
+**[Project page and 5-minute demo video](https://lekamm123.github.io/kickstart/)**
+
 A multi-agent personal finance **education** assistant built as a capstone project.
 It interprets user questions, retrieves financial education material (RAG),
 analyzes portfolios, looks up quotes, economic data and news, runs deterministic
@@ -193,7 +195,8 @@ Results with the rule-based fixture LLM, except where noted:
 | Same 30 with `gpt-4.1-mini` and live FRED data, first run | 70.0% | `evaluation/results/heldout_live_first_run.md` |
 | The same live test after fixes | 83.3% | `evaluation/results/heldout_live_word_search.md` |
 | The same live test with OpenAI embeddings | 90.0% | `evaluation/results/heldout_live_semantic_search.md` |
-| The same live test after the answer repair fix | 90.0% | `evaluation/results/report_heldout_live.md` |
+| The same live test after the answer repair fix | 90.0% | `evaluation/results/heldout_live_after_repair_fix.md` |
+| The current version, with the new agents, 57 articles and MiniLM search | 86.7% | `evaluation/results/report_heldout_live.md` |
 
 The first run on new questions is the fairest estimate for unfamiliar phrasing.
 The rows without a model name describe the offline stand-in, not a real language model. The
