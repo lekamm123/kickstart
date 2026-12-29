@@ -13,6 +13,7 @@ body{margin:0;background:#fff;color:var(--ink);font:16.5px/1.6 "Segoe UI",system
 a{color:var(--blue)}
 a:focus-visible,.scroll:focus-visible{outline:3px solid var(--amber);outline-offset:3px}
 img{max-width:100%;height:auto;display:block}
+video{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#000;border-radius:10px}
 .wrap{max-width:1160px;margin:0 auto;padding-inline:max(20px,3vw)}
 nav{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line)}
 nav .wrap{display:flex;align-items:center;gap:22px;overflow-x:auto}
@@ -82,7 +83,7 @@ thead{display:none}tr{display:block;padding:14px;border-bottom:1px solid var(--l
 <body>
 <nav aria-label="Sections"><div class="wrap">
 <a href="#top">FinAssist AI</a>
-<a href="#features">Features</a><a href="#agents">Agents</a><a href="#app">App</a><a href="#workflow">Workflow</a><a href="#architecture">Architecture</a><a href="#guardrails">Guardrails</a><a href="#results">Results</a><a href="#design">Design</a><a href="#status">Status</a>
+<a href="#demo">Demo</a><a href="#features">Features</a><a href="#agents">Agents</a><a href="#app">App</a><a href="#workflow">Workflow</a><a href="#architecture">Architecture</a><a href="#guardrails">Guardrails</a><a href="#results">Results</a><a href="#design">Design</a><a href="#status">Status</a>
 </div></nav>
 
 <header class="hero" id="top"><div class="wrap">
@@ -90,7 +91,7 @@ thead{display:none}tr{display:block;padding:14px;border-bottom:1px solid var(--l
 <h1>A personal finance tutor that shows its working</h1>
 <p>FinAssist AI answers money questions with a team of specialist agents. Python does the arithmetic, explanations cite their sources, and every answer is checked before you see it. It teaches; it never tells you what to buy.</p>
 <a class="btn" href="https://github.com/lekamm123/kickstart/tree/main/finassist-ai">View the code</a>
-<a class="btn line" href="https://github.com/lekamm123/kickstart/blob/main/finassist-ai/demo/finassist_demo.mp4">Get the 5-minute demo video</a>
+<a class="btn line" href="#demo">Watch the 5-minute demo</a>
 <small>Capstone project. Built with LangGraph, LangChain, FastAPI, Streamlit, FAISS and OpenAI.</small>
 </div>
 <ol class="trace" aria-label="How one question is answered">
@@ -104,6 +105,16 @@ thead{display:none}tr{display:block;padding:14px;border-bottom:1px solid var(--l
 </div></header>
 
 <main>
+<section id="demo" class="tint"><div class="wrap">
+<h2>Watch the demo</h2>
+<p class="lead">Five minutes with narration and captions, covering all five tabs.</p>
+<video controls playsinline preload="metadata" poster="images/chat.png" width="1920" height="1080" aria-label="FinAssist AI demo video">
+<source src="video/finassist_demo.mp4" type="video/mp4">
+<track kind="captions" src="video/finassist_demo.vtt" srclang="en" label="English">
+</video>
+<p class="note">Chat in this video uses the rule-based stand-in for the language model. Prices, news and economic figures are real, recorded on 27 December 2026. If it does not play, <a href="video/finassist_demo.mp4" download>download the video</a> (13 MB).</p>
+</div></section>
+
 <section id="features"><div class="wrap">
 <h2>What it does</h2>
 <p class="lead">Language models explain well, but can invent figures and sources. FinAssist lets the model explain and gives the rest to code that can be tested.</p>
