@@ -254,9 +254,9 @@ docs/           see the list above
   recognized; others are reported as unclassified. Their fund fees were checked on 2026-12-28.
 - No one outside the project has tried the app yet, and the cloud steps have not been run.
 - In Claude Desktop itself, only one of the 12 MCP tools has been called. A test client calls them all.
-- `demo/finassist_demo.mp4` (6 minutes, with captions) was recorded on 2026-12-28, and its closing
-  slides were updated on 2026-12-30 for `gpt-6-luna`. Chat uses the
-  rule-based stand-in for the language model; prices, news and economic figures are real.
+- `demo/finassist_demo.mp4` (6 minutes, with captions) shows chat with `gpt-6-luna`, recorded on
+  2026-12-30 with waiting time cut. The other tabs were recorded on 2026-12-28 with real prices,
+  news and economic figures; they do not use a language model.
 - Profiles and sessions are held in memory and lost on restart.
 - There is no authentication. Run it locally only.
 - Content covers the United States and US dollars only.

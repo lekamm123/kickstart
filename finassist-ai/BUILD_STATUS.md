@@ -48,7 +48,7 @@ Milestones" document.
 | MCP server, 12 tools | `app/mcp_server.py`, `docs/mcp.md` | A real MCP client using the documented start command. In Claude Desktop on Windows, `plan_savings_goal` returned $464.77; the other 11 tools were listed there but not called |
 | Research, troubleshooting and deployment guides | `docs/` | Read through. The cloud steps have not been run |
 | User acceptance testing | `docs/acceptance-testing.md` | Form only. No one has filled it in |
-| Demo video, 6 min 16 s | `demo/finassist_demo.mp4` | Every scene compared with its narration; speech checked by transcription |
+| Demo video, 6 min 22 s | `demo/finassist_demo.mp4` | Every scene compared with its narration; speech checked by transcription |
 
 - Full test run: 518 passed, with 91% of `app` covered (`uv run pytest --cov=app`).
 - Demo evaluations did not change: 95 of 100, 29 of 30 with word-matching search, and 18 of 18.
