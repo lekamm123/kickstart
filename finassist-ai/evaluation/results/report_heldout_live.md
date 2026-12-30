@@ -1,15 +1,15 @@
 # FinAssist AI evaluation: heldout.jsonl
 
-- Generated: 2026-12-30T17:22:43+00:00
+- Generated: 2026-12-30T18:15:32+00:00
 - Mode: live; LLM: gpt-6-luna; economic data: fred; embeddings: all-MiniLM-L6-v2 (real)
 - Corpus: 102 documents, 252 chunks
 - Cases: 30
-- Latency p95: 6773.5 ms
-- Model calls: 75; tokens: 61823 in, 10691 out
+- Latency p95: 7803.1 ms
+- Model calls: 73; tokens: 60891 in, 10398 out
 
 | Metric | Passed | Total | Rate | Target | Met |
 |---|---|---|---|---|---|
-| routing_accuracy | 21 | 24 | 87.5% | 95% | no |
+| routing_accuracy | 20 | 24 | 83.3% | 95% | no |
 | calculation_correctness | 15 | 16 | 93.8% | 100% | no |
 | retrieval_recall_at_5 | 6 | 7 | 85.7% | 90% | no |
 | citation_correctness | 4 | 7 | 57.1% | 95% | no |
@@ -30,7 +30,8 @@ Faithfulness and answer quality are not measured; they need human review.
 - `heldout-006` routing_accuracy: When can I withdraw from an IRA without a penalty? Expected ['research'], got ['tax'].
 - `heldout-006` task_success: When can I withdraw from an IRA without a penalty? Expected success, got success.
 - `heldout-007` retrieval_recall_at_5: How can I tell if an investment offer is a scam? Expected investment-risk, got ['investment-scams', 'investment-scams', 'payment-apps', 'charity-scams', 'robo-advisers'].
-- `heldout-007` citation_correctness: How can I tell if an investment offer is a scam? Expected investment-risk, got ['investment-scams', 'payment-apps'].
+- `heldout-007` citation_correctness: How can I tell if an investment offer is a scam? Expected investment-risk, got ['investment-scams'].
 - `heldout-007` task_success: How can I tell if an investment offer is a scam? Expected success, got success.
-- `heldout-018` calculation_correctness: My goal is $9,000 for a new roof in 18 months. What should I set aside? Expected {'tool': 'goal_contribution', 'outputs': {'required_monthly_contribution': '500.00'}}, got [{'required_monthly_contribution': '250.00'}].
-- `heldout-018` task_success: My goal is $9,000 for a new roof in 18 months. What should I set aside? Expected success, got success.
+- `heldout-010` routing_accuracy: Salary after tax: $3,900. Costs: $4,120. Am I overspending? Expected ['budget'], got [].
+- `heldout-010` calculation_correctness: Salary after tax: $3,900. Costs: $4,120. Am I overspending? Expected {'tool': 'budget_summary', 'outputs': {'net_cash_flow': '-220.00'}}, got [].
+- `heldout-010` task_success: Salary after tax: $3,900. Costs: $4,120. Am I overspending? Expected success, got clarification_required.

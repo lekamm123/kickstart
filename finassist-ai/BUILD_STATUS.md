@@ -48,7 +48,7 @@ Milestones" document.
 | MCP server, 12 tools | `app/mcp_server.py`, `docs/mcp.md` | A real MCP client using the documented start command. In Claude Desktop on Windows, `plan_savings_goal` returned $464.77; the other 11 tools were listed there but not called |
 | Research, troubleshooting and deployment guides | `docs/` | Read through. The cloud steps have not been run |
 | User acceptance testing | `docs/acceptance-testing.md` | Form only. No one has filled it in |
-| Demo video, 6 min 22 s | `demo/finassist_demo.mp4` | Every scene compared with its narration; speech checked by transcription |
+| Demo video, 6 min 23 s | `demo/finassist_demo.mp4` | Every scene compared with its narration; speech checked by transcription |
 
 - Full test run: 518 passed, with 91% of `app` covered (`uv run pytest --cov=app`).
 - Demo evaluations did not change: 95 of 100, 29 of 30 with word-matching search, and 18 of 18.
@@ -378,9 +378,16 @@ The search index now has 252 passages, up from 156.
     form the model sent was not recorded. **Fixed afterwards:** those forms are now read, and if
     the plan has no usable time, the one future time stated in the question is used. The default
     still applies, with a warning, when the question gives no time or more than one. Offline tests
-    cover this; the paid run was not repeated, so the score above is from before the fix.
-- The containers, screenshots, architecture pictures and demo video still show 57 articles or
-  156 passages.
+    cover this.
+  - This report is kept as `evaluation/results/heldout_live_gpt_6_luna_before_goal_fix.md`.
+- **Rerun after that fix: 25 of 30 again.** Routing 20/24, calculations 15/16, retrieval 6/7,
+  citations 4/7, observations 3/3, guardrails 4/4, p95 7.8 s, 73 calls and 71,289 tokens, about
+  1.1 US cents. `018` now passes with $500 and no calculated figure was wrong. `001`, `005`, `006`
+  and `007` failed as before. `010` failed again: the model asked whether the figures were monthly.
+  The report is `evaluation/results/report_heldout_live.md`.
+- The demo video and the deployment diagram were updated to 102 articles. All app scenes were
+  recorded again on 2026-12-30 with `gpt-6-luna`, real prices, news and FRED figures.
+- The running containers still hold 57 articles until they are rebuilt.
 
 ## Added after checking against the spec
 

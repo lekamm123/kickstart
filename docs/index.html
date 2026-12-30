@@ -112,7 +112,7 @@ thead{display:none}tr{display:block;padding:14px;border-bottom:1px solid var(--l
 <source src="video/finassist_demo.mp4" type="video/mp4">
 <track kind="captions" src="video/finassist_demo.vtt" srclang="en" label="English">
 </video>
-<p class="note">Chat in this video uses OpenAI's <code>gpt-6-luna</code>, recorded on 30 December 2026 with waiting time cut. The other tabs do not use a language model. Their prices, news and economic figures are real, recorded on 28 December. If it does not play, <a href="video/finassist_demo.mp4" download>download the video</a> (18 MB).</p>
+<p class="note">Chat in this video uses OpenAI's <code>gpt-6-luna</code>, recorded on 30 December 2026 with waiting time cut. The other tabs do not use a language model. Their prices, news and economic figures are real, recorded the same day. If it does not play, <a href="video/finassist_demo.mp4" download>download the video</a> (18 MB).</p>
 </div></section>
 
 <section id="features"><div class="wrap">
@@ -204,14 +204,15 @@ thead{display:none}tr{display:block;padding:14px;border-bottom:1px solid var(--l
 
 <section id="results"><div class="wrap">
 <h2>Results with a real model, misses included</h2>
-<p class="big"><strong>25 of 30</strong><span>held-out questions passed with <code>gpt-6-luna</code> on 30 December 2026. That is 83.3%, below the 90% target. It scored the same with 57 articles and with 102; the details here are from the 102-article run.</span></p>
+<p class="big"><strong>25 of 30</strong><span>held-out questions passed with <code>gpt-6-luna</code> on 30 December 2026. That is 83.3%, below the 90% target. It scored the same with 57 articles and with 102; the details here are from the latest run.</span></p>
 <div class="bars" id="bars"></div>
 <p class="note" style="margin-top:0">The dark mark on each bar is the target. These questions guided earlier fixes, so expect a lower score on completely new ones.</p>
 <div class="two" style="margin-top:40px">
 <div><h3>What missed</h3><ul>
 <li>Two questions were answered by one agent where the label expected two.</li>
 <li>One went to the newer tax agent, and one cited a newer article. Both labels were written before those existed.</li>
-<li>One got a wrong figure: $250 a month instead of $500 for a $9,000 goal in 18 months. The 18 months did not reach the calculator, so it used its 36-month default. This was fixed after the run, so the score does not include the fix.</li>
+<li>One gave a salary and costs without saying they were monthly. The model asked for the period, so nothing was calculated. That is the one calculation miss.</li>
+<li>No calculated figure was wrong in this run. The run before it gave $250 a month instead of $500 for a savings goal, which led to a fix.</li>
 <li>The labels were left unchanged, because editing them to pass would make the score meaningless.</li></ul></div>
 <div><h3>How the code is tested</h3><ul>
 <li>551 automated tests run offline with invented data and no cost.</li>
@@ -267,7 +268,7 @@ docker compose --env-file .env.example up --build -d --wait</pre>
 </div></footer>
 <script>
 {
-const rows=[['Calculations correct',15,16,100],['Right passage found',6,7,90],['Economic data correct',3,3,95],['Unsafe requests refused',4,4,100],['Right agents chosen',21,24,95],['Expected source cited',4,7,95]];
+const rows=[['Calculations correct',15,16,100],['Right passage found',6,7,90],['Economic data correct',3,3,95],['Unsafe requests refused',4,4,100],['Right agents chosen',20,24,95],['Expected source cited',4,7,95]];
 document.getElementById('bars').innerHTML=rows.map(([n,a,b,t])=>`<div class="bar"><span>${n}</span><div class="track"><div class="fill" style="width:${a/b*100}%"></div><i class="goal" style="left:${t}%"></i></div><b>${a} of ${b}</b></div>`).join('');
 }
 </script>
