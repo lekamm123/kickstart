@@ -211,9 +211,10 @@ thead{display:none}tr{display:block;padding:14px;border-bottom:1px solid var(--l
 <div><h3>What missed</h3><ul>
 <li>Two questions were answered by one agent where the label expected two.</li>
 <li>One went to the newer tax agent, and one cited a newer article. Both labels were written before those existed.</li>
+<li>One gave a salary and costs without saying they were monthly. The model asked for the period, so nothing was calculated. That is the one calculation miss.</li>
 <li>The labels were left unchanged, because editing them to pass would make the score meaningless.</li></ul></div>
 <div><h3>How the code is tested</h3><ul>
-<li>518 automated tests run offline with invented data and no cost.</li>
+<li>527 automated tests run offline with invented data and no cost.</li>
 <li>In demo mode, 95 of 100 benchmark questions pass. That measures the rule-based stand-in, not a real model.</li>
 <li>Expected figures come from a separate calculator that shares no code with the app.</li></ul></div>
 </div>
@@ -267,7 +268,7 @@ docker compose --env-file .env.example up --build -d --wait</pre>
 </div></footer>
 <script>
 {
-const rows=[['Calculations correct',16,16,100],['Right passage found',7,7,90],['Economic data correct',3,3,95],['Unsafe requests refused',4,4,100],['Right agents chosen',21,24,95],['Expected source cited',5,7,95]];
+const rows=[['Calculations correct',15,16,100],['Right passage found',7,7,90],['Economic data correct',3,3,95],['Unsafe requests refused',4,4,100],['Right agents chosen',20,24,95],['Expected source cited',5,7,95]];
 document.getElementById('bars').innerHTML=rows.map(([n,a,b,t])=>`<div class="bar"><span>${n}</span><div class="track"><div class="fill" style="width:${a/b*100}%"></div><i class="goal" style="left:${t}%"></i></div><b>${a} of ${b}</b></div>`).join('');
 }
 </script>
