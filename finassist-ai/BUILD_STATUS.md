@@ -9,7 +9,7 @@ and news searches work. With the real model, now `gpt-6-luna`, it scores 83.3% o
 held-out questions, below the 90% target.**
 
 The browser check below is from 2026-12-26, before the news and quote changes. The containers were
-rebuilt and the smoke test repeated on 2026-12-28, with the course milestone work described below.
+rebuilt and the smoke test repeated on 2026-12-28 and 2026-12-30, with the course milestone work described below.
 
 ## Verification
 
@@ -387,7 +387,7 @@ The search index now has 252 passages, up from 156.
   The report is `evaluation/results/report_heldout_live.md`.
 - The demo video and the deployment diagram were updated to 102 articles. All app scenes were
   recorded again on 2026-12-30 with `gpt-6-luna`, real prices, news and FRED figures.
-- The running containers still hold 57 articles until they are rebuilt.
+- The containers were rebuilt on 2026-12-30 in demo mode with 252 passages. The smoke test passed 10 of 10.
 
 ## Added after checking against the spec
 
