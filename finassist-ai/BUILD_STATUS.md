@@ -3,7 +3,7 @@
 Last verified: 2026-12-30, on Windows 10 with Python 3.12 and Docker Desktop.
 The checks use demo mode and make no paid calls, except where a live check is named.
 
-**The project now covers the "Finnie" brief: six agents, 57 articles, FAISS, MiniLM search,
+**The project now covers the "Finnie" brief: six agents, 102 articles, FAISS, MiniLM search,
 LangChain, async code and five tabs. Demo mode has been verified. Real quotes
 and news searches work. With the real model, now `gpt-6-luna`, it scores 83.3% on the
 held-out questions, below the 90% target.**
@@ -64,7 +64,7 @@ Milestones" document.
 |---|---|
 | Finance Q&A, portfolio, market, goal, news and tax agents behind one chat | Done |
 | LangGraph router | Done |
-| 50 to 100 articles of verified content | 57 articles. Key figures were checked against official pages; no professional has reviewed them. |
+| 50 to 100 articles of verified content; the course feedback asks for 100 or more | 102 articles. Key figures were checked against official pages; no professional has reviewed them. |
 | Tabs: Chat, Portfolio, Markets, Goals, Knowledge | Done |
 | Education, not advice, with disclaimers | Done |
 | LangChain, FAISS, `all-MiniLM-L6-v2`, OpenAI | Done |
@@ -74,7 +74,8 @@ Milestones" document.
 
 ## Evaluation of this version
 
-Demo mode, rule-based stand-in for the model.
+Demo mode, rule-based stand-in for the model, with the earlier 57 articles. Results with 102 are in
+"Library grown to 102 articles" below.
 
 | Set | Search | Routing | Citations | Task success |
 |---|---|---|---|---|
@@ -341,6 +342,34 @@ These all existed while the test suite was passing. Each now has a test.
 - Quoted passages could start mid-word, and the sample economic data was dated
   January while claiming to be the latest.
 - Two dollar amounts in one answer were displayed as a formula.
+
+## Library grown to 102 articles, 2026-12-30
+
+The Week 2 course feedback asked for 100 or more articles. 45 were added to the 57, on topics
+the library did not cover, such as credit unions, bankruptcy, tax withholding, rollovers,
+Medicare and margin accounts. Each entry in `data/sources.yaml` links the official pages read
+that day and lists the facts checked. Every figure in the new articles was compared with the
+saved pages. The wording is original, and no finance professional has reviewed it.
+The search index now has 252 passages, up from 156.
+
+| Evaluation, rule-based model | 57 articles | 102 articles |
+|---|---|---|
+| Main benchmark, word search | 95 of 100 | 95 of 100 |
+| Main benchmark, MiniLM | 95 of 100 | 95 of 100 |
+| Held-out questions, word search | 29 of 30 | 29 of 30, after one fix |
+| Held-out questions, MiniLM | 30 of 30 | 29 of 30 |
+| New agents, word search and MiniLM | 18 of 18 | 18 of 18 |
+
+- **New miss (`heldout-007`).** For "How can I tell if an investment offer is a scam?", MiniLM
+  now returns the articles on investment, payment app and charity scams. The label expects
+  `investment-risk`, written before those articles existed. The label was not changed.
+- **Fixed (`heldout-002`).** Word search first fell to 28 of 30, because it matched "might" and
+  "someone" in unrelated articles. Those words, and "anyone", are now ignored like "may" and
+  "could". No article or label was changed to raise a score.
+- The test that capped the library at 100 articles now requires at least 100.
+- **Not rerun:** the paid held-out test with `gpt-6-luna`. Its 83.3% was measured with 57 articles.
+- The containers, screenshots, architecture pictures and demo video still show 57 articles or
+  156 passages.
 
 ## Added after checking against the spec
 

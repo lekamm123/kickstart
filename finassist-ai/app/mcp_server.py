@@ -213,7 +213,7 @@ def create_server(
     async def search_finance_articles(
         query: Annotated[str, Field(min_length=2, max_length=300)],
     ) -> list[dict[str, Any]]:
-        """The best passages from the project's 57 beginner articles."""
+        """The best passages from the project's 102 beginner articles."""
         return await call("GET", "/knowledge/search", params={"q": query})
 
     @server.tool(annotations=LOCAL)

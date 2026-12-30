@@ -1,7 +1,7 @@
 # Troubleshooting
 
 Start with the status page: http://127.0.0.1:8000/api/v1/health/ready. It shows the mode, each
-provider, and the number of indexed chunks, which should be 156 with the default search model.
+provider, and the number of indexed chunks, which should be 252 with the default search model.
 
 ## Starting the app
 

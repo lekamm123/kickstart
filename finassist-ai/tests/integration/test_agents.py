@@ -98,9 +98,9 @@ def test_asking_how_tax_returns_work_is_not_refused(container):
     assert _ask(container, "How do I file a tax return?").status != "blocked"
 
 
-def test_the_knowledge_base_has_50_to_100_distinct_articles(container):
+def test_the_knowledge_base_has_at_least_100_distinct_articles(container):
     entries = load_manifest(MANIFEST)["corpus"]
-    assert 50 <= len(entries) <= 100
+    assert len(entries) >= 100
     texts = {(MANIFEST.parent / e["path"]).read_text(encoding="utf-8") for e in entries}
     assert len(texts) == len(entries)
     assert isinstance(container.vector_store, FaissVectorStore)

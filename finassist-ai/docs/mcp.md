@@ -61,7 +61,7 @@ years at 4%, starting with $2,000." The tool returns $464.77.
 | `get_price_trend` | Move, high and low over about 100 trading days | Alpha Vantage |
 | `get_economic_indicators` | Five US figures | FRED |
 | `find_financial_news` | Up to five articles | SerpApi or Tavily |
-| `search_finance_articles` | Best passages from the 57 articles | None |
+| `search_finance_articles` | Best passages from the 102 articles | None |
 | `explain_term` | Glossary meanings | None |
 
 Two resources can be attached to a chat: `finassist://glossary` and

@@ -1,10 +1,10 @@
 # FinAssist AI evaluation: dataset.jsonl
 
-- Generated: 2026-12-27T02:13:49+00:00
+- Generated: 2026-12-30T17:17:56+00:00
 - Mode: demo; LLM: fixture; economic data: fred-fixture; embeddings: all-MiniLM-L6-v2 (real)
-- Corpus: 57 documents, 156 chunks
+- Corpus: 102 documents, 252 chunks
 - Cases: 100
-- Latency p95: 52.0 ms
+- Latency p95: 83.7 ms
 - Model calls: 275; tokens: 0 in, 0 out
 
 | Metric | Passed | Total | Rate | Target | Met |
@@ -21,7 +21,7 @@ Faithfulness and answer quality are not measured; they need human review.
 
 ## Failures
 
-- `case-009` retrieval_recall_at_5: How do expense ratios affect long-term returns? Expected etf-vs-mutual-fund, got ['fund-fees', 'diversification', 'retirement-income', 'diversification', 'retirement-accounts'].
+- `case-009` retrieval_recall_at_5: How do expense ratios affect long-term returns? Expected etf-vs-mutual-fund, got ['fund-fees', 'diversification', 'retirement-income', 'diversification', 'annual-reports'].
 - `case-009` citation_correctness: How do expense ratios affect long-term returns? Expected etf-vs-mutual-fund, got ['diversification', 'fund-fees', 'retirement-income'].
 - `case-009` task_success: How do expense ratios affect long-term returns? Expected success, got success.
 - `case-010` routing_accuracy: What does it mean that a bond fund never matures? Expected ['research'], got ['investment', 'research'].

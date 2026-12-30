@@ -8,7 +8,7 @@ About fifteen minutes. Everything uses synthetic data. Building the image needs 
 docker compose --env-file .env.example up --build -d --wait   # demo mode, whatever .env says
 ```
 
-Open http://localhost:8501. The sidebar should say **Demo mode** and show 156
+Open http://localhost:8501. The sidebar should say **Demo mode** and show 252
 indexed chunks. To run without Docker, see the README.
 
 ## Script
@@ -30,7 +30,7 @@ indexed chunks. To run without Docker, see the README.
 | 13 | "What is the latest quote for AAPL, and what does it mean?" | The market agent explains the change and volume. Labeled as a sample. |
 | 14 | "What is the difference between a 401(k), a traditional IRA and a Roth IRA?" | The tax agent, with "not tax advice" |
 | 15 | "Summarize today's financial news." | The news agent, with links. Sample articles in demo mode. |
-| 16 | **Markets**, **Goals** and **Knowledge** tabs | Quotes, price trend and indicator charts; monthly saving with a chart; 57 articles with official links and a glossary |
+| 16 | **Markets**, **Goals** and **Knowledge** tabs | Quotes, price trend and indicator charts; monthly saving with a chart; 102 articles with official links and a glossary |
 | 17 | **Goals** tab: upload `data/sample_transactions.csv` | Spending by category; the refund is not counted as an expense |
 | 18 | Open `evaluation/results/report_minilm.md` and `heldout_first_run.md` | Real scores, including failures |
 

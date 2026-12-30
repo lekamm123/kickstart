@@ -60,11 +60,12 @@ class EmbeddingProvider(Protocol):
 
 _TOKEN = re.compile(r"[a-z0-9]+(?:'[a-z]+)?")
 _STOPWORDS = frozenset(
-    "a about actually all also an and any are as at be because been being but by can could did do "
-    "does each for from get had has have how i if in into is it its just like many may me mean "
-    "means more most much my no not of on one only or other our over should so some such tell than "
-    "that the their them then there these they this those to under up us use used was we what "
-    "when where whether which while who why will with work works would you your".split()
+    "a about actually all also an and any anyone are as at be because been being but by can could "
+    "did do does each for from get had has have how i if in into is it its just like many may me "
+    "mean means might more most much my no not of on one only or other our over should so some "
+    "someone such tell than that the their them then there these they this those to under up us "
+    "use used was we what when where whether which while who why will with work works would you "
+    "your".split()
 )
 
 

@@ -636,6 +636,556 @@ corpus:
     notes: "Original educational content written for this project. Not reviewed by a finance professional."
     references:
       - {url: "https://www.investor.gov/additional-resources/spotlight/crypto-assets", facts: "official page for further reading"}
+  - document_id: credit-unions
+    title: "Credit Unions and Share Insurance"
+    path: documents/credit_unions.md
+    source_url: "https://finassist-ai.example/synthetic/credit-unions"
+    source_type: synthetic
+    topic: saving
+    jurisdiction: US
+    effective_date: "2026-12-30"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    # Official pages read on 2026-12-30 to check these facts. The wording is original.
+    references:
+      - {url: "https://ncua.gov/consumers/share-insurance-coverage", facts: "federal share insurance, $250,000 limits, official sign, private insurers"}
+  - document_id: payment-apps
+    title: "Payment Apps: Sending Money Safely"
+    path: documents/payment_apps.md
+    source_url: "https://finassist-ai.example/synthetic/payment-apps"
+    source_type: synthetic
+    topic: protection
+    jurisdiction: US
+    effective_date: "2026-12-30"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    # Official pages read on 2026-12-30 to check these facts. The wording is original.
+    references:
+      - {url: "https://consumer.ftc.gov/articles/mobile-payment-apps-how-avoid-scam-when-you-use-one", facts: "how apps hold money, scams, how to protect an account"}
+  - document_id: identity-theft
+    title: "Identity Theft: Warning Signs and First Steps"
+    path: documents/identity_theft.md
+    source_url: "https://finassist-ai.example/synthetic/identity-theft"
+    source_type: synthetic
+    topic: protection
+    jurisdiction: US
+    effective_date: "2026-12-30"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    # Official pages read on 2026-12-30 to check these facts. The wording is original.
+    references:
+      - {url: "https://consumer.ftc.gov/articles/what-know-about-identity-theft", facts: "definition, signs, freezes, fraud alerts, IdentityTheft.gov"}
+  - document_id: auto-loans
+    title: "Car Loans: Comparing Offers"
+    path: documents/auto_loans.md
+    source_url: "https://finassist-ai.example/synthetic/auto-loans"
+    source_type: synthetic
+    topic: credit
+    jurisdiction: US
+    effective_date: "2026-12-30"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    # Official pages read on 2026-12-30 to check these facts. The wording is original.
+    references:
+      - {url: "https://www.consumerfinance.gov/ask-cfpb/what-is-the-difference-between-dealer-arranged-and-bank-financing-en-759/", facts: "dealer and direct financing, dealer markup, preapproval, interest rate and APR"}
+  - document_id: payday-loans
+    title: "Payday Loans and Why They Cost So Much"
+    path: documents/payday_loans.md
+    source_url: "https://finassist-ai.example/synthetic/payday-loans"
+    source_type: synthetic
+    topic: credit
+    jurisdiction: US
+    effective_date: "2026-12-30"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    # Official pages read on 2026-12-30 to check these facts. The wording is original.
+    references:
+      - {url: "https://www.consumerfinance.gov/ask-cfpb/what-is-a-payday-loan-en-1567/", facts: "typical size and term, fees, APR near 400%, rollovers, military cap"}
+  - document_id: debt-collection
+    title: "Debt Collectors: Your Rights"
+    path: documents/debt_collection.md
+    source_url: "https://finassist-ai.example/synthetic/debt-collection"
+    source_type: synthetic
+    topic: debt
+    jurisdiction: US
+    effective_date: "2026-12-30"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    # Official pages read on 2026-12-30 to check these facts. The wording is original.
+    references:
+      - {url: "https://consumer.ftc.gov/articles/debt-collection-faqs", facts: "contact limits, validation information, 30-day dispute, garnishment, time-barred debt"}
+  - document_id: debt-consolidation
+    title: "Debt Consolidation and Balance Transfers"
+    path: documents/debt_consolidation.md
+    source_url: "https://finassist-ai.example/synthetic/debt-consolidation"
+    source_type: synthetic
+    topic: debt
+    jurisdiction: US
+    effective_date: "2026-12-30"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    # Official pages read on 2026-12-30 to check these facts. The wording is original.
+    references:
+      - {url: "https://www.consumerfinance.gov/ask-cfpb/what-do-i-need-to-know-if-im-thinking-about-consolidating-my-credit-card-debt-en-1861/", facts: "balance transfer fees and promotional rates, 60 days late, home equity risk, credit counseling"}
+  - document_id: bankruptcy-basics
+    title: "Bankruptcy Basics: Chapter 7 and Chapter 13"
+    path: documents/bankruptcy_basics.md
+    source_url: "https://finassist-ai.example/synthetic/bankruptcy-basics"
+    source_type: synthetic
+    topic: debt
+    jurisdiction: US
+    effective_date: "2026-12-30"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    # Official pages read on 2026-12-30 to check these facts. The wording is original.
+    references:
+      - {url: "https://www.uscourts.gov/court-programs/bankruptcy/bankruptcy-basics/chapter-7-bankruptcy-basics", facts: "chapter 7 liquidation, means test, credit counseling, discharge"}
+      - {url: "https://www.uscourts.gov/court-programs/bankruptcy/bankruptcy-basics/chapter-13-bankruptcy-basics", facts: "chapter 13 repayment plan of three to five years"}
+  - document_id: building-credit
+    title: "Building Credit From Scratch"
+    path: documents/building_credit.md
+    source_url: "https://finassist-ai.example/synthetic/building-credit"
+    source_type: synthetic
+    topic: credit
+    jurisdiction: US
+    effective_date: "2026-12-30"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    # Official pages read on 2026-12-30 to check these facts. The wording is original.
+    references:
+      - {url: "https://www.consumerfinance.gov/ask-cfpb/how-do-i-get-and-keep-a-good-credit-score-en-318/", facts: "on-time payment, use of credit limits, no need to carry a balance, secured cards and credit builder loans"}
+  - document_id: cosigning-loans
+    title: "Cosigning a Loan for Someone Else"
+    path: documents/cosigning_loans.md
+    source_url: "https://finassist-ai.example/synthetic/cosigning-loans"
+    source_type: synthetic
+    topic: credit
+    jurisdiction: US
+    effective_date: "2026-12-30"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    # Official pages read on 2026-12-30 to check these facts. The wording is original.
+    references:
+      - {url: "https://consumer.ftc.gov/articles/cosigning-loan-faqs", facts: "responsibility for the debt, no ownership, collection without asking the borrower first, release and monitoring"}
+  - document_id: adjustable-rate-mortgages
+    title: "Adjustable-Rate Mortgages (ARMs)"
+    path: documents/adjustable_rate_mortgages.md
+    source_url: "https://finassist-ai.example/synthetic/adjustable-rate-mortgages"
+    source_type: synthetic
+    topic: credit
+    jurisdiction: US
+    effective_date: "2026-12-30"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    # Official pages read on 2026-12-30 to check these facts. The wording is original.
+    references:
+      - {url: "https://www.consumerfinance.gov/ask-cfpb/what-is-the-difference-between-a-fixed-rate-and-adjustable-rate-mortgage-arm-loan-en-100/", facts: "introductory rate, index and margin, caps, what to ask"}
+  - document_id: reverse-mortgages
+    title: "Reverse Mortgages for Older Homeowners"
+    path: documents/reverse_mortgages.md
+    source_url: "https://finassist-ai.example/synthetic/reverse-mortgages"
+    source_type: synthetic
+    topic: retirement
+    jurisdiction: US
+    effective_date: "2026-12-30"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    # Official pages read on 2026-12-30 to check these facts. The wording is original.
+    references:
+      - {url: "https://www.consumerfinance.gov/ask-cfpb/what-is-a-reverse-mortgage-en-224/", facts: "age 62, growing balance, taxes and insurance, three-day right to cancel, scams"}
+  - document_id: closing-costs
+    title: "Closing Costs When You Buy a Home"
+    path: documents/closing_costs.md
+    source_url: "https://finassist-ai.example/synthetic/closing-costs"
+    source_type: synthetic
+    topic: credit
+    jurisdiction: US
+    effective_date: "2026-12-30"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    # Official pages read on 2026-12-30 to check these facts. The wording is original.
+    references:
+      - {url: "https://www.consumerfinance.gov/ask-cfpb/what-fees-or-charges-are-paid-when-closing-on-a-mortgage-and-who-pays-them-en-1845/", facts: "common fees, seller and lender credits are not free"}
+  - document_id: mortgage-escrow
+    title: "Mortgage Escrow Accounts: Property Tax and Insurance"
+    path: documents/mortgage_escrow.md
+    source_url: "https://finassist-ai.example/synthetic/mortgage-escrow"
+    source_type: synthetic
+    topic: credit
+    jurisdiction: US
+    effective_date: "2026-12-30"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    # Official pages read on 2026-12-30 to check these facts. The wording is original.
+    references:
+      - {url: "https://www.consumerfinance.gov/ask-cfpb/what-is-an-escrow-or-impound-account-en-140/", facts: "how it is funded, payment changes, force-placed insurance, budgeting without one"}
+  - document_id: buy-now-pay-later
+    title: "Buy Now, Pay Later Loans"
+    path: documents/buy_now_pay_later.md
+    source_url: "https://finassist-ai.example/synthetic/buy-now-pay-later"
+    source_type: synthetic
+    topic: credit
+    jurisdiction: US
+    effective_date: "2026-12-30"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    # Official pages read on 2026-12-30 to check these facts. The wording is original.
+    references:
+      - {url: "https://www.consumerfinance.gov/ask-cfpb/what-is-a-buy-now-pay-later-bnpl-loan-en-2119/", facts: "four payments, eligibility, late fees, credit reporting"}
+  - document_id: tax-withholding
+    title: "Tax Withholding and Form W-4"
+    path: documents/tax_withholding.md
+    source_url: "https://finassist-ai.example/synthetic/tax-withholding"
+    source_type: synthetic
+    topic: tax
+    jurisdiction: US
+    effective_date: "2026-12-30"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    # Official pages read on 2026-12-30 to check these facts. The wording is original.
+    references:
+      - {url: "https://www.irs.gov/taxtopics/tc306", facts: "pay as you go, penalty thresholds"}
+      - {url: "https://www.irs.gov/taxtopics/tc753", facts: "what Form W-4 tells an employer, withholding estimator"}
+  - document_id: estimated-taxes
+    title: "Estimated Taxes: Paying Four Times a Year"
+    path: documents/estimated_taxes.md
+    source_url: "https://finassist-ai.example/synthetic/estimated-taxes"
+    source_type: synthetic
+    topic: tax
+    jurisdiction: US
+    effective_date: "2026-12-30"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    # Official pages read on 2026-12-30 to check these facts. The wording is original.
+    references:
+      - {url: "https://www.irs.gov/businesses/small-businesses-self-employed/estimated-taxes", facts: "who must pay, $1,000 threshold, four periods, penalties, using Form W-4 instead"}
+  - document_id: self-employment-tax
+    title: "Self-Employment Tax for Freelancers"
+    path: documents/self_employment_tax.md
+    source_url: "https://finassist-ai.example/synthetic/self-employment-tax"
+    source_type: synthetic
+    topic: tax
+    jurisdiction: US
+    effective_date: "2026-12-30"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    # Official pages read on 2026-12-30 to check these facts. The wording is original.
+    references:
+      - {url: "https://www.irs.gov/taxtopics/tc554", facts: "$400 threshold, 12.4% and 2.9% rates, 92.35%, half deductible"}
+  - document_id: earned-income-credit
+    title: "The Earned Income Tax Credit (EITC)"
+    path: documents/earned_income_credit.md
+    source_url: "https://finassist-ai.example/synthetic/earned-income-credit"
+    source_type: synthetic
+    topic: tax
+    jurisdiction: US
+    effective_date: "2026-12-30"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    # Official pages read on 2026-12-30 to check these facts. The wording is original.
+    references:
+      - {url: "https://www.irs.gov/credits-deductions/individuals/earned-income-tax-credit/who-qualifies-for-the-earned-income-tax-credit-eitc", facts: "qualifying rules, no child needed, Social Security number, citizenship or residence"}
+      - {url: "https://www.irs.gov/credits-deductions/individuals/earned-income-tax-credit-eitc", facts: "low to moderate income, refund timing"}
+  - document_id: home-sale-tax
+    title: "Tax When You Sell Your Home"
+    path: documents/home_sale_tax.md
+    source_url: "https://finassist-ai.example/synthetic/home-sale-tax"
+    source_type: synthetic
+    topic: tax
+    jurisdiction: US
+    effective_date: "2026-12-30"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    # Official pages read on 2026-12-30 to check these facts. The wording is original.
+    references:
+      - {url: "https://www.irs.gov/taxtopics/tc701", facts: "$250,000 and $500,000 exclusion, ownership and use tests, two-year rule, reporting"}
+  - document_id: gift-tax
+    title: "Gift Tax Basics"
+    path: documents/gift_tax.md
+    source_url: "https://finassist-ai.example/synthetic/gift-tax"
+    source_type: synthetic
+    topic: tax
+    jurisdiction: US
+    effective_date: "2026-12-30"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    # Official pages read on 2026-12-30 to check these facts. The wording is original.
+    references:
+      - {url: "https://www.irs.gov/businesses/small-businesses-self-employed/frequently-asked-questions-on-gift-taxes", facts: "donor pays, exclusions, annual exclusion of $19,000 for 2026, spouses"}
+      - {url: "https://www.irs.gov/newsroom/irs-releases-tax-inflation-adjustments-for-tax-year-2026-including-amendments-from-the-one-big-beautiful-bill", facts: "2026 lifetime exclusion of $15,000,000"}
+  - document_id: tax-records
+    title: "How Long to Keep Tax Records"
+    path: documents/tax_records.md
+    source_url: "https://finassist-ai.example/synthetic/tax-records"
+    source_type: synthetic
+    topic: tax
+    jurisdiction: US
+    effective_date: "2026-12-30"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    # Official pages read on 2026-12-30 to check these facts. The wording is original.
+    references:
+      - {url: "https://www.irs.gov/taxtopics/tc305", facts: "three, six and seven years, no limit when no return is filed, property records"}
+  - document_id: tax-extensions
+    title: "Tax Extensions: More Time to File, Not to Pay"
+    path: documents/tax_extensions.md
+    source_url: "https://finassist-ai.example/synthetic/tax-extensions"
+    source_type: synthetic
+    topic: tax
+    jurisdiction: US
+    effective_date: "2026-12-30"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    # Official pages read on 2026-12-30 to check these facts. The wording is original.
+    references:
+      - {url: "https://www.irs.gov/taxtopics/tc304", facts: "six more months to file, Form 4868, payment still due, people living abroad"}
+  - document_id: retirement-rollovers
+    title: "Rolling Over a 401(k) or IRA"
+    path: documents/retirement_rollovers.md
+    source_url: "https://finassist-ai.example/synthetic/retirement-rollovers"
+    source_type: synthetic
+    topic: retirement
+    jurisdiction: US
+    effective_date: "2026-12-30"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    # Official pages read on 2026-12-30 to check these facts. The wording is original.
+    references:
+      - {url: "https://www.irs.gov/taxtopics/tc413", facts: "60 days, amounts that cannot be rolled over"}
+      - {url: "https://www.irs.gov/retirement-plans/plan-participant-employee/rollovers-of-retirement-plan-and-ira-distributions", facts: "20% withholding, one IRA rollover in 12 months, direct transfers"}
+  - document_id: retirement-plan-loans
+    title: "Borrowing From Your 401(k)"
+    path: documents/retirement_plan_loans.md
+    source_url: "https://finassist-ai.example/synthetic/retirement-plan-loans"
+    source_type: synthetic
+    topic: retirement
+    jurisdiction: US
+    effective_date: "2026-12-30"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    # Official pages read on 2026-12-30 to check these facts. The wording is original.
+    references:
+      - {url: "https://www.irs.gov/retirement-plans/retirement-plans-faqs-regarding-loans", facts: "maximum loan, five years, quarterly payments, no IRA loans, deemed distribution"}
+  - document_id: small-business-retirement
+    title: "SEP and SIMPLE IRAs for Small Businesses"
+    path: documents/small_business_retirement.md
+    source_url: "https://finassist-ai.example/synthetic/small-business-retirement"
+    source_type: synthetic
+    topic: retirement
+    jurisdiction: US
+    effective_date: "2026-12-30"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    # Official pages read on 2026-12-30 to check these facts. The wording is original.
+    references:
+      - {url: "https://www.irs.gov/retirement-plans/plan-sponsor/simplified-employee-pension-plan-sep", facts: "employer-only contributions, up to 25% of pay, always vested"}
+      - {url: "https://www.irs.gov/retirement-plans/plan-sponsor/simple-ira-plan", facts: "100 or fewer employees, employer contribution rules, 25% tax in the first two years"}
+  - document_id: 403b-457b-plans
+    title: "403(b) and 457(b) Plans for Public and Nonprofit Workers"
+    path: documents/403b_457b_plans.md
+    source_url: "https://finassist-ai.example/synthetic/403b-457b-plans"
+    source_type: synthetic
+    topic: retirement
+    jurisdiction: US
+    effective_date: "2026-12-30"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    # Official pages read on 2026-12-30 to check these facts. The wording is original.
+    references:
+      - {url: "https://www.irs.gov/retirement-plans/irc-403b-tax-sheltered-annuity-plans", facts: "who offers 403(b) plans, how they compare with a 401(k), loans"}
+      - {url: "https://www.irs.gov/retirement-plans/irc-457b-deferred-compensation-plans", facts: "who offers 457(b) plans, tax-deferred contributions"}
+  - document_id: pension-guarantees
+    title: "Pensions and What Happens If a Plan Fails"
+    path: documents/pension_guarantees.md
+    source_url: "https://finassist-ai.example/synthetic/pension-guarantees"
+    source_type: synthetic
+    topic: retirement
+    jurisdiction: US
+    effective_date: "2026-12-30"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    # Official pages read on 2026-12-30 to check these facts. The wording is original.
+    references:
+      - {url: "https://www.pbgc.gov/workers-retirees/learn/guaranteed-benefits", facts: "PBGC basic benefits, limits, what is not guaranteed"}
+  - document_id: inherited-retirement-accounts
+    title: "Inheriting an IRA or 401(k)"
+    path: documents/inherited_retirement_accounts.md
+    source_url: "https://finassist-ai.example/synthetic/inherited-retirement-accounts"
+    source_type: synthetic
+    topic: retirement
+    jurisdiction: US
+    effective_date: "2026-12-30"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    # Official pages read on 2026-12-30 to check these facts. The wording is original.
+    references:
+      - {url: "https://www.irs.gov/retirement-plans/plan-participant-employee/retirement-topics-beneficiary", facts: "spouse options, eligible designated beneficiaries, 10-year rule, taxable distributions"}
+  - document_id: medicare-basics
+    title: "Medicare Basics: Parts A, B, C and D"
+    path: documents/medicare_basics.md
+    source_url: "https://finassist-ai.example/synthetic/medicare-basics"
+    source_type: synthetic
+    topic: protection
+    jurisdiction: US
+    effective_date: "2026-12-30"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    # Official pages read on 2026-12-30 to check these facts. The wording is original.
+    references:
+      - {url: "https://www.medicare.gov/basics/get-started-with-medicare/medicare-basics/parts-of-medicare", facts: "what each part covers, Original Medicare and Medicare Advantage, Medigap, Medicaid"}
+  - document_id: charitable-giving-tax
+    title: "Tax Deductions for Charitable Giving"
+    path: documents/charitable_giving_tax.md
+    source_url: "https://finassist-ai.example/synthetic/charitable-giving-tax"
+    source_type: synthetic
+    topic: tax
+    jurisdiction: US
+    effective_date: "2026-12-30"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    # Official pages read on 2026-12-30 to check these facts. The wording is original.
+    references:
+      - {url: "https://www.irs.gov/taxtopics/tc506", facts: "itemizing, $1,000 and $2,000 deduction without itemizing from 2026, qualified organizations, records"}
+  - document_id: charity-scams
+    title: "Avoiding Charity Scams"
+    path: documents/charity_scams.md
+    source_url: "https://finassist-ai.example/synthetic/charity-scams"
+    source_type: synthetic
+    topic: protection
+    jurisdiction: US
+    effective_date: "2026-12-30"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    # Official pages read on 2026-12-30 to check these facts. The wording is original.
+    references:
+      - {url: "https://consumer.ftc.gov/articles/giving-charity", facts: "rushing, similar names, payment methods, research, tax-exempt search"}
+  - document_id: able-accounts
+    title: "ABLE Accounts for People With Disabilities"
+    path: documents/able_accounts.md
+    source_url: "https://finassist-ai.example/synthetic/able-accounts"
+    source_type: synthetic
+    topic: saving
+    jurisdiction: US
+    effective_date: "2026-12-30"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    # Official pages read on 2026-12-30 to check these facts. The wording is original.
+    references:
+      - {url: "https://www.irs.gov/government-entities/federal-state-local-governments/able-accounts-tax-benefit-for-people-with-disabilities", facts: "disability before age 46, tax-free qualified withdrawals, $20,000 limit for 2026, working beneficiaries, 529 rollovers"}
+  - document_id: flexible-spending-accounts
+    title: "Flexible Spending Accounts (FSAs)"
+    path: documents/flexible_spending_accounts.md
+    source_url: "https://finassist-ai.example/synthetic/flexible-spending-accounts"
+    source_type: synthetic
+    topic: saving
+    jurisdiction: US
+    effective_date: "2026-12-30"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    # Official pages read on 2026-12-30 to check these facts. The wording is original.
+    references:
+      - {url: "https://www.irs.gov/publications/p969", facts: "use-it-or-lose-it, grace period of two and a half months or carryover, not both"}
+      - {url: "https://www.irs.gov/newsroom/irs-releases-tax-inflation-adjustments-for-tax-year-2026-including-amendments-from-the-one-big-beautiful-bill", facts: "2026 health FSA limit of $3,400"}
+  - document_id: choosing-a-broker
+    title: "Choosing a Brokerage Firm"
+    path: documents/choosing_a_broker.md
+    source_url: "https://finassist-ai.example/synthetic/choosing-a-broker"
+    source_type: synthetic
+    topic: investing
+    jurisdiction: US
+    effective_date: "2026-12-30"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    # Official pages read on 2026-12-30 to check these facts. The wording is original.
+    references:
+      - {url: "https://www.investor.gov/introduction-investing/getting-started/working-investment-professional/brokers", facts: "what a broker does, commissions and other fees, best interest duty and conflicts, checking background"}
+  - document_id: margin-accounts
+    title: "Margin Accounts: Investing With Borrowed Money"
+    path: documents/margin_accounts.md
+    source_url: "https://finassist-ai.example/synthetic/margin-accounts"
+    source_type: synthetic
+    topic: investing
+    jurisdiction: US
+    effective_date: "2026-12-30"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    # Official pages read on 2026-12-30 to check these facts. The wording is original.
+    references:
+      - {url: "https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins/understanding-margin-accounts-investor-bulletin", facts: "cash and margin accounts, 50% initial margin, 25% maintenance, margin calls, sale without notice, worked example"}
+  - document_id: stock-options-basics
+    title: "Stock Options: Calls and Puts"
+    path: documents/stock_options_basics.md
+    source_url: "https://finassist-ai.example/synthetic/stock-options-basics"
+    source_type: synthetic
+    topic: investing
+    jurisdiction: US
+    effective_date: "2026-12-30"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    # Official pages read on 2026-12-30 to check these facts. The wording is original.
+    references:
+      - {url: "https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins-63", facts: "rights and obligations, strike price, premium of $2.20 for 100 shares, expiration"}
+  - document_id: reits
+    title: "REITs: Investing in Real Estate Through Shares"
+    path: documents/reits.md
+    source_url: "https://finassist-ai.example/synthetic/reits"
+    source_type: synthetic
+    topic: investing
+    jurisdiction: US
+    effective_date: "2026-12-30"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    # Official pages read on 2026-12-30 to check these facts. The wording is original.
+    references:
+      - {url: "https://www.investor.gov/introduction-investing/investing-basics/investment-products/real-estate-investment-trusts-reits", facts: "income-producing property, traded and non-traded, liquidity and conflicts, dividends taxed as ordinary income"}
+  - document_id: municipal-bonds
+    title: "Municipal Bonds"
+    path: documents/municipal_bonds.md
+    source_url: "https://finassist-ai.example/synthetic/municipal-bonds"
+    source_type: synthetic
+    topic: investing
+    jurisdiction: US
+    effective_date: "2026-12-30"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    # Official pages read on 2026-12-30 to check these facts. The wording is original.
+    references:
+      - {url: "https://www.investor.gov/introduction-investing/investing-basics/investment-products/bonds-or-fixed-income-products/municipal-bonds", facts: "who issues them, purposes, interest and maturity"}
+      - {url: "https://www.irs.gov/taxtopics/tc403", facts: "tax-exempt interest must still be reported"}
+  - document_id: fund-prospectus
+    title: "How to Read a Fund Prospectus"
+    path: documents/fund_prospectus.md
+    source_url: "https://finassist-ai.example/synthetic/fund-prospectus"
+    source_type: synthetic
+    topic: investing
+    jurisdiction: US
+    effective_date: "2026-12-30"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    # Official pages read on 2026-12-30 to check these facts. The wording is original.
+    references:
+      - {url: "https://www.investor.gov/introduction-investing/investing-basics/glossary/mutual-fund-prospectus", facts: "summary and statutory versions, standard order of sections"}
+  - document_id: stock-splits
+    title: "Stock Splits and Reverse Splits"
+    path: documents/stock_splits.md
+    source_url: "https://finassist-ai.example/synthetic/stock-splits"
+    source_type: synthetic
+    topic: investing
+    jurisdiction: US
+    effective_date: "2026-12-30"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    # Official pages read on 2026-12-30 to check these facts. The wording is original.
+    references:
+      - {url: "https://www.investor.gov/introduction-investing/investing-basics/glossary/stock-split", facts: "two-for-one example, no change in ownership"}
+      - {url: "https://www.investor.gov/introduction-investing/investing-basics/glossary/reverse-stock-splits", facts: "reverse splits, reasons, cashed-out small holders"}
+  - document_id: annual-reports
+    title: "Reading a Company's Annual Report (Form 10-K)"
+    path: documents/annual_reports.md
+    source_url: "https://finassist-ai.example/synthetic/annual-reports"
+    source_type: synthetic
+    topic: investing
+    jurisdiction: US
+    effective_date: "2026-12-30"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    # Official pages read on 2026-12-30 to check these facts. The wording is original.
+    references:
+      - {url: "https://www.investor.gov/introduction-investing/investing-basics/glossary/form-10-k", facts: "Forms 10-K, 10-Q and 8-K, audited statements, EDGAR search"}
+  - document_id: robo-advisers
+    title: "Robo-Advisers: Automated Investing"
+    path: documents/robo_advisers.md
+    source_url: "https://finassist-ai.example/synthetic/robo-advisers"
+    source_type: synthetic
+    topic: investing
+    jurisdiction: US
+    effective_date: "2026-12-30"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    # Official pages read on 2026-12-30 to check these facts. The wording is original.
+    references:
+      - {url: "https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins-45", facts: "online questionnaire, cost, human contact, rebalancing, Form ADV and registration check"}
+  - document_id: power-of-attorney
+    title: "Financial Power of Attorney"
+    path: documents/power_of_attorney.md
+    source_url: "https://finassist-ai.example/synthetic/power-of-attorney"
+    source_type: synthetic
+    topic: planning
+    jurisdiction: US
+    effective_date: "2026-12-30"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    # Official pages read on 2026-12-30 to check these facts. The wording is original.
+    references:
+      - {url: "https://www.consumerfinance.gov/ask-cfpb/what-is-a-power-of-attorney-poa-en-1149/", facts: "what it is, durable, agent, risk of abuse, reporting and cancelling"}
+  - document_id: unclaimed-money
+    title: "Finding Unclaimed Money"
+    path: documents/unclaimed_money.md
+    source_url: "https://finassist-ai.example/synthetic/unclaimed-money"
+    source_type: synthetic
+    topic: saving
+    jurisdiction: US
+    effective_date: "2026-12-30"
+    notes: "Original educational content written for this project. Not reviewed by a finance professional."
+    # Official pages read on 2026-12-30 to check these facts. The wording is original.
+    references:
+      - {url: "https://www.usa.gov/unclaimed-money", facts: "state offices, federal databases, heirs"}
 
 candidate_sources:
   - name: IRS

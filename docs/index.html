@@ -120,7 +120,7 @@ thead{display:none}tr{display:block;padding:14px;border-bottom:1px solid var(--l
 <p class="lead">Language models explain well, but can invent figures and sources. FinAssist lets the model explain and gives the rest to code that can be tested.</p>
 <div class="cols">
 <div><h3>Exact arithmetic</h3><p>Budgets, savings goals, debt payoff and projections use decimal calculators. The model never does the sums.</p></div>
-<div><h3>Answers with sources</h3><p>Explanations come from 57 short articles, found by meaning and cited in the answer. A glossary explains 65 terms.</p></div>
+<div><h3>Answers with sources</h3><p>Explanations come from 102 short articles, found by meaning and cited in the answer. A glossary explains 65 terms.</p></div>
 <div><h3>Market data and news</h3><p>Quotes and price trends from Alpha Vantage, indicators from FRED, and news from SerpApi with Tavily as backup.</p></div>
 <div><h3>Your portfolio explained</h3><p>Upload holdings to see the asset mix, a diversification score, fund fees and risk, then ask about them in chat. The server does not store them.</p></div>
 <div><h3>Asks when unsure</h3><p>If a calculation needs a figure you did not give, it asks for it and never assumes zero.</p></div>
@@ -154,7 +154,7 @@ thead{display:none}tr{display:block;padding:14px;border-bottom:1px solid var(--l
 <figure><img src="images/goals.png" width="852" height="630" loading="lazy" alt="Goals tab showing the monthly saving needed for a target"><figcaption><h3>Goals</h3><p>Enter a target, time and assumed return to get the monthly saving and a yearly chart.</p></figcaption></figure>
 <figure><img src="images/markets.png" width="852" height="630" loading="lazy" alt="Markets tab showing a chart of sample closing prices with a 20-day average"><figcaption><h3>Markets</h3><p>Get quotes, price trends, five economic indicators and recent news in one place.</p></figcaption></figure>
 </div>
-<p class="note">Screenshots are from demo mode. Holdings, prices and dates are invented samples, not real market data. A fifth tab, Knowledge, lets you search and read all 57 articles, with links to official pages, and look up terms in the glossary.</p>
+<p class="note">Screenshots are from demo mode. Holdings, prices and dates are invented samples, not real market data. A fifth tab, Knowledge, lets you search and read all 102 articles, with links to official pages, and look up terms in the glossary.</p>
 </div></section>
 
 <section id="workflow" class="tint"><div class="wrap">
@@ -180,7 +180,7 @@ thead{display:none}tr{display:block;padding:14px;border-bottom:1px solid var(--l
 <h3>Deployment with Docker</h3>
 <div class="diagram scroll" tabindex="0" role="region" aria-label="Deployment diagram"><a href="images/architecture-deployment.png"><img src="images/architecture-deployment.png" loading="lazy" alt="Deployment diagram showing the containers and ports"></a></div>
 <div class="two">
-<div><h3>Building the knowledge base</h3><p>At startup, 57 articles are split into 156 overlapping passages. The free <code>all-MiniLM-L6-v2</code> model turns each into a vector on the local machine, and FAISS holds them in memory.</p></div>
+<div><h3>Building the knowledge base</h3><p>At startup, 102 articles are split into 252 overlapping passages. The free <code>all-MiniLM-L6-v2</code> model turns each into a vector on the local machine, and FAISS holds them in memory.</p></div>
 <div><h3>Finding the right passage</h3><p>The question is turned into a vector too. The eight closest passages are found, weak matches are dropped, and at most four are kept, with no more than two from one article.</p></div>
 </div>
 </div></section>
@@ -204,7 +204,7 @@ thead{display:none}tr{display:block;padding:14px;border-bottom:1px solid var(--l
 
 <section id="results"><div class="wrap">
 <h2>Results with a real model, misses included</h2>
-<p class="big"><strong>25 of 30</strong><span>held-out questions passed with <code>gpt-6-luna</code> on 30 December 2026. That is 83.3%, below the 90% target.</span></p>
+<p class="big"><strong>25 of 30</strong><span>held-out questions passed with <code>gpt-6-luna</code> on 30 December 2026. That is 83.3%, below the 90% target. The library had 57 articles then.</span></p>
 <div class="bars" id="bars"></div>
 <p class="note" style="margin-top:0">The dark mark on each bar is the target. These questions guided earlier fixes, so expect a lower score on completely new ones.</p>
 <div class="two" style="margin-top:40px">

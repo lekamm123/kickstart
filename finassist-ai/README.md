@@ -31,7 +31,7 @@ The web page has five tabs:
 - **Portfolio:** value, asset mix, diversification score, risk level and fund fees, with charts
 - **Markets:** quotes, price trends, economic indicators with charts, and news
 - **Goals:** monthly saving for a target, and spending by category
-- **Knowledge:** 57 articles and a 65-term glossary
+- **Knowledge:** 102 articles and a 65-term glossary
 
 An [MCP server](docs/mcp.md) offers the same tools to Claude Desktop.
 
@@ -40,7 +40,7 @@ An [MCP server](docs/mcp.md) offers the same tools to Claude Desktop.
 | Requirement | Implementation |
 |---|---|
 | Multi-agent architecture (LangGraph) | `app/workflows/graph.py` — a real `StateGraph`: supervisor routes to nine specialists, which share the `BaseAgent` class, then synthesis and compliance nodes |
-| RAG with a vector database (FAISS) | `app/rag/` — 57 articles, overlapping chunks, `all-MiniLM-L6-v2` embeddings, FAISS index, citation-grounded retrieval. Qdrant is an option. |
+| RAG with a vector database (FAISS) | `app/rag/` — 102 articles, overlapping chunks, `all-MiniLM-L6-v2` embeddings, FAISS index, citation-grounded retrieval. Qdrant is an option. |
 | External API integration | `app/integrations/` — FRED, Alpha Vantage, and Tavily or SerpApi adapters with typed errors, caching, rate-limit handling, and labeled offline fixtures |
 
 ## Quick start (demo mode, no credentials)
@@ -215,7 +215,7 @@ Results with the rule-based fixture LLM, except where noted:
 | Main benchmark, word-matching search | 95.0% | `evaluation/results/report.md` |
 | New agents, 18 questions, MiniLM search, first run | 94.4% | see `BUILD_STATUS.md` |
 | Same 18 after fixing the one miss | 100% | `evaluation/results/report_agents_minilm.md` |
-| 30 held-out questions, MiniLM search | 100% | `evaluation/results/report_heldout_minilm.md` |
+| 30 held-out questions, MiniLM search | 96.7% (100% before the library grew to 102 articles) | `evaluation/results/report_heldout_minilm.md` |
 | 30 held-out questions, first run | 66.7% | `evaluation/results/heldout_first_run.md` |
 | Same 30 after fixing the misses and adding facts | 96.7% | `evaluation/results/report_heldout.md` |
 | Same 30 with `gpt-4.1-mini` and live FRED data, first run | 70.0% | `evaluation/results/heldout_live_first_run.md` |
@@ -223,7 +223,7 @@ Results with the rule-based fixture LLM, except where noted:
 | The same live test with OpenAI embeddings | 90.0% | `evaluation/results/heldout_live_semantic_search.md` |
 | The same live test after the answer repair fix | 90.0% | `evaluation/results/heldout_live_after_repair_fix.md` |
 | The same live test with the new agents, 57 articles and MiniLM search | 86.7% | `evaluation/results/heldout_live_gpt_4_1_mini.md` |
-| The current version, with `gpt-6-luna` | 83.3% | `evaluation/results/report_heldout_live.md` |
+| The same live test with `gpt-6-luna`, still with 57 articles | 83.3% | `evaluation/results/report_heldout_live.md` |
 
 The first run on new questions is the fairest estimate for unfamiliar phrasing.
 The rows without a model name describe the offline stand-in, not a real language model. The

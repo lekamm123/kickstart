@@ -9,7 +9,7 @@ agent frameworks and existing products.
 |---|---|---|
 | Workflow | LangGraph | The order of steps and the limits are written in code and can be tested. CrewAI lets a manager model decide more. |
 | Model connection | LangChain | One interface, so another model is a settings change plus testing |
-| Vector search | FAISS | Fast and free for 156 chunks, with no server. Qdrant is ready behind the same interface; Pinecone and similar services need an account. |
+| Vector search | FAISS | Fast and free for 252 chunks, with no server. Qdrant is ready behind the same interface; Pinecone and similar services need an account. |
 | Embeddings | `all-MiniLM-L6-v2` | Free, runs on the computer, and measured on this project's questions |
 | API | FastAPI | Async, checks input with Pydantic and documents itself. The course does not ask for a separate API; it lets the web page, the tests and the MCP server share one set of checks. |
 | Web page | Streamlit | Suggested by the course. Forms, tables and charts in Python alone. |

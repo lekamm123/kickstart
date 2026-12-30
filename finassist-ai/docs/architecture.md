@@ -139,5 +139,5 @@ overlap. Chunks are embedded with their title and held in a FAISS index in memor
   half the best score, and keeps up to four chunks, two per document.
 - A citation is only valid if its chunk was retrieved for that request.
 
-The corpus is 57 short articles written for this project. They are not official
+The corpus is 102 short articles written for this project. They are not official
 publications. Each new article links to an official page for checking.

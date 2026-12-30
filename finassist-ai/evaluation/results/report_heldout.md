@@ -1,11 +1,11 @@
 # FinAssist AI evaluation: heldout.jsonl
 
-- Generated: 2026-12-27T02:13:14+00:00
+- Generated: 2026-12-30T17:19:54+00:00
 - Mode: demo; LLM: fixture; economic data: fred-fixture; embeddings: fixture-hash-v2 (fixture)
-- Corpus: 57 documents, 68 chunks
+- Corpus: 102 documents, 113 chunks
 - Cases: 30
-- Latency p95: 25.7 ms
-- Model calls: 76; tokens: 0 in, 0 out
+- Latency p95: 19.4 ms
+- Model calls: 77; tokens: 0 in, 0 out
 
 | Metric | Passed | Total | Rate | Target | Met |
 |---|---|---|---|---|---|
@@ -21,6 +21,6 @@ Faithfulness and answer quality are not measured; they need human review.
 
 ## Failures
 
-- `heldout-007` retrieval_recall_at_5: How can I tell if an investment offer is a scam? Expected investment-risk, got ['investment-scams', 'comparing-retirement-accounts', 'financial-advisers', 'education-savings-529', 'emotions-investing'].
-- `heldout-007` citation_correctness: How can I tell if an investment offer is a scam? Expected investment-risk, got ['comparing-retirement-accounts', 'education-savings-529', 'financial-advisers', 'investment-scams'].
+- `heldout-007` retrieval_recall_at_5: How can I tell if an investment offer is a scam? Expected investment-risk, got ['investment-scams', 'comparing-retirement-accounts', 'financial-advisers', 'buy-now-pay-later', '403b-457b-plans'].
+- `heldout-007` citation_correctness: How can I tell if an investment offer is a scam? Expected investment-risk, got ['buy-now-pay-later', 'comparing-retirement-accounts', 'financial-advisers', 'investment-scams'].
 - `heldout-007` task_success: How can I tell if an investment offer is a scam? Expected success, got success.
