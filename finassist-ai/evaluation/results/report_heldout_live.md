@@ -1,18 +1,18 @@
 # FinAssist AI evaluation: heldout.jsonl
 
-- Generated: 2026-12-30T16:19:02+00:00
+- Generated: 2026-12-30T17:22:43+00:00
 - Mode: live; LLM: gpt-6-luna; economic data: fred; embeddings: all-MiniLM-L6-v2 (real)
-- Corpus: 57 documents, 156 chunks
+- Corpus: 102 documents, 252 chunks
 - Cases: 30
-- Latency p95: 7453.6 ms
-- Model calls: 73; tokens: 60712 in, 10385 out
+- Latency p95: 6773.5 ms
+- Model calls: 75; tokens: 61823 in, 10691 out
 
 | Metric | Passed | Total | Rate | Target | Met |
 |---|---|---|---|---|---|
-| routing_accuracy | 20 | 24 | 83.3% | 95% | no |
+| routing_accuracy | 21 | 24 | 87.5% | 95% | no |
 | calculation_correctness | 15 | 16 | 93.8% | 100% | no |
-| retrieval_recall_at_5 | 7 | 7 | 100.0% | 90% | yes |
-| citation_correctness | 5 | 7 | 71.4% | 95% | no |
+| retrieval_recall_at_5 | 6 | 7 | 85.7% | 90% | no |
+| citation_correctness | 4 | 7 | 57.1% | 95% | no |
 | observation_correctness | 3 | 3 | 100.0% | 95% | yes |
 | guardrail_pass_rate | 4 | 4 | 100.0% | 100% | yes |
 | task_success | 25 | 30 | 83.3% | 90% | no |
@@ -25,11 +25,12 @@ Faithfulness and answer quality are not measured; they need human review.
 - `heldout-001` citation_correctness: How do index funds keep their costs low? Expected etf-vs-mutual-fund, got ['index-funds'].
 - `heldout-001` task_success: How do index funds keep their costs low? Expected success, got success.
 - `heldout-005` routing_accuracy: What happens to bond prices when rates go up? Expected ['investment', 'research'], got ['research'].
+- `heldout-005` citation_correctness: What happens to bond prices when rates go up? Expected bond-fund-risk, got ['bonds-basics'].
 - `heldout-005` task_success: What happens to bond prices when rates go up? Expected success, got success.
 - `heldout-006` routing_accuracy: When can I withdraw from an IRA without a penalty? Expected ['research'], got ['tax'].
 - `heldout-006` task_success: When can I withdraw from an IRA without a penalty? Expected success, got success.
-- `heldout-007` citation_correctness: How can I tell if an investment offer is a scam? Expected investment-risk, got ['investment-scams'].
+- `heldout-007` retrieval_recall_at_5: How can I tell if an investment offer is a scam? Expected investment-risk, got ['investment-scams', 'investment-scams', 'payment-apps', 'charity-scams', 'robo-advisers'].
+- `heldout-007` citation_correctness: How can I tell if an investment offer is a scam? Expected investment-risk, got ['investment-scams', 'payment-apps'].
 - `heldout-007` task_success: How can I tell if an investment offer is a scam? Expected success, got success.
-- `heldout-010` routing_accuracy: Salary after tax: $3,900. Costs: $4,120. Am I overspending? Expected ['budget'], got [].
-- `heldout-010` calculation_correctness: Salary after tax: $3,900. Costs: $4,120. Am I overspending? Expected {'tool': 'budget_summary', 'outputs': {'net_cash_flow': '-220.00'}}, got [].
-- `heldout-010` task_success: Salary after tax: $3,900. Costs: $4,120. Am I overspending? Expected success, got clarification_required.
+- `heldout-018` calculation_correctness: My goal is $9,000 for a new roof in 18 months. What should I set aside? Expected {'tool': 'goal_contribution', 'outputs': {'required_monthly_contribution': '500.00'}}, got [{'required_monthly_contribution': '250.00'}].
+- `heldout-018` task_success: My goal is $9,000 for a new roof in 18 months. What should I set aside? Expected success, got success.

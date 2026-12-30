@@ -15,7 +15,7 @@ rebuilt and the smoke test repeated on 2026-12-28, with the course milestone wor
 
 | Check | Command | Result |
 |---|---|---|
-| Unit tests | `uv run pytest tests/unit` | 362 passed |
+| Unit tests | `uv run pytest tests/unit` | 386 passed |
 | Integration tests | `uv run pytest tests/integration` | 90 passed |
 | API and UI tests | `uv run pytest tests/e2e` | 75 passed |
 | Lint and format | `uv run ruff check .`, `uv run ruff format --check .` | Clean |
@@ -367,7 +367,18 @@ The search index now has 252 passages, up from 156.
   "someone" in unrelated articles. Those words, and "anyone", are now ignored like "may" and
   "could". No article or label was changed to raise a score.
 - The test that capped the library at 100 articles now requires at least 100.
-- **Not rerun:** the paid held-out test with `gpt-6-luna`. Its 83.3% was measured with 57 articles.
+- **Rerun with `gpt-6-luna`: 25 of 30 (83.3%), the same score as with 57 articles.** Routing 21/24,
+  calculations 15/16, retrieval 6/7, citations 4/7, observations 3/3, guardrails 4/4, p95 6.8 s,
+  75 calls and 72,514 tokens, about 1.2 US cents. The earlier report is
+  `evaluation/results/heldout_live_gpt_6_luna_57_articles.md`.
+  - `001`, `005`, `006` and `007` failed again. `010` passed this time.
+  - **`018` gave a wrong figure.** "My goal is $9,000 for a new roof in 18 months" was answered with
+    $250 a month instead of $500. The 18 months did not reach the calculator, which fell back to its
+    36-month default. It reads `months` or `years`, but not `"18 months"` or `horizon_months`. Which
+    form the model sent was not recorded. **Fixed afterwards:** those forms are now read, and if
+    the plan has no usable time, the one future time stated in the question is used. The default
+    still applies, with a warning, when the question gives no time or more than one. Offline tests
+    cover this; the paid run was not repeated, so the score above is from before the fix.
 - The containers, screenshots, architecture pictures and demo video still show 57 articles or
   156 passages.
 

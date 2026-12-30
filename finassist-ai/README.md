@@ -166,7 +166,8 @@ at `GET /api/v1/health/ready`.
    live.
 
 > **Use `OPENAI_MODEL=gpt-6-luna` with `OPENAI_REASONING_EFFORT=low`.** It scored 83.3% (25 of 30) on
-> 2026-12-30, below the 90% target. OpenAI shuts down the earlier model, `gpt-4.1-mini`, on
+> 2026-12-30, with 57 articles and again with 102, below the 90% target. In the second run one
+> savings goal got a wrong monthly amount, since fixed; see `BUILD_STATUS.md`. OpenAI shuts down the earlier model, `gpt-4.1-mini`, on
 > 14 January 2027. See [docs/decisions.md](docs/decisions.md#language-model).
 
 The earlier model, `gpt-4.1-mini`, was first tried on 2026-12-23: five questions,
@@ -223,7 +224,8 @@ Results with the rule-based fixture LLM, except where noted:
 | The same live test with OpenAI embeddings | 90.0% | `evaluation/results/heldout_live_semantic_search.md` |
 | The same live test after the answer repair fix | 90.0% | `evaluation/results/heldout_live_after_repair_fix.md` |
 | The same live test with the new agents, 57 articles and MiniLM search | 86.7% | `evaluation/results/heldout_live_gpt_4_1_mini.md` |
-| The same live test with `gpt-6-luna`, still with 57 articles | 83.3% | `evaluation/results/report_heldout_live.md` |
+| The same live test with `gpt-6-luna`, still with 57 articles | 83.3% | `evaluation/results/heldout_live_gpt_6_luna_57_articles.md` |
+| The current version: `gpt-6-luna` and 102 articles | 83.3% | `evaluation/results/report_heldout_live.md` |
 
 The first run on new questions is the fairest estimate for unfamiliar phrasing.
 The rows without a model name describe the offline stand-in, not a real language model. The

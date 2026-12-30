@@ -7,7 +7,8 @@ import json
 from decimal import Decimal
 
 import pytest
-from app.agents.parameters import normalize_plan, stated_rates
+from app.agents.debt_goals import DebtGoalsAgent
+from app.agents.parameters import normalize_plan, stated_months, stated_rates
 from app.agents.retirement import RetirementAgent
 from app.agents.supervisor import make_supervisor_plan
 from app.llm.fixture import FixtureLLM
@@ -90,6 +91,68 @@ def test_goal_horizon_in_years_and_single_rate():
     )
     assert (params["target_balance"], params["months"]) == (20000, 36)
     assert params["annual_return"] == "0.05"
+
+
+@pytest.mark.parametrize(
+    ("question", "expected"),
+    [
+        ("$9,000 for a new roof in 18 months", 18),
+        ("Save $5,000 over the next 2 years", 24),
+        ("Save $5,000 within a year", 12),
+        ("Reach $5,000 in two years", 24),
+        ("Reach $5,000 in 1.5 years", 18),
+        ("Reach $5,000 in 1 year and 6 months", 18),
+        ("My wedding is 10 months from now", 10),
+        ("How much should I save each month to reach $5,000?", None),
+        ("I have saved for 2 years and want $5,000", None),
+        ("I saved $400 in the last 6 months", None),
+        ("$9,000 in 18 months or in 2 years?", None),  # unclear which one is meant
+    ],
+)
+def test_stated_months(question, expected):
+    assert stated_months(question) == expected
+
+
+@pytest.mark.parametrize(
+    "sent",
+    [
+        {},
+        {"months": None},
+        {"months": 18},
+        {"months": "18"},
+        {"months": "18 months"},
+        {"months": "18.0"},
+        {"months": "unknown"},
+        {"months": "NaN"},
+        {"horizon_months": 18},
+        {"years": 1.5},
+        {"years": "1.5 years"},
+    ],
+)
+def test_the_stated_time_always_reaches_a_savings_goal(sent):
+    """The live model once answered this with $250: the 36-month default, not 18."""
+    question = "My goal is $9,000 for a new roof in 18 months. What should I set aside?"
+    params = _params("debt_goals", {"target_balance": 9000, **sent}, question)
+    result = asyncio.run(
+        run_agent(DebtGoalsAgent, question=question, parameters=params, llm=FixtureLLM())
+    )
+    assert result.warnings == []
+    assert result.calculations[0].outputs["required_monthly_contribution"] == "500.00"
+
+
+def test_a_time_the_model_read_is_kept_and_a_debt_gets_none():
+    assert _params("debt_goals", {"target_balance": 1, "months": 6}, "In 2 years")["months"] == 6
+    assert "months" not in _params("debt_goals", {"balance": 5000}, "Debt free in 2 years?")
+
+
+def test_a_time_that_may_belong_to_retirement_is_not_used_for_a_goal():
+    tasks = [
+        AgentTask(task_id="t1", agent_name="debt_goals", purpose="p", parameters={"target": 9000}),
+        AgentTask(task_id="t2", agent_name="retirement", purpose="p", parameters={"years": 25}),
+    ]
+    plan = RoutePlan(intents=["goals", "retirement"], tasks=tasks)
+    plan = normalize_plan(plan, "Save $9,000 for a roof, and can I retire in 25 years?")
+    assert "months" not in plan.tasks[0].parameters
 
 
 def test_debt_rate_is_read_from_the_question_when_missing():
