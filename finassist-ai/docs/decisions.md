@@ -20,19 +20,25 @@ agent frameworks and existing products.
 
 ### Language model
 
-The course suggests Gemini 2.0 Flash. This project uses OpenAI's `gpt-4.1-mini`.
+The course suggests Gemini 2.0 Flash. This project uses OpenAI's `gpt-6-luna`.
 
 - Google shut down `gemini-2.0-flash` on 1 June 2026, before live mode was built in December
   ([Google's list](https://ai.google.dev/gemini-api/docs/deprecations)), so it could not be used.
-- An OpenAI key was already set up for the project. `gpt-4.1-mini` follows instructions well at a
-  low cost, and answers without a separate reasoning step.
-- It was measured on 30 held-out questions, most recently at 26 of 30. No other model was measured.
+- An OpenAI key was already set up, and the project first used `gpt-4.1-mini`. OpenAI
+  [shuts that model down on 14 January 2027](https://developers.openai.com/api/docs/deprecations)
+  and names `gpt-6-luna` as the replacement.
+- `gpt-6-luna` is the cheapest GPT-6 model. The app's own code does the calculations, so the
+  model only picks agents and words the answers. The newest model, `gpt-6.3-astra`, costs
+  80 times as much per token and was not tried.
 
-**This choice has an end date.** OpenAI
-[shuts down `gpt-4.1-mini` on 14 January 2027](https://developers.openai.com/api/docs/deprecations)
-and names `gpt-6-luna` as the replacement. The model name is a setting (`OPENAI_MODEL`), but the
-newer model reasons by default and may not accept the fixed temperature the app sends. Change it
-only after a small paid trial, then run the 30 questions again. Demo mode is not affected.
+| 30 held-out questions, run once each | `gpt-4.1-mini`, 2026-12-27 | `gpt-6-luna`, 2026-12-30 |
+|---|---|---|
+| Passed (target 27) | 26 | 25 |
+| Latency p95 | 8.4 s | 7.5 s |
+
+One question apart, in one run each, is too small a gap to call either model better. GPT-6 models
+think before answering, so the app sends them a thinking effort (`OPENAI_REASONING_EFFORT`, tested
+at `low`) and no fixed temperature.
 
 ## Made
 

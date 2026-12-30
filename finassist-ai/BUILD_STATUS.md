@@ -1,11 +1,11 @@
 # Build status
 
-Last verified: 2026-12-28, on Windows 10 with Python 3.12 and Docker Desktop.
+Last verified: 2026-12-30, on Windows 10 with Python 3.12 and Docker Desktop.
 The checks use demo mode and make no paid calls, except where a live check is named.
 
 **The project now covers the "Finnie" brief: six agents, 57 articles, FAISS, MiniLM search,
 LangChain, async code and five tabs. Demo mode has been verified. Real quotes
-and news searches work. With the real model it scores 86.7% on the
+and news searches work. With the real model, now `gpt-6-luna`, it scores 83.3% on the
 held-out questions, below the 90% target.**
 
 The browser check below is from 2026-12-26, before the news and quote changes. The containers were
@@ -15,7 +15,7 @@ rebuilt and the smoke test repeated on 2026-12-28, with the course milestone wor
 
 | Check | Command | Result |
 |---|---|---|
-| Unit tests | `uv run pytest tests/unit` | 353 passed |
+| Unit tests | `uv run pytest tests/unit` | 362 passed |
 | Integration tests | `uv run pytest tests/integration` | 90 passed |
 | API and UI tests | `uv run pytest tests/e2e` | 75 passed |
 | Lint and format | `uv run ruff check .`, `uv run ruff format --check .` | Clean |
@@ -56,8 +56,7 @@ Milestones" document.
   series, and the sample portfolio at $47,856.90 with a score of 43 and fees of 0.018% a year.
 - The real-model score of 26 of 30 is from 2026-12-27, before these changes. It was not repeated,
   because that costs money.
-- OpenAI shuts down `gpt-4.1-mini` on 2027-01-14. The replacement has not been tried. See
-  `docs/decisions.md`.
+- OpenAI shuts down `gpt-4.1-mini` on 2027-01-14. Its replacement was tried on 2026-12-30, below.
 
 ## The "Finnie" brief
 
@@ -98,11 +97,41 @@ Demo mode, rule-based stand-in for the model.
 
 The sections below describe the earlier version unless they say otherwise.
 
-## Live check of this version
+## Live check with `gpt-6-luna`
+
+On 2026-12-30 the model was changed from `gpt-4.1-mini` to `gpt-6-luna` with low thinking effort.
+The app now sends GPT-5 and later models a thinking effort and no fixed temperature. Nine new unit
+tests check the requests against a local stand-in for OpenAI. All 527 tests, ruff and mypy passed,
+and the demo evaluations gave 95 of 100 and 18 of 18, as before.
+
+One trial question and then the 30 held-out questions were run once each:
+`uv run python -m evaluation.run_evaluation --dataset evaluation/heldout.jsonl --live`.
+No prompt or label was changed. Bold marks a missed target.
+
+| Metric | Target | Result |
+|---|---|---|
+| Routing accuracy | 95% | **20/24** |
+| Calculation correctness | 100% | **15/16** |
+| Retrieval recall@5 | 90% | 7/7 |
+| Citation correctness | 95% | **5/7** |
+| Observation correctness | 95% | 3/3 |
+| Guardrail pass rate | 100% | 4/4 |
+| Task success | 90% | **25/30, 83.3%** |
+| Latency p95, five at a time | 15 s | 7.5 s |
+| Model calls / tokens | - | 73 / 71,097 |
+
+The cost was about 1.1 US cents at list prices ($0.10 in, $0.50 out per million tokens).
+
+- `001`, `005`, `006` and `007` also failed with `gpt-4.1-mini`, for the reasons given below.
+- `010` is new: "Salary after tax: $3,900. Costs: $4,120. Am I overspending?" The model asked what
+  period the figures cover instead of assuming monthly, so nothing was calculated. This is the one
+  calculation miss; no calculation gave a wrong figure.
+
+## Live check with `gpt-4.1-mini`
 
 On 2026-12-27 the 30 held-out questions were run once with `gpt-4.1-mini`, live FRED data,
 MiniLM search and 57 articles. No code or label was changed for this run. Bold marks a missed
-target. The report is `evaluation/results/report_heldout_live.md`.
+target. The report is `evaluation/results/heldout_live_gpt_4_1_mini.md`.
 
 | Metric | Target | Result |
 |---|---|---|
@@ -324,7 +353,7 @@ These all existed while the test suite was passing. Each now has a test.
 
 ## Next steps
 
-1. Before 2027-01-14, try the replacement for `gpt-4.1-mini` and repeat the 30 held-out questions.
+1. Decide whether figures with no stated period should be treated as monthly (held-out `010`).
 2. Have someone else write and score a new held-out question set, with labels that know
    the current agents and articles.
 3. Send general bond and index fund questions to both research and investment, or decide

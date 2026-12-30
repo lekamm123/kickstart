@@ -165,14 +165,15 @@ at `GET /api/v1/health/ready`.
 3. Restart the API. Check `GET /api/v1/health/ready` to see which providers are
    live.
 
-> **OpenAI shuts down `gpt-4.1-mini` on 14 January 2027.** Its replacement has not been tried here.
-> See [docs/decisions.md](docs/decisions.md#language-model). Demo mode is not affected.
+> **Use `OPENAI_MODEL=gpt-6-luna` with `OPENAI_REASONING_EFFORT=low`.** It scored 83.3% (25 of 30) on
+> 2026-12-30, below the 90% target. OpenAI shuts down the earlier model, `gpt-4.1-mini`, on
+> 14 January 2027. See [docs/decisions.md](docs/decisions.md#language-model).
 
-Live mode was tried with `gpt-4.1-mini` on 2026-12-23: five questions,
+The earlier model, `gpt-4.1-mini`, was first tried on 2026-12-23: five questions,
 then the 30 held-out questions four times: 70.0% task success, 83.3% after fixes,
 and 90.0% twice with OpenAI embeddings. The target is 90%, but these questions guided the
-fixes, so expect less on new ones. **The current version, with the new agents, 57 articles and
-MiniLM search, scored 86.7% (26 of 30) on 2026-12-27, below the target.** Every calculation was
+fixes, so expect less on new ones. **With the new agents, 57 articles and
+MiniLM search, it scored 86.7% (26 of 30) on 2026-12-27, below the target.** Every calculation was
 correct and every unsafe request was refused. Two misses are
 questions answered by one specialist where the label expects two; the other two come from labels
 written before the new agents and articles. See `BUILD_STATUS.md`. FRED has passed its live
@@ -221,7 +222,8 @@ Results with the rule-based fixture LLM, except where noted:
 | The same live test after fixes | 83.3% | `evaluation/results/heldout_live_word_search.md` |
 | The same live test with OpenAI embeddings | 90.0% | `evaluation/results/heldout_live_semantic_search.md` |
 | The same live test after the answer repair fix | 90.0% | `evaluation/results/heldout_live_after_repair_fix.md` |
-| The current version, with the new agents, 57 articles and MiniLM search | 86.7% | `evaluation/results/report_heldout_live.md` |
+| The same live test with the new agents, 57 articles and MiniLM search | 86.7% | `evaluation/results/heldout_live_gpt_4_1_mini.md` |
+| The current version, with `gpt-6-luna` | 83.3% | `evaluation/results/report_heldout_live.md` |
 
 The first run on new questions is the fairest estimate for unfamiliar phrasing.
 The rows without a model name describe the offline stand-in, not a real language model. The

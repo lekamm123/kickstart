@@ -56,7 +56,7 @@ look like a slow answer. Refused requests are not retried, because that would us
 | What you see | Why | What to do |
 |---|---|---|
 | `The language model is unavailable right now` (503) | A wrong key, no credit, an unknown model, or an outage | Look for `llm_error` in the API log. Check the key, the billing page and `OPENAI_MODEL`. |
-| It stops working from 14 January 2027 | OpenAI shuts down `gpt-4.1-mini` on that date | See [decisions.md](decisions.md#language-model) |
+| It stops working from 14 January 2027 | OpenAI shuts down `gpt-4.1-mini` on that date | Set `OPENAI_MODEL=gpt-6-luna` and `OPENAI_REASONING_EFFORT=low` in `.env`, then restart the API |
 
 ## Claude Desktop (MCP)
 

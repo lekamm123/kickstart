@@ -26,6 +26,7 @@ def create_llm(settings: Settings) -> LLMProvider:
                 api_key=settings.openai_api_key,
                 model=settings.openai_model,
                 base_url=settings.openai_base_url or None,
+                reasoning_effort=settings.openai_reasoning_effort or None,
             )
         )
     raise ValueError(f"unknown llm_provider: {settings.llm_provider}")

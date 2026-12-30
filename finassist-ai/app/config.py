@@ -43,6 +43,8 @@ class Settings(BaseSettings):
     openai_api_key: str = ""
     openai_model: str = ""
     openai_base_url: str = ""
+    # Reasoning models (GPT-5 and later) only; empty = the model's own default
+    openai_reasoning_effort: Literal["", "none", "low", "medium", "high", "xhigh"] = ""
 
     # Embeddings
     embedding_provider: EmbeddingProviderName = "fixture"
