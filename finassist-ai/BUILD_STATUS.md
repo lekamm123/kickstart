@@ -384,7 +384,7 @@ The search index now has 252 passages, up from 156.
   citations 4/7, observations 3/3, guardrails 4/4, p95 7.8 s, 73 calls and 71,289 tokens, about
   1.1 US cents. `018` now passes with $500 and no calculated figure was wrong. `001`, `005`, `006`
   and `007` failed as before. `010` failed again: the model asked whether the figures were monthly.
-  The report is `evaluation/results/report_heldout_live.md`.
+  The report is `evaluation/results/heldout_live_gpt_6_luna_before_style_change.md`.
 - The demo video and the deployment diagram were updated to 102 articles. All app scenes were
   recorded again on 2026-12-30 with `gpt-6-luna`, real prices, news and FRED figures.
 - The containers were rebuilt on 2026-12-30 in demo mode with 252 passages. The smoke test passed 10 of 10.
@@ -401,12 +401,30 @@ Two beginners did all their tasks alone but found some answers hard to read. In 
 - The page shows `[1]` instead of `[source-id]`, with one list of sources. The API still returns the ids.
 - Calculator sentences use plainer words. Assumptions are listed under each calculation, and no
   longer repeated in the offline answer.
-- The prompts for the real model ask for the same style. **This has not been run with the real model.**
+- The prompts for the real model ask for the same style.
 - The figure check keeps or drops a table row as a whole.
 
-Checks on the final code: 570 tests passed (`uv run pytest`, run in parts), with ruff, format and
+Checks on the final code: 571 tests passed (`uv run pytest`, run in parts), with ruff, format and
 mypy clean. Free evaluations did not change: main set 95 of 100 with both kinds of search, held-out
 29 of 30 with both, agents 18 of 18.
+
+**Real model, 2026-12-30 (`gpt-6-luna`, held-out set): 25 of 30, unchanged.** Routing 20/24,
+calculations 15/16, retrieval 6/7, citations 4/7, observations 3/3, guardrails 4/4, p95 7.7 s, 73 calls
+and 73,177 tokens. `001`, `005`, `006`, `007` and `009` failed; `010` passed this time. The report is
+`evaluation/results/heldout_live_gpt_6_luna_before_wording_fix.md`, and the one before the style
+change is `heldout_live_gpt_6_luna_before_style_change.md`.
+
+- Reading the answers found a fault the score misses. `017` and `018` count as passes because the
+  calculation was right, but the text said figures were missing or asked for them. `016` did this in
+  the run before. The model was given the result without all the figures behind it.
+- **Fixed afterwards:** the model now gets every figure used, and its instructions say the calculation
+  is finished. An offline test covers the figures.
+- **Rerun after the fix: 25 of 30 again**, with the same metric totals, p95 10.1 s, 73 calls and
+  72,847 tokens. `001`, `005`, `006`, `007` and `010` failed. All 30 answers were read: `016`, `017`
+  and `018` now state $600.00, $947.07 and $500.00 a month, and none says a given figure is missing.
+  The report is `evaluation/results/report_heldout_live.md`.
+- The ETF and mutual fund question was also asked once with the real model. It returned the table,
+  with its source.
 
 ## Added after checking against the spec
 
@@ -419,7 +437,7 @@ mypy clean. Free evaluations did not change: main set 95 of 100 with both kinds 
 
 ## Next steps
 
-1. Check the new answer style with `gpt-6-luna` (a paid run), and show it to a tester.
+1. Show the new answer style to a tester.
 2. Decide whether figures with no stated period should be treated as monthly (held-out `010`).
 3. Have someone else write and score a new held-out question set, with labels that know
    the current agents and articles.

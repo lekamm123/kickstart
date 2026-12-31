@@ -9,11 +9,14 @@ from pathlib import Path
 
 import pytest
 import yaml
+from app.agents.debt_goals import DebtGoalsAgent
 from app.api.knowledge import glossary
 from app.guardrails.numbers import drop_unsupported_sentences
 from app.llm.fixture import FixtureLLM
 from app.rag.comparisons import Comparison, comparison_table, comparisons
 from app.tools.descriptions import describe_goal
+
+from tests.agents import run_agent
 
 ETF_QUESTION = "What is the difference between an ETF and a mutual fund?"
 
@@ -111,6 +114,30 @@ def test_passages_become_points_and_unrelated_ones_only_a_mention():
 def test_a_goal_says_which_return_it_assumes():
     text = describe_goal({"required_monthly_contribution": "500", "annual_return": "0"})
     assert text == "To reach your goal with a 0% yearly return, save about $500.00 per month."
+
+
+def test_the_model_sees_every_figure_behind_a_goal_and_a_debt():
+    """Given only some of them, the live model told the user the others were missing."""
+    seen: list[str] = []
+
+    class Listening(FixtureLLM):
+        async def complete(self, *, role: str, system: str, user: str):
+            seen.append(user)
+            return await super().complete(role=role, system=system, user=user)
+
+    parameters = {
+        "target_balance": "9000",
+        "current_balance": "1000",
+        "months": 18,
+        "annual_return": "0.04",
+        "balance": "5000",
+        "apr": "0.22",
+        "monthly_payment": "250",
+    }
+    result = asyncio.run(run_agent(DebtGoalsAgent, parameters=parameters, llm=Listening()))
+    runs = json.loads(seen[0].partition("EVIDENCE_JSON:")[2])["tool_runs"]
+    assert [run["inputs"] for run in runs] == [c.validated_inputs for c in result.calculations]
+    assert set(parameters) == {name for run in runs for name in run["inputs"]}
 
 
 # ------------------------------------------------------------------ numbered sources

@@ -1,11 +1,11 @@
 # FinAssist AI evaluation: heldout.jsonl
 
-- Generated: 2026-12-30T18:15:32+00:00
+- Generated: 2026-12-31T02:45:28+00:00
 - Mode: live; LLM: gpt-6-luna; economic data: fred; embeddings: all-MiniLM-L6-v2 (real)
 - Corpus: 102 documents, 252 chunks
 - Cases: 30
-- Latency p95: 7803.1 ms
-- Model calls: 73; tokens: 60891 in, 10398 out
+- Latency p95: 10125.6 ms
+- Model calls: 73; tokens: 63515 in, 9332 out
 
 | Metric | Passed | Total | Rate | Target | Met |
 |---|---|---|---|---|---|
@@ -22,7 +22,7 @@ Faithfulness and answer quality are not measured; they need human review.
 ## Failures
 
 - `heldout-001` routing_accuracy: How do index funds keep their costs low? Expected ['investment', 'research'], got ['research'].
-- `heldout-001` citation_correctness: How do index funds keep their costs low? Expected etf-vs-mutual-fund, got ['index-funds'].
+- `heldout-001` citation_correctness: How do index funds keep their costs low? Expected etf-vs-mutual-fund, got ['fund-fees', 'index-funds'].
 - `heldout-001` task_success: How do index funds keep their costs low? Expected success, got success.
 - `heldout-005` routing_accuracy: What happens to bond prices when rates go up? Expected ['investment', 'research'], got ['research'].
 - `heldout-005` citation_correctness: What happens to bond prices when rates go up? Expected bond-fund-risk, got ['bonds-basics'].

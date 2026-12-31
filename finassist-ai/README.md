@@ -226,7 +226,8 @@ Results with the rule-based fixture LLM, except where noted:
 | The same live test with the new agents, 57 articles and MiniLM search | 86.7% | `evaluation/results/heldout_live_gpt_4_1_mini.md` |
 | The same live test with `gpt-6-luna`, still with 57 articles | 83.3% | `evaluation/results/heldout_live_gpt_6_luna_57_articles.md` |
 | The same live test with 102 articles, before the savings-goal fix | 83.3% | `evaluation/results/heldout_live_gpt_6_luna_before_goal_fix.md` |
-| The current version: `gpt-6-luna`, 102 articles and that fix | 83.3% | `evaluation/results/report_heldout_live.md` |
+| With that fix, before the easier answer style | 83.3% | `evaluation/results/heldout_live_gpt_6_luna_before_style_change.md` |
+| The current version: `gpt-6-luna`, 102 articles and the easier answer style | 83.3% | `evaluation/results/report_heldout_live.md` |
 
 The first run on new questions is the fairest estimate for unfamiliar phrasing.
 The rows without a model name describe the offline stand-in, not a real language model. The

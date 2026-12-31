@@ -1,10 +1,10 @@
 # FinAssist AI evaluation: agents.jsonl
 
-- Generated: 2026-12-31T02:33:28+00:00
+- Generated: 2026-12-31T02:42:40+00:00
 - Mode: demo; LLM: fixture; economic data: fred-fixture; embeddings: all-MiniLM-L6-v2 (real)
 - Corpus: 102 documents, 252 chunks
 - Cases: 18
-- Latency p95: 84.4 ms
+- Latency p95: 66.6 ms
 - Model calls: 49; tokens: 0 in, 0 out
 
 | Metric | Passed | Total | Rate | Target | Met |

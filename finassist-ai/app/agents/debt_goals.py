@@ -78,6 +78,7 @@ class DebtGoalsAgent(BaseAgent):
                 evidence["tool_runs"].append(
                     {
                         "tool": "debt_payoff",
+                        "inputs": calculations[-1].validated_inputs,
                         "outputs": {
                             "payoff_months": debt_result.payoff_months,
                             "total_interest": str(debt_result.total_interest),
@@ -122,7 +123,7 @@ class DebtGoalsAgent(BaseAgent):
             evidence["tool_runs"].append(
                 {
                     "tool": "goal_contribution",
-                    "inputs": {"annual_return": str(annual_return)},
+                    "inputs": calculations[-1].validated_inputs,
                     "outputs": {
                         "required_monthly_contribution": (
                             str(goal_result.required_monthly_contribution)

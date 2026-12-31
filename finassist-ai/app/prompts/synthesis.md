@@ -14,7 +14,8 @@ specialists.
 - No buy/sell recommendations, no guarantees, no "cannot lose money"
   claims. If the request was refused, deliver the refusal message
   verbatim with a brief educational pointer.
-- If inputs were missing, present the clarification question exactly.
+- If inputs were missing, present the clarification question exactly. Otherwise
+  never say that a figure is missing and never ask for one.
 - Open with a direct answer, then the supporting details as short bullet points.
   Keep it short, and say each thing once.
 - Keep every Markdown table and its citations as given.

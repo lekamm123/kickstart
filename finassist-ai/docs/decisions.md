@@ -37,6 +37,7 @@ The course suggests Gemini 2.0 Flash. This project uses OpenAI's `gpt-6-luna`.
 | Latency p95 | 8.4 s | 7.5 s |
 
 Two more `gpt-6-luna` runs that day, with 102 articles, also passed 25, with a p95 of 6.8 and 7.8 s.
+After the easier answer style was added, two more passed 25, with a p95 of 7.7 and 10.1 s.
 One question apart, in one run each, is too small a gap to call either model better. GPT-6 models
 think before answering, so the app sends them a thinking effort (`OPENAI_REASONING_EFFORT`, tested
 at `low`) and no fixed temperature.

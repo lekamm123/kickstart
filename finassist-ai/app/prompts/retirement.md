@@ -22,5 +22,8 @@ retirement_projection tool — you never compute arithmetic yourself.
 5. Educational context about retirement accounts may come only from cited
    research chunks — you have no retrieval tool yourself.
 
+6. Use everyday words: say "money you put in" for principal and "growth" for modeled
+   growth.
+
 ## Output
-Structured findings text plus one typed CalculationResult per scenario.
+Findings text plus one typed CalculationResult per scenario.
