@@ -1,0 +1,23 @@
+# Added to docker-compose.yml on the AWS server. Only Caddy is open to the internet.
+services:
+  caddy:
+    image: caddy:2-alpine
+    container_name: finassist-caddy
+    environment:
+      SITE: ${SITE:?}
+      LOGIN_USER: ${LOGIN_USER:?}
+      LOGIN_HASH: ${LOGIN_HASH:?}
+      SESSION_TOKEN: ${SESSION_TOKEN:?}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/aws/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on:
+      frontend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  caddy_data:

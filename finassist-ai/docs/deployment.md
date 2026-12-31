@@ -7,10 +7,11 @@ allowances. Keep it on your own computer, or put a login in front of it as shown
 |---|---|---|---|
 | Docker Compose on your computer | Development and demos | Only you | Tested |
 | The same on a small cloud server, through an SSH tunnel | Showing it from elsewhere | People with SSH access | Not tested |
+| AWS server with HTTPS and a password | Demos with the real model, on only when needed | People with the password | Password page tested locally; not deployed |
 | Google Cloud Run with Identity-Aware Proxy | Sharing with named people | Google accounts you list | Not tested |
 
 The cloud steps follow the providers' documentation as read on 2026-12-28. Nothing has been
-deployed, and both options can cost money.
+deployed, and every cloud option can cost money.
 
 ## What any host must provide
 
@@ -55,6 +56,34 @@ this option safe: do not change it.
 5. Open http://localhost:8501.
 
 To update, run `git pull` and the `docker compose` command again. Delete the server when you finish.
+
+## AWS with a password
+
+[`deploy/aws`](../deploy/aws) creates one Ubuntu server (`t3.medium`) that runs the app in live mode.
+Caddy adds HTTPS and one shared user name and password. The API and SSH are not open to the internet.
+The API keys are stored encrypted in Parameter Store.
+
+Costs in us-east-1, read on 2026-12-30: about 5 cents an hour while it is on ($0.0416 for the server
+and $0.005 for its address), and about $5 a month for the address and disk even when it is off. OpenAI
+usage is extra. The server turns itself off 8 hours after each start.
+
+First set a spending limit at OpenAI, and sign in to the AWS CLI with an administrator that is not the
+root user. Then, from the `finassist-ai` folder:
+
+```bash
+alias aws-app="uv run --with boto3 --with bcrypt python deploy/aws/manage.py"
+aws-app settings   # copies the keys from .env, encrypted, and makes a password
+aws-app create     # creates the server and prints the link
+aws-app password   # shows the user name and password to share
+aws-app stop       # turns it off; start turns it on again with the same link
+aws-app update     # gets the latest version from GitHub
+aws-app delete     # removes everything, including the stored keys
+```
+
+- The server runs what is on GitHub, not the files on your computer.
+- The link uses sslip.io, a free service that turns an IP address into a name, so that a certificate
+  can be issued. No domain is needed.
+- Everyone shares one password and the same daily allowances. Use invented figures only.
 
 ## Google Cloud Run with a login
 

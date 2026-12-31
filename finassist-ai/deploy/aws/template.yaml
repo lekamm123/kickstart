@@ -1,0 +1,130 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: FinAssist AI on one small server, with HTTPS and a password. See docs/deployment.md.
+
+Parameters:
+  Ubuntu:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id
+  InstanceType:
+    Type: String
+    Default: t3.medium # the app needs about 2.5 GB of memory
+  StopAfterHours:
+    Type: Number
+    Default: 8
+    MinValue: 1
+    Description: The server turns itself off this long after each start, so it cannot run up a bill.
+
+Resources:
+  Firewall:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: FinAssist web page only. No SSH.
+      SecurityGroupIngress:
+        - {IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0, Description: Certificate check and redirect to HTTPS}
+        - {IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0, Description: HTTPS behind a password}
+
+  Role:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - {Effect: Allow, Principal: {Service: ec2.amazonaws.com}, Action: "sts:AssumeRole"}
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/AmazonSSMManagedInstanceCore # commands without SSH
+      Policies:
+        - PolicyName: read-app-settings
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: "ssm:GetParametersByPath"
+                Resource:
+                  - !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/finassist/app
+                  - !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/finassist/app/*
+
+  Profile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles: [!Ref Role]
+
+  Address: # stays the same while the server is stopped, so the link does too
+    Type: AWS::EC2::EIP
+    Properties:
+      Domain: vpc
+      Tags: [{Key: Name, Value: finassist}]
+
+  AddressLink:
+    Type: AWS::EC2::EIPAssociation
+    Properties:
+      AllocationId: !GetAtt Address.AllocationId
+      InstanceId: !Ref Server
+
+  Server:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId: !Ref Ubuntu
+      InstanceType: !Ref InstanceType
+      IamInstanceProfile: !Ref Profile
+      SecurityGroupIds: [!GetAtt Firewall.GroupId]
+      InstanceInitiatedShutdownBehavior: stop
+      CreditSpecification: {CPUCredits: standard} # never pay extra for bursts
+      MetadataOptions: {HttpTokens: required, HttpPutResponseHopLimit: 1} # containers cannot use the role
+      BlockDeviceMappings:
+        - DeviceName: /dev/sda1
+          Ebs: {VolumeSize: 20, VolumeType: gp3, Encrypted: true, DeleteOnTermination: true}
+      Tags: [{Key: Name, Value: finassist}]
+      UserData:
+        Fn::Base64: !Sub
+          - |
+            #!/bin/bash
+            set -euxo pipefail
+            export DEBIAN_FRONTEND=noninteractive
+            apt-get update
+            apt-get install -y docker.io docker-compose-v2 docker-buildx git jq
+            snap install aws-cli --classic
+            git clone --depth 1 https://github.com/lekamm123/kickstart.git /opt/kickstart
+
+            cat >/etc/systemd/system/finassist.service <<'UNIT'
+            [Unit]
+            Description=FinAssist AI
+            Requires=docker.service
+            After=docker.service network-online.target
+            Wants=network-online.target
+            [Service]
+            Type=oneshot
+            RemainAfterExit=yes
+            Environment=SITE=${Site} AWS_REGION=${AWS::Region} HOME=/root PATH=/usr/sbin:/usr/bin:/sbin:/bin:/snap/bin
+            ExecStart=/bin/bash /opt/kickstart/finassist-ai/deploy/aws/start.sh
+            TimeoutStartSec=1800
+            [Install]
+            WantedBy=multi-user.target
+            UNIT
+
+            cat >/etc/systemd/system/finassist-off.service <<'UNIT'
+            [Unit]
+            Description=Turn the server off to save money
+            [Service]
+            Type=oneshot
+            ExecStart=/usr/sbin/shutdown -h now
+            UNIT
+
+            cat >/etc/systemd/system/finassist-off.timer <<'UNIT'
+            [Unit]
+            Description=Turn the server off some hours after each start
+            [Timer]
+            OnBootSec=${StopAfterHours}h
+            [Install]
+            WantedBy=timers.target
+            UNIT
+
+            systemctl daemon-reload
+            systemctl enable --now finassist-off.timer
+            systemctl enable --now --no-block finassist.service
+          - Site: !Join ["", [!Join ["-", !Split [".", !Ref Address]], ".sslip.io"]]
+
+Outputs:
+  Link:
+    Value: !Join ["", ["https://", !Join ["-", !Split [".", !Ref Address]], ".sslip.io"]]
+  ServerId:
+    Value: !Ref Server
