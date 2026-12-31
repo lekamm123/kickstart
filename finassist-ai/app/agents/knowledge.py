@@ -12,6 +12,7 @@ from app.llm.provider import LLMProvider
 from app.models.evidence import Citation, MarketObservation
 from app.observability.logging import log_event
 from app.prompts import load_prompt
+from app.rag.comparisons import comparison_table
 from app.rag.retriever import KnowledgeRetriever, RetrievedChunk
 
 
@@ -48,11 +49,16 @@ async def explain(
     ``facts`` are extra texts, such as a calculator's description, whose figures the
     model may repeat.
     """
+    evidence = dict(evidence or {})
+    if compared := comparison_table(question, {c.document_id for c in chunks}):
+        table, articles = compared
+        evidence["comparison"] = {"table": table, "source_ids": articles}
+        facts = [*facts, table]
     prompt = build_evidence_prompt(
         role=role,
         question=question,
         evidence={
-            **(evidence or {}),
+            **evidence,
             "chunks": [
                 {
                     "source_id": c.document_id,

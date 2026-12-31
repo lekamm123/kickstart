@@ -33,26 +33,25 @@ def percent(rate: Any) -> str:
 
 def describe_budget(outputs: Mapping[str, Any]) -> str:
     text = (
-        f"Based on your figures, your monthly net cash flow is "
-        f"{money(outputs.get('net_cash_flow'))} ({outputs.get('status', 'unknown')}). "
-        f"Total monthly outflows are {money(outputs.get('total_outflows'))}."
+        f"The money you have left each month is {money(outputs.get('net_cash_flow'))} "
+        f"({outputs.get('status', 'unknown')}). "
+        f"In total, {money(outputs.get('total_outflows'))} goes out each month."
     )
     if outputs.get("savings_ratio") is not None:
-        text += f" Your savings ratio is {outputs['savings_ratio']}%."
+        text += f" You save {outputs['savings_ratio']}% of your income."
     return text
 
 
 def describe_projection(scenario: Mapping[str, Any]) -> str:
     text = (
-        f"At a {percent(scenario.get('annual_return'))} nominal annual return, the "
-        f"projected balance is {money(scenario.get('projected_balance'))} "
-        f"(total principal {money(scenario.get('total_principal'))}, modeled growth "
-        f"{money(scenario.get('modeled_growth'))})."
+        f"At a {percent(scenario.get('annual_return'))} yearly return, you would have "
+        f"{money(scenario.get('projected_balance'))}: {money(scenario.get('total_principal'))} "
+        f"that you put in, and {money(scenario.get('modeled_growth'))} from growth."
     )
     if scenario.get("projected_balance_real") is not None:
         text += (
-            " After the stated inflation, that is worth "
-            f"{money(scenario['projected_balance_real'])} in today's dollars."
+            " After the stated inflation, that would buy what "
+            f"{money(scenario['projected_balance_real'])} buys today."
         )
     return text
 
@@ -73,7 +72,9 @@ def describe_goal(outputs: Mapping[str, Any]) -> str:
     required = outputs.get("required_monthly_contribution")
     if required is None:
         return "No monthly contribution can reach the target with this horizon."
-    return f"Reaching the savings target requires about {money(required)} per month."
+    rate = outputs.get("annual_return")
+    assumed = f" with a {percent(rate)} yearly return" if rate is not None else ""
+    return f"To reach your goal{assumed}, save about {money(required)} per month."
 
 
 def _share(value: Any) -> str:
@@ -84,43 +85,53 @@ def _share(value: Any) -> str:
 
 
 def describe_portfolio(outputs: Mapping[str, Any]) -> str:
+    """One short point for each result, with the term explained beside it."""
     mix = sorted(outputs["asset_classes"].items(), key=lambda kv: -Decimal(str(kv[1])))
     parts = ", ".join(f"{_share(v)} {ASSET_CLASS_NAMES.get(k, k)}" for k, v in mix)
     total = outputs.get("total_value")
     text = f"Your {outputs['holding_count']} holding(s) "
-    text += f"are worth {money(total)} in total. " if total is not None else "were analyzed. "
-    text += (
-        f"The mix is {parts}. The largest position is {outputs['largest_symbol']} at "
-        f"{_share(outputs['largest_weight_percent'])}. "
-    )
+    text += f"are worth {money(total)} in total." if total is not None else "were analyzed."
+    points = [
+        f"**Mix:** {parts}.",
+        f"**Largest holding:** {outputs['largest_symbol']}, "
+        f"{_share(outputs['largest_weight_percent'])} of the total.",
+    ]
     company = outputs.get("largest_company_symbol")
     concentration = {
-        "high": f"Concentration is high: a large part depends on one company, {company}.",
-        "moderate": f"Concentration is moderate: {company} is the largest single company.",
-        "low": "Concentration in any single company is low.",
-        "unknown": "Concentration is unknown, because some holdings are not recognized.",
+        "high": f"high. A large part depends on one company, {company}.",
+        "moderate": f"moderate. {company} is the largest single company.",
+        "low": "low. No single company makes up a large part.",
+        "unknown": "unknown, because some holdings are not recognized.",
     }[outputs["concentration"]]
     fall = _share(outputs["effect_of_20_percent_stock_fall"])
     risk = {
-        "higher": "The risk level is higher, because most of it is in stocks.",
-        "moderate": "The risk level is moderate, with a balance of stocks and other assets.",
-        "lower": "The risk level is lower, because less than 40% is in stocks.",
-        "unknown": "The risk level is unknown, because some holdings are not recognized.",
+        "higher": "higher, because most of it is in stocks, and their prices can move a lot.",
+        "moderate": "moderate, with a balance of stocks and other investments.",
+        "lower": "lower, because less than 40% is in stocks.",
+        "unknown": "unknown, because some holdings are not recognized.",
     }[outputs["risk_level"]]
-    text += f"{concentration} {risk}"
+    points += [
+        f"**Concentration** (how much depends on one company): {concentration}",
+        f"**Risk level** (how much the value could rise or fall): {risk}",
+    ]
     if outputs.get("diversification_score") is not None:
-        text += (
-            f" The diversification score is {outputs['diversification_score']} out of 100, which "
-            f"this app calls {outputs['diversification']}."
+        points.append(
+            "**Diversification score** (how widely the money is spread): "
+            f"{outputs['diversification_score']} out of 100, which this app calls "
+            f"{outputs['diversification']}."
         )
     if outputs.get("expense_ratio_percent") is not None:
-        text += f" Fund fees take {_share(outputs['expense_ratio_percent'])} of it a year"
         cost = outputs.get("yearly_fund_cost")
-        text += f", or about {money(cost)}." if cost is not None else "."
-    return (
-        f"{text} As an illustration, if every stock fell 20% and nothing else changed, the whole "
-        f"portfolio would fall about {fall}."
+        points.append(
+            "**Fund fees** (taken out of the funds for you): "
+            f"{_share(outputs['expense_ratio_percent'])} of the total each year"
+            + (f", or about {money(cost)}." if cost is not None else ".")
+        )
+    points.append(
+        "**Example:** if every stock fell 20% and nothing else changed, the whole portfolio "
+        f"would fall about {fall}."
     )
+    return f"{text}\n\n" + "\n".join(f"- {point}" for point in points)
 
 
 def describe_quote(quote: MarketObservation, change: CalculationResult | None) -> str:

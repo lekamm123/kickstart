@@ -194,7 +194,7 @@ def build_answer_from_evidence(
             "I could not produce a verified answer for this request. "
             "Try rephrasing the question or providing more detail."
         )
-    return " ".join(lines)
+    return "\n\n".join(lines)
 
 
 class OutputGuardReport(BaseModel):

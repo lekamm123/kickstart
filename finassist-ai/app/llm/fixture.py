@@ -19,10 +19,12 @@ Behavior per role:
 from __future__ import annotations
 
 import json
+import re
 from typing import Any
 
 from app.llm.fixture_router import parse_prompt, plan_question
 from app.llm.provider import BaseLLM, LLMResponse
+from app.rag.embeddings import content_terms
 from app.tools.descriptions import (
     describe_budget,
     describe_calculation,
@@ -76,14 +78,18 @@ class FixtureLLM(BaseLLM):
 
         if role == "retirement":
             scenarios = data.get("scenarios") or [data]
-            return "Savings projection: " + " ".join(map(describe_projection, scenarios))
+            described = [describe_projection(s) for s in scenarios]
+            text = described[0] if len(described) == 1 else _bullets(described)
+            return f"{text}\n\nThese are examples, not forecasts. Taxes and fees are not included."
 
         if role == "investment":
             return self._research_answer(user)
 
         if role == "debt_goals":
             findings = [
-                describe_calculation(run.get("tool", ""), {}, run.get("outputs", {}))
+                describe_calculation(
+                    run.get("tool", ""), run.get("inputs", {}), run.get("outputs", {})
+                )
                 for run in data.get("tool_runs", [])
             ]
             return " ".join(f for f in findings if f) or "[fixture] No calculation was completed."
@@ -103,33 +109,46 @@ class FixtureLLM(BaseLLM):
                 "The knowledge base does not contain sufficiently relevant "
                 "information to answer this question."
             )
+        comparison = data.get("comparison") if isinstance(data, dict) else None
+        question = user.partition("EVIDENCE_JSON:")[0].removeprefix("## Question")
+        main, related = _split_by_relevance(question, chunks)
         parts = []
-        for c in chunks:
-            sid = c.get("source_id", "unknown")
-            excerpt = str(c.get("excerpt", ""))[:280]
-            parts.append(f"According to '{c.get('title', 'source')}' [{sid}]: {excerpt}")
-        return (
-            "Based on the retrieved educational sources: "
-            + " ".join(parts)
-            + " This is general educational information, not personalized advice."
-        )
+        if comparison:
+            markers = " ".join(f"[{s}]" for s in comparison["source_ids"])
+            parts.append(f"Here is how they compare {markers}:\n\n{comparison['table']}")
+            main = main[:2]
+        points = [f"{_opening(c.get('excerpt', ''))} [{c.get('source_id')}]" for c in main]
+        heading = "**Good to know**\n\n" if comparison else "Here is what the articles say:\n\n"
+        parts.append(heading + _bullets(points))
+        named = {c.get("source_id") for c in main} | set((comparison or {}).get("source_ids", []))
+        titles = {c.get("source_id"): c.get("title") for c in [*related, *chunks]}
+        more = [f"{title} [{sid}]" for sid, title in titles.items() if sid not in named]
+        if more:
+            parts.append("**Related reading:** " + "; ".join(more) + ".")
+        return "\n\n".join(parts)
 
     def _templated(self, role: str, user: str) -> str:
         """Fixed wording around the evidence, with a marker for every source."""
         data = _extract_json_block(user) or {}
         chunks = data.get("chunks", [])
         if role == "news":
-            items = " ".join(f"{c['title']}: {c['excerpt']} [{c['source_id']}]" for c in chunks)
-            return f"Recent news on this topic. {items}"
-        sources = " ".join(dict.fromkeys(f"[{c['source_id']}]" for c in chunks))
-        reading = f" Background reading: {sources}." if sources else ""
+            items = [f"**{c['title']}:** {c['excerpt']} [{c['source_id']}]" for c in chunks]
+            return "Recent news on this topic:\n\n" + _bullets(items)
+        titles = dict.fromkeys(f"{c['title']} [{c['source_id']}]" for c in chunks)
+        reading = f"\n\n**Related reading:** {'; '.join(titles)}." if titles else ""
         if role == "portfolio":
             return f"{data.get('summary', '')}{reading}"
         return (
-            "The previous close is the last price of the trading day before, and the change "
-            "compares today's price with it. Volume counts the shares traded, so it shows how "
-            "active trading was, not whether the price is fair. One day's move says little about "
-            f"a company's long-term value.{reading}"
+            _bullets(
+                [
+                    "**Previous close:** the last price of the trading day before. The change "
+                    "compares today's price with it.",
+                    "**Volume:** the number of shares traded. It shows how active trading was, "
+                    "not whether the price is fair.",
+                    "One day's move says little about a company's long-term value.",
+                ]
+            )
+            + reading
         )
 
     def _synthesis(self, user: str) -> str:
@@ -138,14 +157,41 @@ class FixtureLLM(BaseLLM):
         if data is None:
             return "[fixture] No evidence to synthesize."
         findings = data.get("findings", [])
-        answer = " ".join(findings) if findings else data.get("answer", "")
-        assumptions = data.get("assumptions", [])
-        if assumptions:
-            answer += " Assumptions: " + "; ".join(assumptions) + "."
-        return answer
+        # The page lists the assumptions under each calculation, so they are not repeated here.
+        return "\n\n".join(findings) if findings else data.get("answer", "")
 
     def _generic_ack(self, role: str) -> str:
         return f"[fixture:{role}] Deterministic fixture response."
+
+
+_COMPARING_WORDS = {"better", "between", "compare", "difference", "different"}
+
+
+def _bullets(points: list[str]) -> str:
+    return "\n".join(f"- {point}" for point in points)
+
+
+def _opening(excerpt: str, limit: int = 240) -> str:
+    """The first whole sentences of a passage, at most two."""
+    sentences = re.split(r"(?<=[.!?])(?<!\.\w\.)(?<!\b\d\.)\s+(?=[A-Z])", " ".join(excerpt.split()))
+    if len(sentences) > 1 and sentences[-1].endswith("..."):
+        sentences.pop()  # cut off in the middle
+    first, *rest = sentences
+    return f"{first} {rest[0]}" if rest and len(first) + len(rest[0]) < limit else first
+
+
+def _split_by_relevance(
+    question: str, chunks: list[dict[str, Any]]
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Passages that answer the question, and others worth only a mention."""
+    wanted = set(content_terms(question)) - _COMPARING_WORDS
+    shared = [
+        len(wanted & set(content_terms(f"{c.get('title', '')} {c.get('excerpt', '')}")))
+        for c in chunks
+    ]
+    enough = max(shared) / 2
+    main = [c for c, n in zip(chunks, shared, strict=True) if n > enough] or chunks[:1]
+    return main, [c for c in chunks if c not in main]
 
 
 def _extract_json_block(text: str) -> Any:

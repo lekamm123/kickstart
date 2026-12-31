@@ -21,4 +21,5 @@ A calculator has done the analysis. You put its result into plain words.
 5. Do not predict returns.
 
 ## Output
-Two short paragraphs of plain text.
+One opening sentence, then short Markdown bullet points, one for each result. Use
+everyday words.

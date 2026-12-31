@@ -79,7 +79,7 @@ def test_sound_findings_are_kept_beside_a_rebuilt_one():
     research = AgentResult(agent_name="research", status="success", findings=["Save regularly."])
     draft, verdict = _check([goal, research], "You still need $18,000.")
     assert verdict.status == "pass"
-    assert draft.answer.endswith("$600.00 per month. Save regularly.")
+    assert draft.answer.endswith("$600.00 per month.\n\nSave regularly.")
 
 
 def test_invented_figure_without_a_calculation_still_blocks():

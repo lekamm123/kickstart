@@ -51,7 +51,11 @@ def test_scenarios_are_compared_in_one_table(page):
 def test_research_answer_lists_sources(page):
     page.chat_input[0].set_value("What is the difference between an ETF and a mutual fund?").run()
     assert not page.exception
-    assert "ETFs versus Mutual Funds" in _shown(page)
+    shown = _shown(page)
+    assert "| **How you buy it** |" in shown
+    assert "1. [ETFs versus Mutual Funds" in shown
+    assert "[etf-vs-mutual-fund]" not in shown  # numbered, not the internal id
+    assert "**Exchange-traded fund (ETF):**" in shown
 
 
 def test_a_partly_answered_question_shows_a_note(page):

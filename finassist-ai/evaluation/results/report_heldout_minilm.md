@@ -1,10 +1,10 @@
 # FinAssist AI evaluation: heldout.jsonl
 
-- Generated: 2026-12-30T17:18:23+00:00
+- Generated: 2026-12-31T02:33:09+00:00
 - Mode: demo; LLM: fixture; economic data: fred-fixture; embeddings: all-MiniLM-L6-v2 (real)
 - Corpus: 102 documents, 252 chunks
 - Cases: 30
-- Latency p95: 56.6 ms
+- Latency p95: 45.9 ms
 - Model calls: 77; tokens: 0 in, 0 out
 
 | Metric | Passed | Total | Rate | Target | Met |

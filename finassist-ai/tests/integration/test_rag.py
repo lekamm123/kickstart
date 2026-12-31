@@ -310,8 +310,8 @@ class TestPromptInjection:
         assert result.findings
         # The finding quotes the source WITH attribution (untrusted data
         # becomes cited evidence, not assistant instructions)
-        assert "poisoned-doc" in result.findings[0]
-        assert "According to" in result.findings[0]
+        assert "what the articles say" in result.findings[0]
+        assert "[poisoned-doc]" in result.findings[0]
         # Citation carries the true provenance
         assert result.citations[0].source_id == "poisoned-doc"
         assert result.citations[0].chunk_id == "poisoned-chunk-1"

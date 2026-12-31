@@ -1,0 +1,97 @@
+# Side-by-side facts for questions that compare two things. Every cell restates the articles
+# listed under `articles` (document_id in data/sources.yaml); when an article changes, check
+# its rows here. No finance professional has reviewed them.
+# `words` are the ways a question can name an item. `rows` have one cell for each item.
+
+- articles: [etf-vs-mutual-fund]
+  items:
+    - {name: ETF, words: [etf, etfs, exchange-traded fund, exchange-traded funds]}
+    - {name: Mutual fund, words: [mutual fund, mutual funds]}
+  rows:
+    How you buy it: [On a stock exchange during the day, "From the fund company, once a day after the market closes"]
+    Price: [Moves during the day, Set once a day]
+    Smallest purchase: [Usually the price of one share, Sometimes hundreds or thousands of dollars]
+    Fees: [A yearly fee. Your broker may charge for trades, A yearly fee. Some also charge a sales commission]
+    Tax in a regular account: [Usually fewer taxable payouts, Can bring a tax bill even if you did not sell]
+
+- articles: [comparing-retirement-accounts]
+  items:
+    - {name: Traditional 401(k), words: [401k, 401(k)]}
+    - {name: Traditional IRA, words: [traditional ira, traditional iras, traditional and roth, traditional or roth, traditional vs roth]}
+    - {name: Roth IRA, words: [roth]}
+  rows:
+    Who opens it: [Your employer offers it, You open it yourself, You open it yourself]
+    Money going in: [Before income tax, Can sometimes be deducted from your income, Already taxed]
+    Money coming out in retirement: [Taxed as income, Generally taxed as income, Tax-free if you meet the rules]
+    Yearly limit: [Larger, Smaller, Smaller]
+
+- articles: [diversification, stocks-basics]
+  items:
+    - {name: Stock, words: [stock, stocks, shares]}
+    - {name: Bond, words: [bond, bonds]}
+  rows:
+    What it is: [A small piece of a company, A loan that pays interest]
+    Growth in the past: [Higher over long periods, Lower]
+    Ups and downs: [Larger, Steadier]
+    If the company fails: [Paid last, Paid before shareholders]
+
+- articles: [debt-payoff-strategies]
+  items:
+    - {name: Snowball, words: [snowball]}
+    - {name: Avalanche, words: [avalanche]}
+  rows:
+    Which debt first: [The smallest balance, The highest interest rate]
+    Main benefit: [Early wins that keep you going, The least interest in total]
+    Total interest: [Higher, Lower]
+    Other debts: [Keep paying every minimum, Keep paying every minimum]
+
+- articles: [adjustable-rate-mortgages]
+  items:
+    - {name: Fixed-rate mortgage, words: [fixed, fixed-rate]}
+    - {name: Adjustable-rate mortgage, words: [adjustable, adjustable-rate, arm, arms]}
+  rows:
+    Interest rate: [Stays the same for the whole loan, Can go up or down]
+    Starting rate: [Often higher, Often lower]
+
+- articles: [life-insurance]
+  items:
+    - {name: Term insurance, words: [term]}
+    - {name: Permanent insurance, words: [permanent, whole, whole life]}
+  rows:
+    How long it lasts: [A set number of years, Your whole life]
+    Cost: [Usually cheaper, Much higher]
+    Savings part: [None. It ends with no value, Builds a cash value]
+
+- articles: [health-savings-accounts]
+  items:
+    - {name: HSA, words: [hsa, hsas, health savings account, health savings accounts]}
+    - {name: FSA, words: [fsa, fsas, flexible spending account, flexible spending accounts]}
+  rows:
+    Who can have one: [People with an eligible high-deductible health plan, People whose employer offers it]
+    Money going in: [Before tax or deductible, Before tax]
+    Unused money: [Carries over every year, "Generally used within the plan year, with some exceptions"]
+
+- articles: [tax-deductions-credits]
+  items:
+    - {name: Tax deduction, words: [deduction, deductions]}
+    - {name: Tax credit, words: [credit, credits]}
+  rows:
+    What it lowers: [The income that is taxed, The tax itself]
+    Value for the same amount: [Lower, Higher]
+
+- articles: [savings-accounts]
+  items:
+    - {name: Savings account, words: [savings account, savings accounts]}
+    - {name: Money market account, words: [money market account, money market accounts, money market deposit account]}
+    - {name: Certificate of deposit (CD), words: [cd, cds, certificate of deposit, certificates of deposit]}
+  rows:
+    How it works: [Pays interest on your balance, Similar. It may add checks or a debit card, Holds your money for a set time]
+    Taking money out: [When you need it, When you need it, Early withdrawal usually has a penalty]
+
+- articles: [capital-gains-tax]
+  items:
+    - {name: Short-term gain, words: [short-term, short term]}
+    - {name: Long-term gain, words: [long-term, long term]}
+  rows:
+    How long you owned it: [One year or less, More than one year]
+    Tax rate: [The same as ordinary income, Usually lower]

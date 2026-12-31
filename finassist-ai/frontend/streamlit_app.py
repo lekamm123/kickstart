@@ -21,6 +21,8 @@ import httpx
 import pandas as pd
 import streamlit as st
 
+from answer_text import number_sources, words_to_know
+
 API_BASE = os.environ.get("API_BASE_URL", "http://127.0.0.1:8000")
 REQUEST_TIMEOUT = 60.0
 SAMPLE_PORTFOLIO = Path(__file__).resolve().parents[1] / "data" / "sample_portfolio.csv"
@@ -301,6 +303,23 @@ def _facts(values: dict, label: str) -> pd.DataFrame:
     return pd.DataFrame(rows, columns=[label, "Value"])
 
 
+def _glossary_terms() -> list[dict]:
+    """The glossary, loaded once. An empty list when the API cannot give it."""
+    if "glossary" not in st.session_state:
+        listed = api_send("GET", "/api/v1/knowledge/glossary")
+        if isinstance(listed, dict):
+            return []
+        st.session_state.glossary = listed
+    return st.session_state.glossary
+
+
+def _render_words(answer: str) -> None:
+    """Short meanings of the financial words in an answer."""
+    if terms := words_to_know(answer, _glossary_terms()):
+        with st.expander("Words to know", expanded=True):
+            st.markdown("\n".join(f"- **{t['term']}:** {text(t['meaning'])}" for t in terms))
+
+
 def _render_response(response: dict) -> None:
     """Render one ChatResponse with all evidence (spec 11)."""
     status = response.get("status", "error")
@@ -311,7 +330,9 @@ def _render_response(response: dict) -> None:
         st.info(response.get("answer", ""))
         return
 
-    st.markdown(text(response.get("answer", "")))
+    answer, sources = number_sources(response.get("answer", ""), response.get("citations", []))
+    st.markdown(text(answer))
+    _render_words(answer)
 
     mode_badge = "🟡 FIXTURE data (demo)" if response.get("mode") == "demo" else "🟢 live data"
     st.caption(f"Status: {status} · {mode_badge}")
@@ -333,7 +354,7 @@ def _render_response(response: dict) -> None:
             if positions:
                 shares = {p["symbol"]: float(p["weight_percent"]) for p in positions}
                 _share_chart(shares, "Holding")
-            with st.expander("Validated inputs & assumptions"):
+            with st.expander("How this was worked out: inputs and assumptions"):
                 st.dataframe(_facts(calc.get("validated_inputs", {}), "Input"), hide_index=True)
                 for a in calc.get("assumptions", []):
                     st.markdown(f"- {text(a)}")
@@ -358,14 +379,19 @@ def _render_response(response: dict) -> None:
                 )
                 st.caption(f"Source: {obs.get('source_url')}")
 
-    citations = response.get("citations", [])
-    if citations:
+    if sources:
         with st.container(border=True):
-            st.subheader("📚 Sources cited")
-            for c in citations:
-                eff = f" (effective {c['effective_date']})" if c.get("effective_date") else ""
-                st.markdown(f"- [{c['title']}]({c['url']}){eff}")
-                st.caption(text(c["excerpt"]))
+            st.markdown("**📚 Sources**")
+            listed = [
+                f"{n}. [{found[0]['title']}]({found[0]['url']})"
+                + (f" ({found[0]['effective_date']})" if found[0].get("effective_date") else "")
+                for n, found in enumerate(sources, start=1)
+            ]
+            st.markdown("\n".join(listed))
+            with st.expander("Show the passages used"):
+                for n, found in enumerate(sources, start=1):
+                    for c in found:
+                        st.caption(f"[{n}] {text(c['excerpt'])}")
 
     if response.get("disclaimer"):
         st.caption(f"{text(response['disclaimer'])}")
@@ -563,6 +589,7 @@ def _portfolio_tab() -> None:
     )
     more[2].metric("Stocks", f"{float(out['stock_percent']):.1f}%")
     st.markdown(text(result["summary"]))
+    _render_words(result["summary"])
     for warning in result["warnings"]:
         st.warning(text(warning))
     if any(q["fixture"] for q in result["quotes"]):
@@ -861,13 +888,10 @@ def _knowledge_tab() -> None:
 
 def _glossary(articles: dict[str, dict]) -> None:
     st.subheader("Glossary")
-    if "glossary" not in st.session_state:
-        listed = api_send("GET", "/api/v1/knowledge/glossary")
-        if isinstance(listed, dict):
-            _show_error(listed, "The glossary is not available.")
-            return
-        st.session_state.glossary = listed
-    terms = st.session_state.glossary
+    terms = _glossary_terms()
+    if not terms:
+        st.error("The glossary is not available.")
+        return
     wanted = st.text_input(f"Find one of {len(terms)} terms", max_chars=60).strip().casefold()
     found = [t for t in terms if wanted in t["term"].casefold()]
     if not found:

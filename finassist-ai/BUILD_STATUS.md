@@ -47,7 +47,7 @@ Milestones" document.
 | Exponential backoff with jitter | `app/integrations/retry.py` | Unit tests |
 | MCP server, 12 tools | `app/mcp_server.py`, `docs/mcp.md` | A real MCP client using the documented start command. In Claude Desktop on Windows, `plan_savings_goal` returned $464.77; the other 11 tools were listed there but not called |
 | Research, troubleshooting and deployment guides | `docs/` | Read through. The cloud steps have not been run |
-| User acceptance testing | `docs/acceptance-testing.md` | Form only. No one has filled it in |
+| User acceptance testing | `docs/acceptance-testing.md` | Done with two beginners in demo mode. Both did all 8 tasks alone, scores 4.4 and 4.8 of 5, all four rules met. Both found some answers hard to read; changed afterwards, not yet shown to a tester |
 | Demo video, 6 min 23 s | `demo/finassist_demo.mp4` | Every scene compared with its narration; speech checked by transcription |
 
 - Full test run: 518 passed, with 91% of `app` covered (`uv run pytest --cov=app`).
@@ -389,6 +389,25 @@ The search index now has 252 passages, up from 156.
   recorded again on 2026-12-30 with `gpt-6-luna`, real prices, news and FRED figures.
 - The containers were rebuilt on 2026-12-30 in demo mode with 252 passages. The smoke test passed 10 of 10.
 
+## Easier answers after user testing, 2026-12-30
+
+Two beginners did all their tasks alone but found some answers hard to read. In response:
+
+- Answers built from articles, and the portfolio result, are short points instead of one paragraph.
+  Passages that do not match the question are only listed as related reading.
+- `data/comparisons.yaml` holds ten side-by-side tables, restated from the project's own articles.
+  One is used only when the question compares two of its items and its articles were retrieved.
+- "Words to know" shows up to six glossary meanings under an answer and under the portfolio result.
+- The page shows `[1]` instead of `[source-id]`, with one list of sources. The API still returns the ids.
+- Calculator sentences use plainer words. Assumptions are listed under each calculation, and no
+  longer repeated in the offline answer.
+- The prompts for the real model ask for the same style. **This has not been run with the real model.**
+- The figure check keeps or drops a table row as a whole.
+
+Checks on the final code: 570 tests passed (`uv run pytest`, run in parts), with ruff, format and
+mypy clean. Free evaluations did not change: main set 95 of 100 with both kinds of search, held-out
+29 of 30 with both, agents 18 of 18.
+
 ## Added after checking against the spec
 
 - Token usage, duration and request ID for every model call; provider cache hits.
@@ -400,10 +419,11 @@ The search index now has 252 passages, up from 156.
 
 ## Next steps
 
-1. Decide whether figures with no stated period should be treated as monthly (held-out `010`).
-2. Have someone else write and score a new held-out question set, with labels that know
+1. Check the new answer style with `gpt-6-luna` (a paid run), and show it to a tester.
+2. Decide whether figures with no stated period should be treated as monthly (held-out `010`).
+3. Have someone else write and score a new held-out question set, with labels that know
    the current agents and articles.
-3. Send general bond and index fund questions to both research and investment, or decide
+4. Send general bond and index fund questions to both research and investment, or decide
    that one is enough.
-4. Replace the synthetic corpus with reviewed official sources.
-5. Add PostgreSQL persistence if the project needs data to survive a restart.
+5. Replace the synthetic corpus with reviewed official sources.
+6. Add PostgreSQL persistence if the project needs data to survive a restart.

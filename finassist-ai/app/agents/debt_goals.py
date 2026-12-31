@@ -122,6 +122,7 @@ class DebtGoalsAgent(BaseAgent):
             evidence["tool_runs"].append(
                 {
                     "tool": "goal_contribution",
+                    "inputs": {"annual_return": str(annual_return)},
                     "outputs": {
                         "required_monthly_contribution": (
                             str(goal_result.required_monthly_contribution)

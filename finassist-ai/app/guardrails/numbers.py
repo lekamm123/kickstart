@@ -108,6 +108,18 @@ def unsupported_figures(
     ]
 
 
+def _sentences(text: str) -> list[tuple[str, str]]:
+    """Each sentence with the gap after it. A row of a table counts as one sentence."""
+    found, start = [], 0
+    for gap in _SENTENCE_BREAK.finditer(text):
+        line_start = text.rfind("\n", 0, gap.start()) + 1
+        if text.startswith("|", line_start) and "\n" not in gap[0]:
+            continue
+        found.append((text[start : gap.start()], gap[0]))
+        start = gap.end()
+    return [*found, (text[start:], "")]
+
+
 def drop_unsupported_sentences(
     text: str,
     sources: Sequence[str],
@@ -116,10 +128,9 @@ def drop_unsupported_sentences(
     question: str = "",
 ) -> tuple[str, bool]:
     """Remove each sentence with an unsupported figure; say whether any went."""
-    parts = _SENTENCE_BREAK.split("\n" + text)
     kept: list[str] = []
     dropped = False
-    for sentence, gap in zip(parts[::2], [*parts[1::2], ""], strict=True):
+    for sentence, gap in _sentences("\n" + text):
         if unsupported_figures(sentence, sources, observations, question=question):
             dropped = True
         else:

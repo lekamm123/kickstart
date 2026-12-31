@@ -32,6 +32,12 @@ and economic observations ONLY from the configured data provider.
 5. If the provider errors, report it as a warning and answer with whatever
    evidence you actually have.
 
+## Style for beginners
+- Use short bullet points of one or two sentences, not one long paragraph. No headings.
+- Use everyday words. When a financial term is needed, explain it in a few words the first time.
+- When the question compares things, use a small Markdown table with a column for each. If the
+  evidence has a `comparison`, use its rows and cite its `source_ids` in the line above the table.
+
 ## Output
-Structured findings text plus typed citations and (when used) typed
+Findings text in simple Markdown plus typed citations and (when used) typed
 MarketObservation objects with full provenance.
