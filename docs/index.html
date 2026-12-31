@@ -179,6 +179,9 @@ thead{display:none}tr{display:block;padding:14px;border-bottom:1px solid var(--l
 <div class="diagram scroll" tabindex="0" role="region" aria-label="Workflow diagram"><a href="images/architecture-workflow.png"><img src="images/architecture-workflow.png" loading="lazy" alt="Workflow diagram: input guardrail, supervisor, dispatch to specialists, synthesis, compliance check, then the answer. Unsafe questions skip the supervisor and specialists."></a></div>
 <h3>Deployment with Docker</h3>
 <div class="diagram scroll" tabindex="0" role="region" aria-label="Deployment diagram"><a href="images/architecture-deployment.png"><img src="images/architecture-deployment.png" loading="lazy" alt="Deployment diagram showing the containers and ports"></a></div>
+<h3>Deployment on AWS</h3>
+<p>The same containers also run on one small AWS server, behind HTTPS and a password. It is turned on only when needed.</p>
+<div class="diagram scroll" tabindex="0" role="region" aria-label="AWS deployment diagram"><a href="images/architecture-aws.png"><img src="images/architecture-aws.png" loading="lazy" alt="AWS deployment diagram: visitors reach Caddy over HTTPS, which checks the password and passes them to the web page and API on one EC2 server. The owner manages it through CloudFormation, Systems Manager and Parameter Store."></a></div>
 <div class="two">
 <div><h3>Building the knowledge base</h3><p>At startup, 102 articles are split into 252 overlapping passages. The free <code>all-MiniLM-L6-v2</code> model turns each into a vector on the local machine, and FAISS holds them in memory.</p></div>
 <div><h3>Finding the right passage</h3><p>The question is turned into a vector too. The eight closest passages are found, weak matches are dropped, and at most four are kept, with no more than two from one article.</p></div>

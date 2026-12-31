@@ -437,6 +437,10 @@ Stopping and starting were tested with `manage.py`: the link stayed the same, an
 ready 84 seconds after the server started. The server was then left off. Updating, deleting and the
 automatic switch-off have not been tested.
 
+On 2026-12-31 an AWS diagram was added (`docs/architecture-aws.pdf` and `.png`), drawn from the files in
+`deploy/aws`, and shown in `docs/deployment.md` and on the project page. The offline tests, ruff and mypy
+passed. The evaluations were not rerun, because no app code changed.
+
 ## Added after checking against the spec
 
 - Token usage, duration and request ID for every model call; provider cache hits.

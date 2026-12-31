@@ -63,6 +63,10 @@ To update, run `git pull` and the `docker compose` command again. Delete the ser
 Caddy adds HTTPS and one shared user name and password. The API and SSH are not open to the internet.
 The API keys are stored encrypted in Parameter Store.
 
+![AWS deployment: visitors reach Caddy over HTTPS, which passes them to the web page and API on one server](architecture-aws.png)
+
+[The same diagram as a PDF](architecture-aws.pdf)
+
 Costs in us-east-1, read on 2026-12-30: about 5 cents an hour while it is on ($0.0416 for the server
 and $0.005 for its address), and about $5 a month for the address and disk even when it is off. OpenAI
 usage is extra. The server turns itself off 8 hours after each start.
