@@ -7,11 +7,11 @@ allowances. Keep it on your own computer, or put a login in front of it as shown
 |---|---|---|---|
 | Docker Compose on your computer | Development and demos | Only you | Tested |
 | The same on a small cloud server, through an SSH tunnel | Showing it from elsewhere | People with SSH access | Not tested |
-| AWS server with HTTPS and a password | Demos with the real model, on only when needed | People with the password | Password page tested locally; not deployed |
+| AWS server with HTTPS and a password | Demos with the real model, on only when needed | People with the password | Deployed 2026-12-30. Update and delete not tested |
 | Google Cloud Run with Identity-Aware Proxy | Sharing with named people | Google accounts you list | Not tested |
 
-The cloud steps follow the providers' documentation as read on 2026-12-28. Nothing has been
-deployed, and every cloud option can cost money.
+The cloud steps follow the providers' documentation as read on 2026-12-28. Only the AWS option
+has been deployed, and every cloud option can cost money.
 
 ## What any host must provide
 
@@ -71,6 +71,7 @@ First set a spending limit at OpenAI, and sign in to the AWS CLI with an adminis
 root user. Then, from the `finassist-ai` folder:
 
 ```bash
+export AWS_PROFILE=your-profile
 alias aws-app="uv run --with boto3 --with bcrypt python deploy/aws/manage.py"
 aws-app settings   # copies the keys from .env, encrypted, and makes a password
 aws-app create     # creates the server and prints the link
@@ -80,6 +81,8 @@ aws-app update     # gets the latest version from GitHub
 aws-app delete     # removes everything, including the stored keys
 ```
 
+- The first start took about 11 minutes, because the server builds the app.
+  Later starts take about a minute and a half. The page can answer sooner and then drop once.
 - The server runs what is on GitHub, not the files on your computer.
 - The link uses sslip.io, a free service that turns an IP address into a name, so that a certificate
   can be issued. No domain is needed.

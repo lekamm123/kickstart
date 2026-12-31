@@ -426,6 +426,17 @@ change is `heldout_live_gpt_6_luna_before_style_change.md`.
 - The ETF and mutual fund question was also asked once with the real model. It returned the table,
   with its source.
 
+## AWS deployment, 2026-12-30
+
+Created with `deploy/aws/manage.py settings` and `create`: one `t3.medium` in us-east-1, live mode.
+Checked from outside: no password and a wrong password give 401, HTTP redirects to HTTPS, the
+certificate is valid, and ports 22, 8000, 8501 and 6333 are closed. Through the password, the page
+showed live mode with 252 passages, and one real question returned its table and source.
+
+Stopping and starting were tested with `manage.py`: the link stayed the same, and the app was fully
+ready 84 seconds after the server started. The server was then left off. Updating, deleting and the
+automatic switch-off have not been tested.
+
 ## Added after checking against the spec
 
 - Token usage, duration and request ID for every model call; provider cache hits.
